@@ -432,5 +432,6 @@ async function boot(){
  if(PLAY)PLAY.start();else if(!CAP){let last=performance.now();const loop=now=>{const dt=Math.min(.05,(now-last)/1000);last=now;step(dt);requestAnimationFrame(loop)};requestAnimationFrame(loop)}
  window.ready=true}
 function resize(){const w=innerWidth,h=innerHeight;R.setSize(w,h);cam.aspect=w/h;cam.fov=w/h<1?78:62;cam.updateProjectionMatrix();if(comp){comp.setSize(w,h);bloom.resolution.set(w/2,h/2)}}
-addEventListener('resize',resize);
+addEventListener('resize',resize);// iPhone: the size can lag a rotation, so check again once it settles
+if(window.visualViewport)visualViewport.addEventListener('resize',resize);addEventListener('orientationchange',()=>{setTimeout(resize,300);setTimeout(resize,800)});
 boot().catch(e=>{console.error(e);document.getElementById('load').textContent='Could not load: '+e.message});

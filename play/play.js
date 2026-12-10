@@ -4,6 +4,14 @@
 // does whatever is in reach; the camera button flips first/third person. Desktop: WASD/arrows walk, drag to look, E acts, C flips the camera.
 // Your body is the site's helper (parts/crew.js makes it and, in play mode, hands it to PLAY.me).
 (function(){
+// buttons answer the finger lifting off them: a phone can drop the click when another thumb was just on the screen (the walk stick),
+// so a touch that goes down and up on the same button presses it, and the late native click (if one comes) is ignored
+(()=>{const downOn=new Map(),tapped=new WeakMap();// which button each finger went down on
+ addEventListener('pointerdown',e=>{if(e.pointerType!=='mouse')downOn.set(e.pointerId,e.target.closest&&e.target.closest('button'))},true);
+ addEventListener('pointerup',e=>{const b=e.target.closest&&e.target.closest('button');if(b&&b===downOn.get(e.pointerId)&&e.pointerType!=='mouse'){tapped.set(b,performance.now());b.click()}downOn.delete(e.pointerId)},true);
+ addEventListener('pointercancel',e=>downOn.delete(e.pointerId),true);
+ addEventListener('gesturestart',e=>e.preventDefault());// no pinch zoom on iPhone
+ addEventListener('click',e=>{const b=e.target.closest&&e.target.closest('button');if(b&&e.isTrusted&&performance.now()-(tapped.get(b)||-1e9)<800){e.stopPropagation();e.preventDefault()}},true)})();
 const PLAY=window.PLAY={tool:null,job:{},expIn:.45};// tool: a job in your hands takes the camera and the right thumb (play/buff.js)
 const Q=new URLSearchParams(location.search);
 const S={x:5.4,y:0,z:3.4,yaw:1.0,pitch:-.06,speed:0,vx:0,vz:0,fp:!Q.has('tp'),dist:0,headHidden:true,busy:null,exp:1};// yaw 0 looks down -z
@@ -39,7 +47,7 @@ const touch={stick:null,look:null};
 addEventListener('DOMContentLoaded',()=>{
  const pad=$('touch'),ring=$('ring'),knob=$('knob');
  pad.addEventListener('pointerdown',e=>{e.preventDefault();pad.setPointerCapture(e.pointerId);hideHint();if(PLAY.tool){PLAY.tool.ptr('down',e);return}
-  if(e.clientX<innerWidth*.45&&!touch.stick){touch.stick={id:e.pointerId,ox:e.clientX,oy:e.clientY};ring.style.left=knob.style.left=e.clientX+'px';ring.style.top=knob.style.top=e.clientY+'px';ring.style.display=knob.style.display='block'}
+  if(e.pointerType!=='mouse'&&e.clientX<innerWidth*.45&&!touch.stick){/* a mouse always looks; keys walk */touch.stick={id:e.pointerId,ox:e.clientX,oy:e.clientY};ring.style.left=knob.style.left=e.clientX+'px';ring.style.top=knob.style.top=e.clientY+'px';ring.style.display=knob.style.display='block'}
   else if(!touch.look)touch.look={id:e.pointerId,x:e.clientX,y:e.clientY};
   hideHint()});
  pad.addEventListener('pointermove',e=>{if(PLAY.tool){PLAY.tool.ptr('move',e);return}const s=touch.stick,l=touch.look;
@@ -52,7 +60,9 @@ addEventListener('DOMContentLoaded',()=>{
  $('act').addEventListener('click',e=>{e.stopPropagation();doAct()});
  addEventListener('keydown',e=>{IN.keys[e.code]=true;if(e.code==='KeyC')flipCam();if(e.code==='KeyE'||e.code==='Space')doAct();hideHint()});
  addEventListener('keyup',e=>{IN.keys[e.code]=false});
- addEventListener('blur',()=>{IN.keys={};touch.stick=touch.look=null;IN.mx=IN.my=0});
+ // the app losing focus (a call, the home bar, a notification) can swallow the finger lifting: let go of everything
+ const letGo=()=>{IN.keys={};touch.stick=touch.look=null;IN.mx=IN.my=0;ring.style.display=knob.style.display='none';if(PLAY.tool&&PLAY.tool.ptr)PLAY.tool.ptr('lost',{pointerId:null})};
+ addEventListener('blur',letGo);document.addEventListener('visibilitychange',()=>{if(document.hidden)letGo()});
 });
 let hintT=null;function hideHint(){if(hintT)return;hintT=setTimeout(()=>{const h=$('hint');if(h)h.style.opacity=0},2500)}
 function flipCam(){S.fp=!S.fp;$('camb').textContent=S.fp?'3rd person':'1st person'}
@@ -74,7 +84,7 @@ function move(dt){
 function headPos(out){const P=PLAY.me;if(P&&P.bones.Head){P.bones.Head.getWorldPosition(out);out.y+=.06}else out.set(S.x,S.y+1.6,S.z);return out}
 PLAY.cam=function(dt,t){
  dt=Math.min(dt,.05);
- if(PLAY.tool){IN.mx=IN.my=0;touch.stick=touch.look=null;S.speed=0;S.vx=S.vz=0;S.headHidden=!PLAY.tool.body;S.dist=0;PLAY.tool.cam(dt,t)}else{
+ if(PLAY.tool){if(touch.stick){const r=$('ring'),k=$('knob');if(r)r.style.display=k.style.display='none'}IN.mx=IN.my=0;touch.stick=touch.look=null;S.speed=0;S.vx=S.vz=0;S.headHidden=!PLAY.tool.body;S.dist=0;PLAY.tool.cam(dt,t)}else{
  move(dt);
  // third person pulls the camera back over your right shoulder; first person sits at your eyes
  const want=S.fp?0:TP_DIST;S.dist+=(want-S.dist)*(1-Math.exp(-dt*9));S.headHidden=S.dist<.45;

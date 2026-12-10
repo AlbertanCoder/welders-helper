@@ -11,10 +11,10 @@ window.ARC_OFF=true;window.NEXT_DZ=-1.8;window.OPEN_END=true;window.GRIFF_WAIT={
 PLAY.expIn=.7;
 const WT=.00635,LAND=.0016,BEV=(WT-LAND)*Math.tan(30*Math.PI/180),CUT=.11;
 const EW=1024,EH=256,ROW={bore:[0,.30],face:[.30,.40],cut:[.40,1]},NB=180;
-const RATE=3.2,W_MAX=5,HW=10;// clean per second under the disc; fastest the grinder follows your thumb (rad/s); disc half-width in bins
+const RATE=3.2,W_MAX=12,HW=10;// clean per second under the disc; fastest the grinder follows your thumb (rad/s); disc half-width in bins
 const G={on:false,ph:.6,target:.6,c:0,w:0,touch:false,pid:null,sx:0,sy:0,clean:new Float32Array(NB),heat:new Float32Array(NB),flats:[],warned:false,
  t:0,glide:0,dir:1,done:false,result:null,spin:0,lastComp:0,dirtyAt:0};
-let T=THREE,endMesh,GR,SLR,SLL,SPARKS,SPARKL,ready=false;
+let T=THREE,endMesh,GR,SLR,SLL,SPARKS,SPARKL,FILL,ARROW,PCT=null,ready=false;
 const rowPx=r=>r*EH;
 // ---------- the pipe end: bore, land, 30 degree bevel, bare cutback, wearing a canvas we buff clean in real time
 function endUV(r,a){const PRi=PR-WT;
@@ -140,39 +140,50 @@ function build(){T=THREE;TC.set(.12+Math.sin(G.ph)*.36,PY+.3+Math.cos(G.ph)*.45,
  LEATHER=pbr('brown_leather',[1.5,1.5],{color:0xe2c08a,roughness:1});SLEEVE=pbr('denim_fabric_03',[2,3],{color:0x34466a,roughness:1});TAPE=new T.MeshStandardMaterial({color:0xd8dde2,roughness:.3,metalness:.55});
  GR=grinder();SLR=sleeve();SLL=sleeve();scene.add(GR,SLR,SLL);GR.visible=SLR.visible=SLL.visible=false;
  SPARKL=new T.PointLight(0xffa050,0,2.5,2);scene.add(SPARKL);sparks();
+ FILL=new T.PointLight(0xfff0dc,0,2.2,2);FILL.position.set(.3,PY+.25,-.75);scene.add(FILL);// a work light on the bevel while you buff, so bright steel reads as bright
+ ARROW=new T.Mesh(new T.ConeGeometry(.07,.16,16),new T.MeshBasicMaterial({color:0xff8a2a,fog:false}));ARROW.rotation.x=Math.PI;ARROW.position.set(0,PY+.5,-.2);scene.add(ARROW);// 'the job is here' until you start it
  makeNoise();Promise.all(['rust_coarse_01_diff','rusty_metal_02_diff'].map(loadImg)).then(()=>{paintEnd();ready=true});
- STEPS.push(stepBuff)}
+ STEPS.push(stepBuff);STEPS.push(guide)}
+// until the first buff: an arrow over the open end, and Griff calls you over now and then
+let nagT=14;function guide(dt,t){FILL.intensity=G.on?3.5:0;
+ // how bright the end is, on screen while you buff
+ if(!PCT){PCT=document.createElement('div');PCT.style.cssText='position:fixed;top:calc(10px + env(safe-area-inset-top));left:50%;transform:translateX(-50%);z-index:4;pointer-events:none;padding:5px 12px;border-radius:12px;background:rgba(10,12,16,.62);color:#f2efe8;font:700 15px system-ui,sans-serif;display:none';document.body.appendChild(PCT)}
+ const showP=G.on&&G.dir>0&&G.glide>=1;PCT.style.display=showP?'block':'none';if(showP){const v=Math.floor((G.pct||0)*100);if(PCT._v!==v){PCT._v=v;PCT.textContent=`Bright steel: ${v}%`;PCT.style.color=v>=98?'#7cf29a':'#f2efe8'}}
+const first=!PLAY.job.buff&&!PLAY.tool;ARROW.visible=first&&!G.on;if(ARROW.visible){ARROW.position.y=PY+.5+.05*Math.sin(t*3);ARROW.rotation.y+=dt*1.5}
+ if(first&&PLAY._bl!=='Buff the bevel'){nagT-=dt;if(nagT<=0){nagT=20;PLAY.say(S.x>-.5&&S.x<1.5&&S.z>-1.6&&S.z<1.6?"Griff: Round to the open end of the pipe, by the orange arrow. Stand there and grab the grinder.":"Griff: In the hoarding, buddy. Door's on this side. The open end's past the pipe, by the orange arrow.",6)}}else nagT=Math.max(nagT,8)}
 const st0=PLAY.start;PLAY.start=function(){build();st0();setTimeout(()=>PLAY.say('Griff: Buff that end before the joint comes in. Bright steel, an inch back.',7),900)};
 // ---------- the job: walk up, buff, Griff looks it over
 const $=id=>document.getElementById(id);
 const S=PLAY.state;
-PLAY.ACTS.push({label:()=>G.result?'Buff it again':'Buff the bevel',can:()=>ready&&!PLAY.tool&&!S.busy&&S.x>.25&&S.x<1.4&&S.z>-1.5&&S.z<-.05,run:()=>enter()});
+PLAY.ACTS.push({label:()=>G.result?(G.result.misses.length||G.result.flats.length?'Touch it up':'Buff it again'):'Buff the bevel',can:()=>ready&&!PLAY.tool&&!S.busy&&S.x>.25&&S.x<1.4&&S.z>-1.5&&S.z<.6,run:()=>enter()});
 // where your eyes go when you're on the tool: crouched at the end, a little above and to the right of the pipe
 // where you crouch: off the +x side of the end, facing it, a little back so your hands reach right round
 const STANCE={x:.55,z:-.42,yaw:Math.atan2(-.55,.42)-Math.PI};
 const LO=new THREE.PerspectiveCamera(),TC=new THREE.Vector3(),TL=new THREE.Vector3(),g0={p:new THREE.Vector3(),q:new THREE.Quaternion()},g1={p:TC,q:new THREE.Quaternion()};
-function enter(){if(G.result){reset()}G.on=true;G.dir=1;G.glide=0;g0.p.copy(cam.position);g0.q.copy(cam.quaternion);
+function enter(){if(G.result){if(G.result.misses.length||G.result.flats.length)touchUp();else reset()}G.on=true;G.dir=1;G.glide=0;g0.p.copy(cam.position);g0.q.copy(cam.quaternion);
  const o=new THREE.PerspectiveCamera();o.position.copy(TC);o.lookAt(TL);g1.q.copy(o.quaternion);// a camera looks down its -z
  PLAY.tool=TOOL;G.side=1;G.bz=STANCE.z;G.bx=STANCE.x;S.x=STANCE.x;S.z=STANCE.z;S.yaw=STANCE.yaw;S.pitch=-.5;G.eye=null;
  GR.visible=true;SLR.visible=SLL.visible=!!Q.has('sleeves');$('camb').style.display='none';$('tdone').style.display='none';$('tback').style.display='block';
  const h=$('hint');if(h){h.textContent=matchMedia('(pointer:fine)').matches?'Drag the mouse round the pipe end':'Circle your thumb round the pipe end';h.style.opacity=1;setTimeout(()=>h.style.opacity=0,4000)}}
 function leave(){G.dir=-1;G.glide=1;G.touch=false;G.pid=null;$('tdone').style.display='none';$('tback').style.display='none';cue.style.display='none'}
 function finish(){leave();const r=judge();G.result=r;PLAY.job.buff=r;setTimeout(()=>PLAY.say(r.line,8),900)}
-function reset(){G.clean.fill(0);G.heat.fill(0);G.flats=[];G.warned=false;G.result=null;G.t=0;paintEnd()}
+function reset(){G.clean.fill(0);G.heat.fill(0);G.flats=[];G.warned=false;G.toldLift=false;G.result=null;G.t=0;paintEnd()}
+// after a miss you go back and touch up what's left; a rounded land Griff files flat himself (he'll grumble), so you start that attempt clean of it
+function touchUp(){G.heat.fill(0);G.flats=[];G.warned=false;G.toldLift=false;G.result=null}
 // when your own arm comes between your eyes and the steel, it goes see-through so you can still watch the disc work
 const _sa=new THREE.Vector3(),_sb=new THREE.Vector3(),_so=new THREE.Vector3();
 function segHits(a,b,c,r){_sa.copy(a).project(cam);_sb.copy(b).project(cam);const asp=innerWidth/innerHeight;_sa.x*=asp;_sb.x*=asp;const dx=_sb.x-_sa.x,dy=_sb.y-_sa.y,l=dx*dx+dy*dy||1e-6,k=clamp(((c.x-_sa.x)*dx+(c.y-_sa.y)*dy)/l,0,1);return Math.hypot(_sa.x+dx*k-c.x,_sa.y+dy*k-c.y)<r}
-function seeThrough(P,B,dt){const F=PLAY.bodyFx;if(!G.mats){G.mats=[];P.root.traverse(o=>{if(o.isMesh){o.material=Array.isArray(o.material)?o.material.map(m=>m.clone()):o.material.clone();for(const m of[].concat(o.material))G.mats.push(m)}})}
+function seeThrough(P,B,dt){const F=PLAY.bodyFx;if(!G.mats){G.mats=[];P.root.traverse(o=>{if(o.isMesh){const cl=m=>{const c=m.clone();c.onBeforeCompile=m.onBeforeCompile;if(m.customProgramCacheKey!==T.Material.prototype.customProgramCacheKey)c.customProgramCacheKey=m.customProgramCacheKey;c.userData=m.userData;return c};o.material=Array.isArray(o.material)?o.material.map(cl):cl(o.material);for(const m of[].concat(o.material))G.mats.push(m)}})}
  _so.set(0,PY,0).project(cam);const asp=innerWidth/innerHeight;_so.x*=asp;const rr=_sb.set(PR,PY,0).project(cam);const r=Math.hypot(rr.x*asp-_so.x,rr.y-_so.y)*.95;
  let hit=false;for(const sd of['r','l']){const u=F.wp(B['upperarm_'+sd]),e=F.wp(B['lowerarm_'+sd]),h=F.wp(B['hand_'+sd]);if(segHits(u,e,_so,r)||segHits(e,h,_so,r)){hit=true;break}}
  const want=hit&&G.dir>0?.28:1;G.fade=(G.fade??1)+(want-(G.fade??1))*(1-Math.exp(-dt*10));setFade(G.fade)}
 function setFade(f){if(!G.mats)return;const t=f<.99;for(const m of G.mats){if(m.transparent!==t){m.transparent=t;m.needsUpdate=true}m.opacity=t?f:1}}
-function judge(){let s=0;for(const v of G.clean)s+=Math.min(1,v);const pct=s/NB,miss=new Set();for(let k=0;k<NB;k++)if(G.clean[k]<.75)miss.add(clockOf(phOfBin(k)));
+function judge(){let s=0;for(const v of G.clean)s+=Math.min(1,v);const pct=s/NB,miss=new Set();for(let k=0;k<NB;k++)if(G.clean[k]<.6)miss.add(clockOf(phOfBin(k)));
  const misses=[...miss].sort((a,b)=>a-b),flats=[...new Set(G.flats)],list=a=>a.slice(0,3).map(c=>c+" o'clock").join(', ').replace(/, ([^,]*)$/,' and $1');
  let line;if(!misses.length&&!flats.length)line="Griff: That's bright all the way round and the land's still square. Good.";
- else if(flats.length&&!misses.length)line=`Griff: Easy on it. You rounded my land at ${list(flats)}. I'll have to file that flat.`;
- else if(misses.length&&!flats.length)line=`Griff: Missed some at ${list(misses)}. Scale left in there shows up as porosity on the X-ray.`;
- else line=`Griff: Missed ${list(misses)} and rounded the land at ${list(flats)}. Again.`;
+ else if(flats.length&&!misses.length)line=`Griff: Easy on it. You rounded my land at ${list(flats)}. I'll file that flat. Tap Touch it up and go round once more, keep it moving.`;
+ else if(misses.length&&!flats.length)line=`Griff: Missed some at ${list(misses)}. Scale left in there shows up as porosity on the X-ray. Tap Touch it up and go round again.`;
+ else line=`Griff: Missed ${list(misses)} and rounded the land at ${list(flats)}. Tap Touch it up, keep the disc moving.`;
  return{clean:Math.round(pct*100),misses,flats,time:Math.round(G.t),line}}
 // ---------- the tool: camera, thumb, grinder, steel
 const _e=new THREE.Vector3(),_f=new THREE.Vector3(),_s=new THREE.Vector3(),_c=new THREE.Vector3(),_n=new THREE.Vector3(),_h=new THREE.Vector3(),_z=new THREE.Vector3(),_m=new THREE.Matrix4(),_p=new THREE.Vector3(),_cr=new THREE.Vector3(),_cu=new THREE.Vector3();
@@ -193,7 +204,7 @@ function nearEnd(){_p.set(0,PY,0).project(cam);const cx=(_p.x+1)/2*innerWidth,cy
 function circleStep(){const dx=G.sx-G.rx,dy=G.ry-G.sy;if(Math.hypot(dx,dy)<6)return;const h=screenDir(dx,dy);G.rx=G.sx;G.ry=G.sy;
  if(G.rh!=null){const dh=wrapA(h-G.rh);if(Math.abs(dh)<1.3)G.target=wrapA(G.ph+clamp(wrapA(G.target-G.ph)+dh,-1.5,1.5))}G.rh=h}
 const TOOL={
- ptr(type,e){if(type==='down'){if(G.pid!=null||G.dir<0)return;G.pid=e.pointerId;G.sx=e.clientX;G.sy=e.clientY;G.touch=true;
+ ptr(type,e){if(type==='lost'){G.pid=null;G.touch=false;return}if(type==='down'){if(G.pid!=null||G.dir<0)return;G.pid=e.pointerId;G.sx=e.clientX;G.sy=e.clientY;G.touch=true;
    G.rx=G.sx;G.ry=G.sy;G.rh=null;G.target=G.ph;if(nearEnd()){const a=thumbAngle();if(a!=null){G.ph=G.target=a}}return}
   if(e.pointerId!==G.pid)return;G.sx=e.clientX;G.sy=e.clientY;if(type==='up'){G.pid=null;G.touch=false}else if(!nearEnd())circleStep();else{G.rh=null;G.rx=G.sx;G.ry=G.sy}},
  body:true,
@@ -206,7 +217,7 @@ const TOOL={
   if(!G.eye)G.eye=_e.clone();G.eye.lerp(_e,1-Math.exp(-dt*4));TC.copy(G.eye);
   const fb=innerWidth/innerHeight<1?78:62,fz=lerp(fb,innerWidth/innerHeight<1?52:38,f);if(Math.abs(cam.fov-fz)>.01){cam.fov=fz;cam.updateProjectionMatrix()}
   LO.position.copy(TC);LO.lookAt(.01,PY-.03,.03);g1.q.copy(LO.quaternion);cam.position.lerpVectors(g0.p,g1.p,f);cam.quaternion.copy(g0.q).slerp(g1.q,f);
-  if(G.dir<0&&G.glide<=0){PLAY.tool=null;G.on=false;setFade(1);GR.visible=SLR.visible=SLL.visible=false;SPARKL.intensity=0;$('camb').style.display='';
+  if(G.dir<0&&G.glide<=0){PLAY.tool=null;G.on=false;setFade(1);GR.visible=SLR.visible=SLL.visible=false;SPARKL.intensity=0;FILL.intensity=0;$('camb').style.display='';
    window.SITE_SOUND&&SITE_SOUND.tool&&SITE_SOUND.tool('grinder.mp3',false)}}};
 function stepBuff(dt,t){if(SPARKS)stepSparks(dt);if(!G.on)return;
  if(G.dir>0&&G.glide>=1)G.t+=dt;
@@ -237,20 +248,20 @@ function stepBuff(dt,t){if(SPARKS)stepSparks(dt);if(!G.on)return;
  else{aimArm(SLR,GR.userData.R?GR.userData.R.localToWorld(_p.set(-.17,0,0)).clone():GR.position,.26)}
  // the steel: clean where the disc rides, heat where it sits on bright metal
  const u=uOf(G.ph),k0=Math.floor(u*NB);let dirtyHere=0,hot=0;
- if(on&&ready){const eff=1-.6*clamp((G.w-2.2)/1.2,0,1),dwell=G.w<.3?1:.18;
+ if(on&&ready){const allBright=G.pct>.98,eff=1-.6*clamp((G.w-2.2)/1.2,0,1),dwell=G.w<.15?1:.12;// only really sitting still heats it; moving steadily never will
   for(let j=-HW;j<=HW;j++){const k=((k0+j)%NB+NB)%NB,wg=1-Math.pow(Math.abs(j)/(HW+1),2);
    if(G.clean[k]<1){G.clean[k]=Math.min(1.2,G.clean[k]+dt*RATE*eff*wg);dirtyHere=Math.max(dirtyHere,1-G.clean[k])}
-   else G.heat[k]+=dt*.75*dwell*wg;hot=Math.max(hot,G.heat[k])}
+   else if(!allBright)G.heat[k]+=dt*.5*dwell*wg;hot=Math.max(hot,G.heat[k])}
   const x=u*EW;
   if(hot>.55){const hk=C.heat.getContext('2d'),a=Math.min(.5,dt*1.2*(hot-.5));hk.fillStyle=hot>1?`rgba(70,90,170,${a})`:`rgba(196,150,70,${a})`;for(const ox of[-EW,0,EW]){hk.beginPath();hk.ellipse(x+ox,rowPx(.36),EW*.02,rowPx(.07),0,0,7);hk.fill()}}
   if(hot>.6&&!G.warned){G.warned=true;PLAY.say('Griff: Keep it moving or you\'ll round the land!',3)}
   if(hot>1){const c=clockOf(G.ph);if(!G.flats.includes(c))G.flats.push(c)}
-  if(t-G.lastComp>.05){composeEnd();G.lastComp=t}
+  if(t-G.lastComp>.1){composeEnd();G.lastComp=t}
   // sparks leave the contact along the disc's spin, outward and down
   const tan=_z.crossVectors(_n,rad).normalize();emit(rp.clone().addScaledVector(_n,.004),tan.clone().multiplyScalar(-1).addScaledVector(rad,.35).add(_p.set(0,-.25,-.4)),.4,6,Math.round(dt*1100));
   SPARKL.intensity=.5+Math.random()*.4;SPARKL.position.copy(rp).addScaledVector(rad,.14).addScaledVector(_n,.12)}
  else SPARKL.intensity=0;
- for(let k=0;k<NB;k++)if(G.heat[k]>0)G.heat[k]=Math.max(0,G.heat[k]-dt*.06);
+ for(let k=0;k<NB;k++)if(G.heat[k]>0)G.heat[k]=Math.max(0,G.heat[k]-dt*.12);
  // sound: the motor sags when the disc bites
  if(window.SITE_SOUND&&SITE_SOUND.tool)SITE_SOUND.tool('grinder.mp3',G.spin>.05&&G.dir>0,1.06-.16*G.c,on?94:86,rp);
  // the cue at the disc: green on dirty steel, white when it's bright, amber then red if you sit on it
@@ -259,7 +270,7 @@ function stepBuff(dt,t){if(SPARKS)stepSparks(dt);if(!G.on)return;
    cue.style.borderColor=hot>1?'#ff3b2f':hot>.55?'#ffb020':dirtyHere>.05?'#4ee27a':'rgba(255,255,255,.8)'}}
  // done when it's bright all round (or you say so)
  let s=0;for(const v of G.clean)s+=Math.min(1,v);G.pct=s/NB;
- if(G.dir>0&&G.glide>=1){$('tdone').style.display=G.pct>.5?'block':'none';if(G.pct>.995&&!G.touch){G.doneT=(G.doneT||0)+dt;if(G.doneT>.9){G.doneT=0;finish()}}else G.doneT=0}}
+ if(G.dir>0&&G.glide>=1){$('tdone').style.display=G.pct>.6?'block':'none';if(G.pct>.98&&G.touch&&!G.toldLift){G.toldLift=true;PLAY.say("Griff: That's bright all round. Lift off.",3)}if(G.pct>.98&&!G.touch){G.doneT=(G.doneT||0)+dt;if(G.doneT>.9){G.doneT=0;finish()}}else G.doneT=0}}
 // test hooks
 window.__B={G,enter,finish,leave,reset,uOf,clockOf,ready:()=>ready,hands:v=>{GR.visible=v;SPARKS.visible=v},
  fill:v=>{G.clean.fill(v);composeEnd()},

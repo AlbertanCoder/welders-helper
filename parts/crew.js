@@ -17,7 +17,7 @@ const DBG=()=>QS.get('crewdbg')||'';
 // cov: coverall, vest: hi-vis vest or null, hat, head: 'liner' (winter hard-hat liner) | 'toque' | 'hood' (Griff), knit: balaclava colour
 const WHO_=[
  {id:'griff',pose:'griff_side_crouch',scale:.95,cov:0x2c303a,lth:0x5e3c22,glove:0x86683f,boot:0x221f1c,knit:0x2e2e31,head:'hood',cap:0x4a4f57,gauntlet:1},
- {id:'helper',pose:'helper_wait_watch',scale:.97,at:[2.3,-1.5],ry:-.75,cov:0x1d2b45,vest:0xff5a0a,hat:0xf1efe6,head:'liner',liner:0x18191d,knit:0x3c4048,glove:0xb08a3a,cuff:0x8e2a1e,look:'helper'},
+ {id:'helper',pose:'helper_wait_watch',scale:.97,at:[2.3,-1.5],ry:-.75,cov:0x1d2b45,vest:0xff5a0a,hat:0xf1efe6,head:'liner',liner:0x18191d,knit:0x3c4048,glove:0x9c8668,gauntlet:1,look:'helper'},
  {id:'spotter',clip:'Idle_Loop',t0:.2,scale:.98,at:[1.55,-8.2],ry:-1.9,cov:0x2c4127,vest:0xb6ef12,hat:0x2a5bb8,head:'toque',toque:0x9e2020,knit:0x232428,glove:0x2a2a2a,signal:1,look:'spotter'},
  {id:'walker',clip:'Walk_Loop',scale:.96,cov:0x5a3e24,hat:0xd8241c,head:'liner',liner:0x22252b,knit:0x45403a,glove:0xb38c3c,cuff:0x2a4f9a,
   loop:[[4.45,1.5],[4.6,-4],[4.55,-9.3],[5.3,-10.4],[6.25,-9.4],[6.4,-4],[6.2,1.3],[5.35,2.35]]},
@@ -87,7 +87,7 @@ function crewMat(P){const m=new T.MeshStandardMaterial({vertexColors:true,roughn
     float fold=folds(vB)*(kC+kV*.6+kL*.75+kB*.3+kK*.2)*fade;vec2 tl=tailor(vB,kV)*(kC+kV+kL*.6)*fade;
     float canL=mix(1.,dot(texture2D(tCanD,vUv).rgb,vec3(.333))/.5,.6);
     float leaT=clamp(1.+(dot(tri(tLeaD,vB,vBN,4.),vec3(.333))-.304)*11.,.4,1.6),leaL=leaT;
-    float glL=clamp(1.+(dot(tri(tGlD,vB,vBN,9.),vec3(.333))-.323)*10.,.45,1.6);
+    float glL=clamp(1.+(dot(tri(tGlD,vB,vBN,13.),vec3(.333))-.323)*5.,.6,1.35);// finer, softer grain: it's seen close up in your own hands
     vec3 sk=vec3(.52,.29,.2);// skin in the eye slot: wind-reddened over the cheekbones and the bridge of the nose, shadowed in the sockets
     {float ch=exp(-pow(length(vec2(abs(vB.x)-.042,(vB.y-1.672)*1.4))/.02,2.)),br=exp(-pow(length(vec2(vB.x,(vB.y-1.688)*.7))/.011,2.));
      float so=exp(-pow(length(vec2(abs(vB.x)-.033,(vB.y-1.701)*1.4))/.021,2.));
@@ -134,7 +134,7 @@ function dress(root,w,P){let body=null;
   if(n==='Head'){v.set(x,y,z).sub(hb);// the shell covers the head; skin shows only round the eyes (a margin under the rim)
    if(v.z>.02&&slotD(v.x*.82,SLOT.y+(v.y-SLOT.y)*.66)<1){c=white;p=0;k=[0,0,0,1,0,0]}else{hide=1;p=0}}
   else if(n==='neck_01'){if(y<1.548)p=.032;else{c=knit;p=.009;k[4]=1}}// the coverall's stand-up collar, the balaclava's neck
-  else if(/hand|index|middle|ring|pinky|thumb/.test(n)){c=glv;p=/hand/.test(n)?.0062:.0042;gl=1;
+  else if(/hand|index|middle|ring|pinky|thumb/.test(n)){c=glv;p=(/hand/.test(n)?.0062:.0042)*(w.gauntlet?1.2:1);gl=1;
    // a crease where two finger bones share the vertex about equally (the knuckles of the glove)
    const ws=[0,1,2,3].map(q=>[SW['get'+'XYZW'[q]](i),BN[SI['get'+'XYZW'[q]](i)].name]).sort((a,b)=>b[0]-a[0]);if(/index|middle|ring|pinky|thumb/.test(ws[1][1])&&ws[1][0]>.05)gl+=Math.max(0,1-Math.abs(ws[0][0]-ws[1][0])*2.2)}
   else if(/foot|ball/.test(n)||(/calf/.test(n)&&y<.17)){c=boot;p=.017+(y<.035?.008:0);k[5]=1}
@@ -346,7 +346,7 @@ function cuffs(P,w){const bg=P.body.geometry,BP=bg.attributes.position,BNm=bg.at
   let r=R[ti*NS+si]*1.04+.004+(G?.016:.004)*f*f;r*=1+(G?.05:.02)*Math.sin(an*5+f*7)*Math.sin(f*Math.PI);a.setXYZ(j,x*r,y,z*r)}
  geo.translate(0,L/2-.012,0);geo.computeVertexNormals();
  const m=new T.MeshStandardMaterial({color:w.cuff||w.glove,map:S.tex.glDs,normalMap:S.tex.glN,normalScale:new T.Vector2(.8,.8),roughness:.72,side:T.DoubleSide});
- m.onBeforeCompile=sh=>{sh.fragmentShader=sh.fragmentShader.replace('#include <map_fragment>','diffuseColor.rgb*=clamp(1.+(dot(texture2D(map,vUv).rgb,vec3(.333))-.323)*8.,.5,1.5);').replace('#include <color_fragment>','#include <color_fragment>\n diffuseColor.rgb*=1.-.35*smoothstep(.55,1.,vUv.y)*(.6+.4*sin(vUv.x*40.))-.25*(1.-smoothstep(0.,.12,abs(vUv.y-.06)));')};
+ m.onBeforeCompile=sh=>{sh.fragmentShader=sh.fragmentShader.replace('#include <map_fragment>','diffuseColor.rgb*=clamp(1.+(dot(texture2D(map,vUv).rgb,vec3(.333))-.323)*4.,.65,1.3);').replace('#include <color_fragment>','#include <color_fragment>\n diffuseColor.rgb*=1.-.35*smoothstep(.55,1.,vUv.y)*(.6+.4*sin(vUv.x*40.))-.25*(1.-smoothstep(0.,.12,abs(vUv.y-.06)));')};
  const c=new T.Mesh(geo,m);c.quaternion.setFromUnitVectors(new T.Vector3(0,1,0),dir);c.position.copy(wr0);c.castShadow=true;sock.add(c)}}
 
 // ---------- one person
@@ -521,7 +521,9 @@ PARTS.crew=async function(){window.CREW_STAGE='start';if(!window.CREW_GLB)return
  if(window.PLAY&&S.byId.helper)setupMe(S.byId.helper);
  gatherLights();window.CREW_S=S;window.CREW_DBG=()=>S.people.map(P=>P.w.id+' E='+P.E.toFixed(2)+' tape='+P.uTape.value.toFixed(2)+(P.walkV?' walkV='+P.walkV.toFixed(2):'')+(P.shellLoop!=null?' rim='+P.shellLoop:'')).join(' | ')};
 // ---------- you (play mode): the helper's body walks where you steer it; idle and walk clips blended by speed; head hidden in first person
-function setupMe(P){P.me=true;P.pose=null;P.off=null;P.walkA=sampler(P,S.clips.Walk_Loop);P.idleA=sampler(P,S.clips.Idle_Loop);
+function setupMe(P){P.me=true;P.pose=null;P.off=null;
+ for(const sd of['l','r'])for(const c of[...P.bones['hand_'+sd].children])if(c.isGroup)c.removeFromParent();// the crew pose's own tool (an old grinder) goes: your jobs hand you the real ones
+P.walkA=sampler(P,S.clips.Walk_Loop);P.idleA=sampler(P,S.clips.Idle_Loop);
  P.wdur=S.clips.Walk_Loop.duration;P.idur=S.clips.Idle_Loop.duration;P.wsp=walkSpeed(P)*(P.w.scale||.96);P.wt=0;P.it=rr(0,3);
  const hw=S.poses.helper_wait_watch.offsets;P.curl=Object.entries(hw).filter(([n])=>/(index|middle|ring|pinky|thumb)_0[123]_[lr]$/.test(n)).map(([n,q])=>[P.bones[n],Q().slerp(new T.Quaternion(...q),.55)]).filter(e=>e[0]);
  P.crouchA=sampler(P,S.clips.Crouch_Idle_Loop);P.cdur=S.clips.Crouch_Idle_Loop.duration;P.ct=rr(0,2);
