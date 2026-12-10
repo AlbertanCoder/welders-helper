@@ -1,0 +1,104 @@
+'use strict';
+// play/play.js: you, on the night site. Loaded before scene.js, which calls PLAY.cam(dt,t) every frame and PLAY.start() when built.
+// Phone held sideways: left thumb anywhere on the left side = a floating walk stick; right side = look. One context button (bottom right)
+// does whatever is in reach; the camera button flips first/third person. Desktop: WASD/arrows walk, drag to look, E acts, C flips the camera.
+// Your body is the site's helper (parts/crew.js makes it and, in play mode, hands it to PLAY.me).
+(function(){
+const PLAY=window.PLAY={tool:null,job:{},expIn:.45};// tool: a job in your hands takes the camera and the right thumb (play/buff.js)
+const Q=new URLSearchParams(location.search);
+const S={x:5.4,y:0,z:3.4,yaw:1.0,pitch:-.06,speed:0,vx:0,vz:0,fp:!Q.has('tp'),dist:0,headHidden:true,busy:null,exp:1};// yaw 0 looks down -z
+const IN={mx:0,my:0,keys:{}};
+const STICK=60,LOOK_K=.0052,WALK=1.45,R_ME=.3,TP_DIST=2.4;
+// ---------- what you can't walk through (x0,x1,z0,z1,height): the line, hoarding walls, truck, sideboom, light tower, heater, propane bottle
+const BOX=[
+ [-.36,.36,-400,400,.9],// the pipe on its skids, all the way along
+ [1.36,1.56,-1.62,-.3,2.4],[-1.56,-1.36,-1.62,1.62,2.4],[-1.56,1.56,1.5,1.7,2.4],[-1.56,1.56,-1.7,-1.5,2.4],// hoarding walls; door: +x side, z -0.3..1.6
+ [6.8,10.1,-9.7,-2.1,2.6],// Griff's truck
+ [-5.9,-.4,-12.3,-7.6,3.2],// sideboom
+ [-8.8,-4.4,-7.1,-3.1,2],// light tower trailer
+ [-3.1,-2.2,-1.5,-.1,2],// heater
+ [1.7,2.0,-1.1,-.7,1.1]];// propane bottle
+const BOUND=[-7.1,13.2,-60,30];
+const inHoard=(x,z)=>x>-1.45&&x<1.45&&z>-1.6&&z<1.6;
+function collide(){for(let k=0;k<2;k++)for(const b of BOX){const cx=Math.max(b[0],Math.min(b[1],S.x)),cz=Math.max(b[2],Math.min(b[3],S.z)),dx=S.x-cx,dz=S.z-cz,d=Math.hypot(dx,dz);
+  if(d<R_ME){if(d>1e-6){S.x=cx+dx/d*R_ME;S.z=cz+dz/d*R_ME}else{// centre inside the box: out the nearest side
+    const o=[S.x-b[0],b[1]-S.x,S.z-b[2],b[3]-S.z],m=Math.min(...o);if(m===o[0])S.x=b[0]-R_ME;else if(m===o[1])S.x=b[1]+R_ME;else if(m===o[2])S.z=b[2]-R_ME;else S.z=b[3]+R_ME}}}
+ for(const P of(window.CREW_S?CREW_S.people:[])){if(P.me)continue;const p=P.root.position,dx=S.x-p.x,dz=S.z-p.z,d=Math.hypot(dx,dz),r=R_ME+.32;if(d<r&&d>1e-6){S.x=p.x+dx/d*r;S.z=p.z+dz/d*r}}
+ S.x=Math.max(BOUND[0],Math.min(BOUND[1],S.x));S.z=Math.max(BOUND[2],Math.min(BOUND[3],S.z))}
+// ---------- things in reach: the context button shows the nearest one
+const ACTS=[
+ {label:'Step over the pipe',can:()=>Math.abs(S.x)<1.3&&(S.z>1.95||S.z<-13)&&!S.busy,run:()=>{// over the welded string or past the hanging joint, never under the load
+   const to=S.x>0?-.75:.75,from=S.x;busy(1.3,f=>{S.x=from+(to-from)*ease(f);S.y=Math.sin(f*Math.PI)*.3})}},
+];
+let curAct=null;
+const ease=f=>f<.5?2*f*f:1-2*(1-f)*(1-f);
+function busy(dur,fn){S.busy={t:0,dur,fn}}
+// ---------- input
+const $=id=>document.getElementById(id);
+const touch={stick:null,look:null};
+addEventListener('DOMContentLoaded',()=>{
+ const pad=$('touch'),ring=$('ring'),knob=$('knob');
+ pad.addEventListener('pointerdown',e=>{e.preventDefault();pad.setPointerCapture(e.pointerId);hideHint();if(PLAY.tool){PLAY.tool.ptr('down',e);return}
+  if(e.clientX<innerWidth*.45&&!touch.stick){touch.stick={id:e.pointerId,ox:e.clientX,oy:e.clientY};ring.style.left=knob.style.left=e.clientX+'px';ring.style.top=knob.style.top=e.clientY+'px';ring.style.display=knob.style.display='block'}
+  else if(!touch.look)touch.look={id:e.pointerId,x:e.clientX,y:e.clientY};
+  hideHint()});
+ pad.addEventListener('pointermove',e=>{if(PLAY.tool){PLAY.tool.ptr('move',e);return}const s=touch.stick,l=touch.look;
+  if(s&&e.pointerId===s.id){let dx=e.clientX-s.ox,dy=e.clientY-s.oy;const d=Math.hypot(dx,dy);if(d>STICK){dx*=STICK/d;dy*=STICK/d}
+   IN.mx=dx/STICK;IN.my=dy/STICK;knob.style.left=(s.ox+dx)+'px';knob.style.top=(s.oy+dy)+'px'}
+  else if(l&&e.pointerId===l.id){S.yaw-=(e.clientX-l.x)*LOOK_K;S.pitch=Math.max(-1.25,Math.min(.95,S.pitch-(e.clientY-l.y)*LOOK_K));l.x=e.clientX;l.y=e.clientY}});
+ const up=e=>{if(PLAY.tool)PLAY.tool.ptr('up',e);if(touch.stick&&e.pointerId===touch.stick.id){touch.stick=null;IN.mx=IN.my=0;ring.style.display=knob.style.display='none'}if(touch.look&&e.pointerId===touch.look.id)touch.look=null};
+ pad.addEventListener('pointerup',up);pad.addEventListener('pointercancel',up);
+ $('camb').addEventListener('click',e=>{e.stopPropagation();flipCam()});
+ $('act').addEventListener('click',e=>{e.stopPropagation();doAct()});
+ addEventListener('keydown',e=>{IN.keys[e.code]=true;if(e.code==='KeyC')flipCam();if(e.code==='KeyE'||e.code==='Space')doAct();hideHint()});
+ addEventListener('keyup',e=>{IN.keys[e.code]=false});
+ addEventListener('blur',()=>{IN.keys={};touch.stick=touch.look=null;IN.mx=IN.my=0});
+});
+let hintT=null;function hideHint(){if(hintT)return;hintT=setTimeout(()=>{const h=$('hint');if(h)h.style.opacity=0},2500)}
+function flipCam(){S.fp=!S.fp;$('camb').textContent=S.fp?'3rd person':'1st person'}
+function doAct(){if(curAct&&curAct.can()&&!PLAY.tool)curAct.run()}
+const lbl=a=>typeof a.label==='function'?a.label():a.label;
+// Griff and the crew talk in a caption at the bottom
+let sayT=null;PLAY.say=function(text,secs=4){const el=$('say');if(!el)return;el.textContent=text;el.style.opacity=1;clearTimeout(sayT);sayT=setTimeout(()=>el.style.opacity=0,secs*1000)};
+// ---------- per frame: walk, collide, camera, eyes adjusting, the context button, frame rate
+const V3=(x,y,z)=>new THREE.Vector3(x,y,z),_h=V3(),_f=V3(),_r=V3(),_c=V3(),ray=new THREE.Ray(),bx=new THREE.Box3();
+let fpsN=0,fpsT=0,fps=60,slowT=0,pr=null;
+function move(dt){
+ if(S.busy){const b=S.busy;b.t+=dt;b.fn(Math.min(1,b.t/b.dur));S.speed=1;if(b.t>=b.dur){S.busy=null;S.y=0}collide();return}
+ const k=IN.keys;let mx=IN.mx+((k.KeyD||k.ArrowRight)?1:0)-((k.KeyA||k.ArrowLeft)?1:0),my=IN.my+((k.KeyS||k.ArrowDown)?1:0)-((k.KeyW||k.ArrowUp)?1:0);
+ const m=Math.hypot(mx,my);if(m>1){mx/=m;my/=m}
+ const fx=-Math.sin(S.yaw),fz=-Math.cos(S.yaw),rx=Math.cos(S.yaw),rz=-Math.sin(S.yaw);
+ const tvx=(fx*-my+rx*mx)*WALK,tvz=(fz*-my+rz*mx)*WALK,a=1-Math.exp(-dt*(m>.05?7:10));
+ S.vx+=(tvx-S.vx)*a;S.vz+=(tvz-S.vz)*a;const ox=S.x,oz=S.z;S.x+=S.vx*dt;S.z+=S.vz*dt;collide();
+ S.speed=Math.hypot(S.x-ox,S.z-oz)/Math.max(dt,1e-4)}
+function headPos(out){const P=PLAY.me;if(P&&P.bones.Head){P.bones.Head.getWorldPosition(out);out.y+=.06}else out.set(S.x,S.y+1.6,S.z);return out}
+PLAY.cam=function(dt,t){
+ dt=Math.min(dt,.05);
+ if(PLAY.tool){IN.mx=IN.my=0;touch.stick=touch.look=null;S.speed=0;S.vx=S.vz=0;S.headHidden=!PLAY.tool.body;S.dist=0;PLAY.tool.cam(dt,t)}else{
+ move(dt);
+ // third person pulls the camera back over your right shoulder; first person sits at your eyes
+ const want=S.fp?0:TP_DIST;S.dist+=(want-S.dist)*(1-Math.exp(-dt*9));S.headHidden=S.dist<.45;
+ headPos(_h);const cp=Math.cos(S.pitch);_f.set(-Math.sin(S.yaw)*cp,Math.sin(S.pitch),-Math.cos(S.yaw)*cp);_r.set(Math.cos(S.yaw),0,-Math.sin(S.yaw));
+ if(S.dist<.02){cam.position.copy(_h).addScaledVector(_f,.1)}
+ else{const piv=_c.copy(_h).addScaledVector(_r,.42*Math.min(1,S.dist/TP_DIST)).add(V3(0,.12,0));let d=S.dist;
+  ray.set(piv,_f.clone().negate());for(const b of BOX){bx.min.set(b[0],0,b[2]);bx.max.set(b[1],b[4],b[3]);if(bx.containsPoint(piv))continue;const hit=ray.intersectBox(bx,V3());if(hit){const hd=hit.distanceTo(piv)-.2;if(hd<d)d=Math.max(.25,hd)}}
+  cam.position.copy(piv).addScaledVector(_f,-d)}
+ cam.lookAt(cam.position.clone().add(_f))}
+ // eyes adjusting: stepping into the lit hoarding stops you down, back out in the dark opens up again
+ const ex=inHoard(S.x,S.z)?PLAY.expIn:(Math.hypot(S.x-1.45,S.z-.65)<2.2?.75:1);S.exp+=(ex-S.exp)*(1-Math.exp(-dt*1.6));if(typeof fin!=='undefined'&&fin)fin.uniforms.exp.value=S.exp;
+ // the context button: the nearest thing you can do
+ let best=null;if(!PLAY.tool)for(const a of ACTS)if(a.can()){best=a;break}
+ const bl=best&&lbl(best);if(best!==curAct||bl!==PLAY._bl){curAct=best;PLAY._bl=bl;const b=$('act');if(b){b.style.display=best?'block':'none';if(best)b.textContent=bl}}
+ // frame rate, and drop the resolution if the phone can't keep up
+ fpsN++;fpsT+=dt;if(fpsT>=1){fps=fpsN/fpsT;fpsN=0;fpsT=0;const el=$('fps');if(el)el.textContent=Math.round(fps)+' fps'+(pr?' · '+pr.toFixed(2)+'x':'');
+  if(pr==null)pr=R.getPixelRatio();if(fps<27&&!Q.has('manual')){slowT++;if(slowT>=2&&pr>.6){pr=Math.max(.6,pr-.15);R.setPixelRatio(pr);resize();slowT=0}}else slowT=0}
+};
+PLAY.feet=()=>V3(S.x,0,S.z);
+PLAY.state=S;PLAY.ACTS=ACTS;
+PLAY.start=function(){
+ if(matchMedia('(pointer:coarse)').matches){R.setPixelRatio(Math.min(devicePixelRatio||1,1.25));resize()}
+ if(Q.has('manual')){window.tick=(dt,n=1,draw=true)=>{for(let i=0;i<n;i++)step(dt,draw&&i===n-1);return S};return}// tests step the world themselves
+ let last=performance.now();const loop=now=>{const dt=Math.min(.05,(now-last)/1000);last=now;step(dt);requestAnimationFrame(loop)};requestAnimationFrame(loop)};
+// test hooks
+window.__P={S,IN,ACTS,act:doAct,flip:flipCam,put:(x,z,yaw)=>{S.x=x;S.z=z;if(yaw!=null)S.yaw=yaw},cur:()=>curAct&&lbl(curAct)};
+})();
