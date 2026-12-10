@@ -314,7 +314,8 @@ function pipelinerHood(P,w,hg){
  const lensM=new T.MeshStandardMaterial({color:0x0a1610,roughness:.04,metalness:.85,emissive:0x40ff90,emissiveMap:lt,emissiveIntensity:0,envMapIntensity:2.2});
  hg.add(new T.Mesh(patch(-.29,.29,.305,.465,.0022,8,4),lensM));P.lens=lensM;
  // stickers: a flag on his left cheek, hazard stripe on the right, a round one up top
- for(const[k,s0,s1,v0,v1]of[['leaf',.38,.7,.42,.62],['stripe',-.78,-.42,.6,.72],['round',-.12,.12,.12,.26]]){
+ if(window.TOPGUNN){const m=new T.Mesh(patch(-.46,.46,.1,.265,.0011,12,6),new T.MeshStandardMaterial({map:TOPGUNN.tex(256),color:0xd8d8d8,transparent:true,roughness:.55,polygonOffset:true,polygonOffsetFactor:-2}));hg.add(m)}// Top Gunn, from Shad's photo of the real hood
+ for(const[k,s0,s1,v0,v1]of[['leaf',.38,.7,.42,.62],['stripe',-.78,-.42,.6,.72],...(window.TOPGUNN?[]:[['round',-.12,.12,.12,.26]])]){
   const m=new T.Mesh(patch(s0,s1,v0,v1,.0009,6,4),new T.MeshStandardMaterial({map:stickerTex(k),transparent:true,roughness:.45,polygonOffset:true,polygonOffsetFactor:-2}));hg.add(m)}
  // the bottom edge rolled, then the leather bib hanging back to the collar
  const edge=new T.CatmullRomCurve3(Array.from({length:17},(_,i)=>hoodPt(-1+i/8,1,0)));addM(new T.TubeGeometry(edge,40,.003,5),hm,0,0,0,hg);

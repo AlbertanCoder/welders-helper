@@ -411,8 +411,8 @@ PARTS.rig=function(){
  dec(0,120,380,380,.15,V(1.32,py(.16),doorZ(1)+.0015));dec(400,236,700,376,.12,V(1.64,py(.17),doorZ(1)+.0015));dec(720,130,1000,400,.09,V(.52,py(.71),doorZ(1)+.0015));
  dec(400,124,700,216,.11,V(.6,Y1+.0135,ZC-.04),[-Math.PI/2,0,-Math.PI/2]);
  // TOP GUNN on the front doors
- const door=new T.MeshStandardMaterial({map:canvasTex(512,160,(d,w,h)=>{d.clearRect(0,0,w,h);d.fillStyle='rgba(245,245,240,.95)';d.font='italic 900 80px Arial Black,Arial,sans-serif';d.textAlign='center';d.fillText('TOP GUNN',w/2,96);d.font='700 40px Arial,sans-serif';d.fillText('WELDING LTD.',w/2,146)}),transparent:true,roughness:.4,depthWrite:false,polygonOffset:true,polygonOffsetFactor:-2});
- for(const sd of[-1,1]){const p=new T.Mesh(new T.PlaneGeometry(.74,.23),door);p.position.set(3.86,1.0,sd*1.011);if(sd<0)p.rotation.y=Math.PI;g.add(p)}
+ const door=new T.MeshStandardMaterial({map:(window.TOPGUNN?TOPGUNN.tex(512):canvasTex(512,160,(d,w,h)=>{d.clearRect(0,0,w,h);d.fillStyle='rgba(245,245,240,.95)';d.font='italic 900 80px Arial Black,Arial,sans-serif';d.textAlign='center';d.fillText('TOP GUNN',w/2,96);d.font='700 40px Arial,sans-serif';d.fillText('WELDING LTD.',w/2,146)})),transparent:true,roughness:.4,depthWrite:false,polygonOffset:true,polygonOffsetFactor:-2});
+ for(const sd of[-1,1]){const p=new T.Mesh(new T.PlaneGeometry(.7,window.TOPGUNN?.28:.23),door);p.position.set(3.86,1.0,sd*1.011);if(sd<0)p.rotation.y=Math.PI;g.add(p)}
  k.build(g);
  // the rig sits on the travel lane, nose down the line, a few metres off the joint
  const RP=(QS.get('rig')||'8.6,-2.6,93').split(',').map(Number);g.position.set(RP[0],0,RP[1]);g.rotation.y=RP[2]*Math.PI/180;scene.add(g);g.updateMatrixWorld(true);RIG=g;

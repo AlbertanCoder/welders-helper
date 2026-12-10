@@ -30,6 +30,7 @@ const css=document.createElement('style');css.textContent=`
  background:linear-gradient(180deg,#fff1c9 0%,#ffb13b 38%,#ff7a12 70%,#c2410a 100%);-webkit-background-clip:text;background-clip:text;color:transparent;
  filter:drop-shadow(0 3px 0 rgba(0,0,0,.55)) drop-shadow(0 0 22px rgba(255,120,30,.45))}
 .uiStripe{height:6px;margin:10px auto 6px;width:min(320px,70vw);border-radius:3px;background:repeating-linear-gradient(135deg,#ffb13b 0 14px,#0b1226 14px 24px);box-shadow:0 0 14px rgba(255,140,40,.4)}
+.uiTGw{margin:-8px 0 clamp(8px,2.5vh,18px)}.uiTG{display:block;margin:0 auto;width:clamp(120px,30vh,190px);height:auto;filter:drop-shadow(0 3px 8px rgba(0,0,0,.5))}
 .uiSub{margin:4px 0 clamp(12px,4vh,26px);color:#ffcf8a;font:800 13px var(--ui-font);letter-spacing:.24em;text-transform:uppercase}
 .uiH{font:900 28px var(--ui-font);text-transform:uppercase;letter-spacing:.04em;margin:0 0 12px;color:#ffd9a0}
 .uiB{display:block;width:100%;margin:8px 0;padding:12px 16px;min-height:50px;border-radius:12px;border:2px solid rgba(255,177,59,.28);background:linear-gradient(180deg,rgba(19,28,56,.94),rgba(11,18,38,.94));
@@ -86,7 +87,7 @@ function card(box,nodes){box.innerHTML='';const c=document.createElement('div');
 const div=(html,cls)=>{const d=document.createElement('div');if(cls)d.className=cls;d.innerHTML=html;return d};
 function showTitle(){UI.screen='title';PLAY.paused=!!PLAY._started;title.style.display='flex';pause.style.display='none';
  const started=!!PLAY._started;
- card(title,[div("Welder's<br>Helper",'uiLogo'),div('','uiStripe'),div('Night shift on the spread','uiSub'),
+ card(title,[div("Welder's<br>Helper",'uiLogo'),div('','uiStripe'),div('Night shift on the spread','uiSub'),...(window.TOPGUNN?[div(TOPGUNN.svg('uiTG'),'uiTGw')]:[]),
   btn(started?'Continue':'Play',play,'main'),btn('How to play',()=>howTo(title,showTitle)),btn('Settings',()=>settings(title,showTitle))])}
 function play(){title.style.display='none';UI.screen=null;PLAY.paused=false;if(!PLAY._started){PLAY._started=true;const q=UI.held||[];UI.held=null;let d=400;for(const h of q.slice(0,2)){setTimeout(()=>PLAY.say(h[0],h[1]),d);d+=h[1]*1000}}}
 function showPause(){if(UI.screen)return;UI.screen='pause';PLAY.paused=true;pause.style.display='flex';
@@ -99,6 +100,7 @@ function howTo(box,done){card(box,[div('How to play','uiH'),(()=>{const p=div(`<
  <div style="margin-top:14px;font-size:14px;line-height:1.5;color:#d7dde2"><h4 style="margin:0 0 6px;font-size:13px;letter-spacing:.08em;text-transform:uppercase;color:#b9c0c7">The jobs</h4>
  <b style="color:#ffb070">1. Buff the bevel.</b> Walk to the open pipe end (the orange arrow), tap the orange button, then circle your thumb anywhere (or drag the mouse round) to run the grinder. Slow and steady cleans best. Get it all bright, keep it moving so you don't round the land.<br>
  <b style="color:#ffb070">2. Signal the joint in.</b> Hold the signal pad's arrows to talk the sideboom operator in: <b>up</b> hoist, <b>down</b> lower, <b>left / right</b> swing, the middle <b>stops</b> it. On a computer: W A S D or the arrows, Space stops. The panel shows how far off it is. Stop early, let it settle.<br>
+ <b style="color:#ffb070">3. Preheat the joint.</b> Once Griff's clamp is on, take the torch and circle your thumb (or drag the mouse) to sweep the flame round. The ring shows the heat: get it green all the way round, keep moving so nothing goes red, then tap Temp stick.<br>
  <span style="color:#ff9a8a">Never stand under the hanging joint.</span></div>`,'uiPanel');return p})(),btn('Back',done)])}
 function settings(box,done){const rows=div('','uiPanel');
  const tog=(label,key,after)=>{const r=div(`<span>${label}</span>`,'uiRow'),b=document.createElement('button');b.className='uiTog';const paint=()=>{b.classList.toggle('on',!!SET[key]);b.textContent=SET[key]?'On':'Off'};paint();
@@ -113,13 +115,17 @@ function settings(box,done){const rows=div('','uiPanel');
   b.addEventListener('click',e=>{e.stopPropagation();SET.gfx=hi?'low':'high';save();location.reload()});r.appendChild(b);rows.appendChild(r)}
  card(box,[div('Settings','uiH'),rows,btn('Back',done)])}
 // ---------- the job tracker: what to do next, from where the game is
-function tracker(){const b=PLAY.job.buff,l=PLAY.job.lineup,B=window.__B&&__B.G,L=window.__L&&__L.G,cur=PLAY._bl;
+function tracker(){const b=PLAY.job.buff,l=PLAY.job.lineup,h=PLAY.job.preheat,B=window.__B&&__B.G,L=window.__L&&__L.G,H=window.__H&&__H.G,cur=PLAY._bl;
  let k,t,s,bar=null,done=false;
- if(l){k='Shift done';t='Joint lined up';s='Clamp-up, preheat and the root are coming next.';done=true}
- else if(b&&!b.misses.length&&!b.flats.length){k='Job 2 of 2';t='Signal the joint in';
+ if(h){k='Shift done';t='Joint preheated';s='The root with Griff is coming next.';done=true}
+ else if(l){k='Job 3 of 3';t='Preheat the joint';
+  if(!PLAY.job.clamp)s='Griff\'s putting the clamp on…';
+  else if(H&&H.on){s=(TOUCH?'Circle your thumb to sweep the flame round. ':'Drag the mouse round. ')+'Get it green all the way round.';bar=H.pct||0}
+  else s=cur==='Preheat the joint'?(TOUCH?'Tap the orange button.':'Press E.'):'Back to the joint, inside the hoarding.'}
+ else if(b&&!b.misses.length&&!b.flats.length){k='Job 2 of 3';t='Signal the joint in';
   s=L&&L.on?(TOUCH?'Hold the arrows to signal. Stop early, let it settle.':'W A S D or arrows to signal, Space stops. Stop early, let it settle.')
    :cur==='Signal the joint in'?(TOUCH?'Tap the orange button.':'Press E.'):'Stand inside the hoarding, by the door.'}
- else{k='Job 1 of 2';t=b?'Touch up the bevel':'Buff the bevel';
+ else{k='Job 1 of 3';t=b?'Touch up the bevel':'Buff the bevel';
   if(B&&B.on){s=(TOUCH?'Circle your thumb anywhere. ':'Drag the mouse round. ')+'Slow and steady.'+(B.pct>.9?' Tap Done when it\'s bright.':'');bar=B.pct||0}
   else if(cur&&/Buff|Touch/.test(cur))s=TOUCH?'Tap the orange button.':'Press E.';
   else s=b?'Griff found spots. Back to the open pipe end.':'Walk to the open pipe end. Follow the orange arrow.'}
@@ -128,7 +134,9 @@ function tracker(){const b=PLAY.job.buff,l=PLAY.job.lineup,B=window.__B&&__B.G,L
 // ---------- "job complete" banners
 let seenB=null,seenL=null,banT=null;
 function bannerShow(t,s){banner.innerHTML=`<div class="k">${I.check} JOB COMPLETE</div><div class="t">${t}</div><div class="s">${s}</div>`;banner.classList.add('show');clearTimeout(banT);banT=setTimeout(()=>banner.classList.remove('show'),3200)}
-function watchJobs(){const b=PLAY.job.buff,l=PLAY.job.lineup;
+let seenH=null;
+function watchJobs(){const b=PLAY.job.buff,l=PLAY.job.lineup,h=PLAY.job.preheat;
+ if(h&&h!==seenH){seenH=h;bannerShow('Joint preheated',`${h.time} s · ${h.overheats?h.overheats+' hot spot'+(h.overheats>1?'s':''):'nice and even'}`)}
  if(b&&b!==seenB){seenB=b;if(!b.misses.length&&!b.flats.length)bannerShow('Bevel buffed',`${b.clean}% bright · ${b.time} s`)}
  if(l&&l!==seenL){seenL=l;bannerShow('Joint lined up',`${l.time} s · ${l.bumps?l.bumps+' bang'+(l.bumps>1?'s':''):'no bangs'}`)}}
 // ---------- Griff's captions get a name tag

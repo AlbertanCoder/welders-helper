@@ -16,7 +16,7 @@ const $=id=>document.getElementById(id),S=PLAY.state;
 const st0=PLAY.start;PLAY.start=function(){if(window.SB_LOAD)SB_LOAD.set(L.x,L.y,0);st0();
  if(Q.get('step')==='3'){PLAY.job.buff={clean:100,misses:[],flats:[],skipped:true};S.x=.85;S.z=-.5;S.yaw=Math.PI*.5}
  STEPS.push(stepLineup)};
-PLAY.ACTS.unshift({label:()=>G.result?'Signal it again':'Signal the joint in',can:()=>{const b=PLAY.job.buff;return!!b&&!b.misses.length&&!b.flats.length&&!PLAY.tool&&!S.busy&&S.x>.25&&S.x<1.4&&S.z>-1.5&&S.z<1.2},run:()=>enter()});
+PLAY.ACTS.unshift({label:()=>G.result?'Signal it again':'Signal the joint in',can:()=>{const b=PLAY.job.buff;return!PLAY.job.clamp&&!!b&&!b.misses.length&&!b.flats.length&&!PLAY.tool&&!S.busy&&S.x>.25&&S.x<1.4&&S.z>-1.5&&S.z<1.2},run:()=>enter()});
 // ---------- where you stand and where the camera is: beside the end, inside the hoarding; the camera over your right shoulder,
 // looking down the line so sideways and up/down both read on screen (each phone direction gets its own framing)
 const STAND={x:.72,z:.42},LOOK=new THREE.Vector3(-.35,.82,-.9);
@@ -34,7 +34,7 @@ function reset(){G.endT=0;Object.assign(L,{x:START.x,y:START.y,vx:0,vy:0,th:0,om
 function finish(){const r={time:Math.round(G.t),bumps:G.bumps,overshoots:G.overs};
  r.line=r.bumps?`Griff: Hold it. You banged the bevels together ${r.bumps>1?r.bumps+' times':'once'}. That's a ding I've got to file out.`:
   r.overshoots>2?"Griff: Got there. Lot of chasing it around, though. Stop early, let it settle.":"Griff: Hold it right there. That's lined up. Clamp's going on.";
- G.result=r;PLAY.job.lineup=r;leave();setTimeout(()=>PLAY.say(r.line,7),700);G.endT=5}
+ G.result=r;PLAY.job.lineup=r;leave();setTimeout(()=>PLAY.say(r.line,7),700)}
 // the job as a "tool": the pad does the signalling, so touches on the picture do nothing here; the camera glides to the job spot
 const TOOL={body:true,crouch:false,ptr(){},
  cam(dt){G.glide=clamp(G.glide+G.dir*dt/.7,0,1);const f=ease(G.glide);if(G.dir>0)frame();cam.position.lerpVectors(g0.p,g1.p,f);cam.quaternion.copy(g0.q).slerp(g1.q,f);
@@ -43,13 +43,14 @@ const TOOL={body:true,crouch:false,ptr(){},
 const ease=f=>f<.5?2*f*f:1-2*(1-f)*(1-f);
 // ---------- the end of what's built so far: what you did, what's next, play again
 function endCard(fired){let e=document.getElementById('endcard');if(!e){e=document.createElement('div');e.id='endcard';e.className='ui';document.body.appendChild(e)}
- const b=PLAY.job.buff||{},l=PLAY.job.lineup||{};
+ const b=PLAY.job.buff||{},l=PLAY.job.lineup||{},h=PLAY.job.preheat||{};
  if(fired){e.innerHTML=`<div class="uiCard"><div class="uiPanel bad"><div class="uiH">Run off the job</div><div>You stood under a hanging load. On a real spread that's your day done, or worse. Never under the load, never between it and anything solid.</div></div><button id="endagain" class="uiB main">Try again</button></div>`;
   e.style.display='flex';e.querySelector('#endagain').onclick=()=>location.reload();return}
  e.innerHTML=`<div class="uiCard"><div class="uiLogo" style="font-size:clamp(24px,5vh,38px)">Joint's lined up</div><div class="uiPanel">
   <div class="uiRow"><span>Buffed the bevel</span><b>${b.clean??100}% bright${b.time?` · ${b.time} s`:''}</b></div>
   <div class="uiRow"><span>Brought the joint in</span><b>${l.time} s · ${l.bumps?`${l.bumps} bang${l.bumps>1?'s':''}`:'no bangs'}</b></div>
-  <div style="margin-top:10px;color:#aab3c5;font-size:14px">That's as far as the job goes for now. Coming next: clamping up, preheat, the root with Griff, grinding the root, and moving up to the next joint.</div></div>
+  ${h.time!=null?`<div class="uiRow"><span>Preheated the joint</span><b>${h.time} s · ${h.overheats?h.overheats+' hot spot'+(h.overheats>1?'s':''):'nice and even'}</b></div>`:''}
+  <div style="margin-top:10px;color:#aab3c5;font-size:14px">That's as far as the job goes for now. Coming next: the root with Griff (you hand him rods and grind his stops), the hot pass, then Griff hands you the stinger for the cap.</div></div>
   <button id="endagain" class="uiB main">Play again</button><button id="endstay" class="uiB">Keep looking around</button></div>`;
  e.style.display='flex';e.querySelector('#endagain').onclick=()=>location.reload();e.querySelector('#endstay').onclick=()=>{e.style.display='none'}}
 // ---------- the signal pad, the target panel and the operator chip
@@ -176,5 +177,6 @@ function bot(dt){const ex=G.ex||0,ey=G.ey||0,vx=L.vx,vy=L.vy,px=ex+vx*1.2,py=ey+
  if(want!==BT.g){BT.g=want;BT.a=0}if(want)BT.a+=dt;
  G.btn=want&&(want==='left'||want==='right')?(worldSide(want)===want?want:(want==='left'?'right':'left')):want;if(want==='stop')G.stopT=.6}
 // test hooks
+PLAY.endCard=endCard;
 window.__L={L,G,endCard,bot:m=>{G.bot=m;if(!m)G.btn=null},enter,leave,finish,reset,press:s=>{G.btn=s;if(s==='stop')G.stopT=.6},release:()=>{G.btn=null},worldSide};
 })();
