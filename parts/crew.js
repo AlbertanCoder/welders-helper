@@ -15,6 +15,8 @@ const DBG=()=>QS.get('crewdbg')||'';
 
 // ---------- the people (site metres: the line runs along z at x=0, joint at z=0; 'ry' 0 faces +z)
 // cov: coverall, vest: hi-vis vest or null, hat, head: 'liner' (winter hard-hat liner) | 'toque' | 'hood' (Griff), knit: balaclava colour
+// the animation clips are fetched the moment this file loads, so they're ready by the time the scene is built
+const CLIPS_P=fetch('parts/crew_clips.json').then(r=>r.json());
 const WHO_=[
  {id:'griff',pose:'griff_side_crouch',scale:.95,cov:0x2c303a,lth:0x5e3c22,glove:0x86683f,boot:0x221f1c,knit:0x2e2e31,head:'hood',cap:0x4a4f57,gauntlet:1},
  {id:'helper',pose:'helper_wait_watch',scale:.97,at:[2.3,-1.5],ry:-.75,cov:0x1d2b45,vest:0xff5a0a,hat:0xf1efe6,head:'liner',liner:0x18191d,knit:0x3c4048,glove:0x9c8668,gauntlet:1,look:'helper'},
@@ -24,7 +26,7 @@ const WHO_=[
  {id:'talk1',clip:'Idle_Talking_Loop',t0:.6,scale:.97,at:[2.7,-12.6],ry:2.6,cov:0xb84a10,hat:0xf1efe6,head:'toque',toque:0x2b2b2b,knit:0x2a2c30,glove:0x353535,look:'talk1'},
  {id:'talk2',clip:'Idle_Loop',t0:1.4,scale:.95,at:[2.25,-13.5],ry:.45,cov:0x1a2233,vest:0xff6a12,hat:0xe8c21a,head:'liner',liner:0x15161a,knit:0x33373e,glove:0xb48a50,look:'talk2'}];
 // the play page can stand Griff aside (no arc yet): GRIFF_WAIT={at:[x,z],ry}
-const WHO=WHO_.map(w=>w.id==='griff'&&window.GRIFF_WAIT?Object.assign({},w,{pose:null,clip:'Idle_Loop',t0:.9,at:GRIFF_WAIT.at,ry:GRIFF_WAIT.ry,look:'helper'}):w);
+const WHO=WHO_.filter(w=>!(window.LOW_GFX&&/^(walker|talk1|talk2)$/.test(w.id))).map(w=>w.id==='griff'&&window.GRIFF_WAIT?Object.assign({},w,{pose:null,clip:'Idle_Loop',t0:.9,at:GRIFF_WAIT.at,ry:GRIFF_WAIT.ry,look:'helper'}):w);
 
 // the eye slot of the balaclava, in head-socket metres (x his left, y up, z forward; origin at the head bone in the bind pose)
 const SLOT={y:.1,w:.061,h:.027};
@@ -507,12 +509,12 @@ function lightAt(P){const c=wp(P.bones.spine_03);let E=0;const L=[];
 
 // ---------- the part
 PARTS.crew=async function(){window.CREW_STAGE='start';if(!window.CREW_GLB)return;
- const TLc=new T.TextureLoader(),ld=(n,srgb)=>{const t=TLc.load('parts/tex/crew_'+n+'.jpg');t.wrapS=t.wrapT=T.RepeatWrapping;t.anisotropy=4;if(srgb)t.encoding=T.sRGBEncoding;return t};
+ const TLc=new T.TextureLoader(),ld=(n,srgb)=>{const t=TLc.load('parts/tex/crew_'+n+'.jpg');t.wrapS=t.wrapT=T.RepeatWrapping;t.anisotropy=(window.LOW_GFX?1:4);if(srgb)t.encoding=T.sRGBEncoding;return t};
  S.tex.canD=ld('canvas_diff');S.tex.canN=ld('canvas_nor');S.tex.canN.repeat.set(7,7);S.tex.leaD=ld('leather_diff');S.tex.leaN=ld('leather_nor');S.tex.puff=puffTex();
  S.tex.glD=ld('glove_diff');S.tex.glDs=ld('glove_diff');S.tex.glDs.repeat.set(2,1);S.tex.glN=ld('glove_nor');S.tex.glN.repeat.set(2,1);
  S.tex.hoodD=ld('hood_diff',true);S.tex.hoodN=ld('hood_nor');
- const bin=Uint8Array.from(atob(window.CREW_GLB),c=>c.charCodeAt(0)).buffer;
- const[gltf,data]=await Promise.all([new Promise((res,rej)=>new T.GLTFLoader().parse(bin,'',res,rej)),fetch('parts/crew_clips.json').then(r=>r.json())]);
+ const b64=atob(window.CREW_GLB),u8=new Uint8Array(b64.length);for(let i=0;i<b64.length;i++)u8[i]=b64.charCodeAt(i);const bin=u8.buffer;// a plain loop: much quicker on a phone than a callback per byte
+ const[gltf,data]=await Promise.all([new Promise((res,rej)=>new T.GLTFLoader().parse(bin,'',res,rej)),CLIPS_P]);
  window.CREW_STAGE='loaded';for(const c of data.clips)S.clips[c.name]=T.AnimationClip.parse(c);S.poses=data.poses;
  S.byId={};for(const[i,w]of WHO.entries()){window.CREW_STAGE='person '+w.id;const P=await makePerson(gltf,w,i);S.people.push(P);S.byId[w.id]=P}
  // the spotter's fist for the hoist signal: the curled grip from the pose library, minus the pointing finger

@@ -7,7 +7,7 @@
 // Textures (CC0, ambientCG / Poly Haven, see _assets_src/tex2): parts/tex/hoard_*.
 PARTS.hoarding=function(){
  const X=1.45,Z=1.6,H=2.3,D0=-.3,TOP=H+.03,GIRT=1.15,RT='parts/tex/';
- const ld=(n,rep,srgb)=>{const t=TL.load(RT+n+'.jpg');t.wrapS=t.wrapT=T.RepeatWrapping;t.repeat.set(rep[0],rep[1]);t.anisotropy=4;if(srgb)t.encoding=T.sRGBEncoding;return t};
+ const ld=(n,rep,srgb)=>{const t=TL.load(RT+n+'.jpg');t.wrapS=t.wrapT=T.RepeatWrapping;t.repeat.set(rep[0],rep[1]);t.anisotropy=(window.LOW_GFX?1:4);if(srgb)t.encoding=T.sRGBEncoding;return t};
  let sd=11;const r=(a,b)=>{sd=(sd*16807)%2147483647;return a+(sd/2147483647)*(b-a)};
  const fr=x=>x-Math.floor(x),sm=(a,b,x)=>{const t=clamp((x-a)/(b-a),0,1);return t*t*(3-2*t)},UP=V(0,1,0);
  HOARD_L=new T.PointLight(0xff9a50,30,14,2);HOARD_L.position.set(.5,.9,.2);scene.add(HOARD_L);// made first so step() never trips if anything below fails
@@ -19,7 +19,7 @@ PARTS.hoarding=function(){
 
  // ---------- the light map for the cloth: one atlas, a rect per panel. R*2 = how much light gets through (hems, tape, frame shadows), (G-R)*2 = light leaking through tears
  const AT=document.createElement('canvas');AT.width=AT.height=1024;const ag=AT.getContext('2d');ag.fillStyle='rgb(128,128,128)';ag.fillRect(0,0,1024,1024);
- const occT=new T.CanvasTexture(AT);occT.anisotropy=4;
+ const occT=new T.CanvasTexture(AT);occT.anisotropy=(window.LOW_GFX?1:4);
 
  // ---------- cloth panels
  const geos=[],ORANGE=[.745,.13,.012];
@@ -251,6 +251,6 @@ float segD2(vec2 a,vec2 b,vec2 c){vec2 ab=b-a;float t=clamp(dot(c-a,ab)/dot(ab,a
  const GH={head:null,next:0};
  STEPS.push((dt,t)=>{U.time.value=t;
   // shadows on the cloth follow whoever is crouched at the joint
-  if(!GH.head&&t>GH.next){GH.next=t+2;scene.traverse(o=>{if(GH.head||!o.isBone||!/^head$/i.test(o.name))return;const p=o.getWorldPosition(V(0,0,0));if(Math.hypot(p.x,p.z)<1.1){GH.head=o;let r0=o;while(r0.parent&&r0.parent!==scene)r0=r0.parent;GH.root=r0}})}
+  if(!GH.head&&t>GH.next&&!window.PLAY){GH.next=t+2;scene.traverse(o=>{if(GH.head||!o.isBone||!/^head$/i.test(o.name))return;const p=o.getWorldPosition(V(0,0,0));if(Math.hypot(p.x,p.z)<1.1){GH.head=o;let r0=o;while(r0.parent&&r0.parent!==scene)r0=r0.parent;GH.root=r0}})}
   if(GH.head){const h=GH.head.getWorldPosition(V(0,0,0)),b=GH.root.position;U.grB.value.copy(h);U.grA.value.set(lerp(b.x,h.x,.3),lerp(.4,h.y,.45),lerp(b.z,h.z,.3))}
   for(const s of VAP){const u=s.userData;u.l+=dt;if(u.l>4.5)u.l-=4.5;const f=u.l/4.5;s.position.set(hx-.1+f*1.8+Math.sin(u.l*1.7)*.06,2.05+f*1.5,hz-.4+f*.3);s.scale.setScalar(.2+f*1.4);s.material.opacity=.36*Math.sin(f*Math.PI)*(1-f*.4)}})}};

@@ -7,7 +7,7 @@
 // Local frame: x along the tracks with the FRONT at -x, y up, +z toward the pipe (the operator's left, where the boom is).
 PARTS.sideboom=function(){
  const g=new T.Group(),k=new Kit(),TL2=new T.TextureLoader(),PI=Math.PI;
- const ld=(n,srgb)=>{const t=TL2.load('parts/tex/sideboom_'+n+'.jpg');t.wrapS=t.wrapT=T.RepeatWrapping;t.anisotropy=4;if(srgb)t.encoding=T.sRGBEncoding;return t};
+ const ld=(n,srgb)=>{const t=TL2.load('parts/tex/sideboom_'+n+'.jpg');t.wrapS=t.wrapT=T.RepeatWrapping;t.anisotropy=(window.LOW_GFX?1:4);if(srgb)t.encoding=T.sRGBEncoding;return t};
  const snowT=ld('snow_diff',true),paintD=ld('paint_diff',true),paintR=ld('paint_rough'),steelD=ld('steel_diff',true),steelR=ld('steel_rough');
  let sd=11;const r=(a,b)=>{sd=(sd*16807)%2147483647;return a+(sd/2147483647)*(b-a)};
  // world-space (triplanar) texture, grime low down, snow on surfaces facing up. Per-material numbers go in uniforms so one program serves all.

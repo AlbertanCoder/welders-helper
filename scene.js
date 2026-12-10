@@ -5,11 +5,16 @@
 // Layout (metres): the line runs along z at x=0. The hoarding sits over the joint at the origin. The welded string runs +z (behind you),
 // the next joint runs 0..-12 hanging from the sideboom, strung joints carry on down -z into the fog. You and Griff's rig are on the +x side.
 const T=THREE,QS=new URLSearchParams(location.search),CAP=QS.has('cap');
+// graphics level: 'low' (phones, by default) draws straight to the screen with no glow pass, no shadows, fewer lights, crew, flakes and trees;
+// 'high' is the full look. ?gfx=low|high overrides; the play page's Settings saves the choice (wh-settings.gfx).
+const GFX=window.GFX=window.GFX||(()=>{const q=QS.get('gfx');if(q)return q;if(!window.PLAY)return'high';try{const s=JSON.parse(localStorage.getItem('wh-settings')||'{}');if(s.gfx)return s.gfx}catch(e){}
+ return matchMedia('(pointer:coarse)').matches?'low':'high'})(),LOW=window.LOW_GFX=GFX==='low';
+T.Cache.enabled=true;// the same picture asked for twice is downloaded once
 T.ColorManagement.legacyMode=false;
 if(CAP)document.body.classList.add('cap');
 const A=window.ASSET_A||'../fp/assets/',PLAY=window.PLAY||null;// PLAY: the playable page drives the camera and the loop
 const R=new T.WebGLRenderer({antialias:true,powerPreference:'high-performance'});
-R.setPixelRatio(Math.min(devicePixelRatio||1,CAP?1:1.5));R.physicallyCorrectLights=true;R.shadowMap.enabled=true;R.shadowMap.type=T.PCFSoftShadowMap;
+R.setPixelRatio(Math.min(devicePixelRatio||1,CAP||LOW?1:1.5));R.physicallyCorrectLights=true;R.shadowMap.enabled=!LOW;R.shadowMap.type=T.PCFSoftShadowMap;
 document.body.prepend(R.domElement);
 const scene=new T.Scene(),FOG=new T.Color(0x23272f);scene.background=FOG;scene.fog=new T.FogExp2(FOG,+(QS.get('fog')||.03));
 const cam=new T.PerspectiveCamera(62,1,.05,400);scene.add(cam);
@@ -18,9 +23,9 @@ const rnd=(a,b)=>a+Math.random()*(b-a),clamp=(v,a,b)=>Math.max(a,Math.min(b,v)),
 let seed=7;const srnd=(a,b)=>{seed=(seed*16807)%2147483647;return a+(seed/2147483647)*(b-a)};// repeatable layout
 // ---------- textures and materials
 const TL=new T.TextureLoader();
-function tex(n,rep,srgb){const t=TL.load(A+n+'.jpg');t.wrapS=t.wrapT=T.RepeatWrapping;t.repeat.set(rep[0],rep[1]);t.anisotropy=4;if(srgb)t.encoding=T.sRGBEncoding;return t}
+function tex(n,rep,srgb){const t=TL.load(A+n+'.jpg');t.wrapS=t.wrapT=T.RepeatWrapping;t.repeat.set(rep[0],rep[1]);t.anisotropy=(window.LOW_GFX?1:4);if(srgb)t.encoding=T.sRGBEncoding;return t}
 function pbr(n,rep,o={}){return new T.MeshStandardMaterial(Object.assign({map:tex(n+'_diff',rep,true),normalMap:tex(n+'_nor',rep),roughnessMap:tex(n+'_rough',rep)},o))}
-function canvasTex(w,h,draw,srgb=true){const c=document.createElement('canvas');c.width=w;c.height=h;draw(c.getContext('2d'),w,h);const t=new T.CanvasTexture(c);if(srgb)t.encoding=T.sRGBEncoding;t.anisotropy=4;return t}
+function canvasTex(w,h,draw,srgb=true){const c=document.createElement('canvas');c.width=w;c.height=h;draw(c.getContext('2d'),w,h);const t=new T.CanvasTexture(c);if(srgb)t.encoding=T.sRGBEncoding;t.anisotropy=(window.LOW_GFX?1:4);return t}
 function softSprite(inner,outer,mid){return canvasTex(64,64,(g)=>{const gr=g.createRadialGradient(32,32,0,32,32,32);gr.addColorStop(0,inner);if(mid)gr.addColorStop(.25,mid);gr.addColorStop(1,outer);g.fillStyle=gr;g.fillRect(0,0,64,64)},false)}
 const GLOW=softSprite('rgba(255,255,255,1)','rgba(255,255,255,0)','rgba(255,255,255,.35)');
 const HALO=canvasTex(128,128,(g)=>{const gr=g.createRadialGradient(64,64,0,64,64,64);for(const[t,a]of[[0,1],[.06,.55],[.15,.25],[.3,.09],[.5,.03],[.75,.008],[1,0]])gr.addColorStop(t,`rgba(255,255,255,${a})`);g.fillStyle=gr;g.fillRect(0,0,128,128)},false);
@@ -352,7 +357,10 @@ function snow(){const N=2600,g=new T.BufferGeometry(),p=new Float32Array(N*3);fo
 function stepSnow(dt,t){const p=SNOW.geometry.attributes.position.array;for(let i=0;i<p.length;i+=3){p[i+1]-=dt*(.5+(i%7)*.05);p[i]+=dt*(.25+Math.sin(t*.7+i)*.15);if(p[i+1]<0){p[i+1]=rnd(7,9);p[i]=rnd(-14,14)}if(p[i]>14)p[i]-=28}SNOW.geometry.attributes.position.needsUpdate=true}
 // ---------- post: bloom, ACES film curve, cold shadows, grain, vignette (same as the first-person concept)
 let comp,bloom,fin;
-function post(){const rt=new T.WebGLRenderTarget(1,1,{type:T.HalfFloatType});comp=new T.EffectComposer(R,rt);comp.addPass(new T.RenderPass(scene,cam));
+function post(){
+ if(LOW){// straight to the screen: the same film curve, done by the renderer; 'fin' keeps the exposure the eyes-adjusting code drives
+  R.toneMapping=T.ACESFilmicToneMapping;R.outputEncoding=T.sRGBEncoding;comp=null;bloom=null;fin={uniforms:{exp:{value:+(QS.get('exp')||1)},time:{value:0}}};return}
+ const rt=new T.WebGLRenderTarget(1,1,{type:T.HalfFloatType});comp=new T.EffectComposer(R,rt);comp.addPass(new T.RenderPass(scene,cam));
  bloom=new T.UnrealBloomPass(new T.Vector2(256,256),+(QS.get('bloom')||.8),.6,.9);comp.addPass(bloom);
  fin=new T.ShaderPass({uniforms:{tDiffuse:{value:null},exp:{value:+(QS.get('exp')||1)},time:{value:0}},vertexShader:'varying vec2 vUv;void main(){vUv=uv;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',
   fragmentShader:`uniform sampler2D tDiffuse;uniform float exp,time;varying vec2 vUv;
@@ -375,7 +383,7 @@ function step(dt,draw=true){simT+=dt;const t=simT;if(PLAY)PLAY.cam(dt,t);else ca
  HOARD_L.color.setRGB(1,.6+k*.3,.32+k*.62);HOARD_L.intensity=16+k*46;ARC_SPR[0].material.color.setRGB(30*k,30*k,36*k);ARC_SPR[1].material.color.setRGB(2.2*k,2.6*k,4*k);
  const on=(t*1.6)%1<.18,bo=Math.max(0,Math.sin(t*5.2));BEACON.material.color.setRGB(5*bo+.3,2.2*bo+.12,.3*bo);STROBE_S.material.color.setRGB(...(on?[9,4.2,.6]:[.6,.25,.04]));STROBE_L.intensity=on?60:0;
  for(const s of VAPOUR){const u=s.userData;u.l+=dt;if(u.l>3.5)u.l-=3.5;const f=u.l/3.5;s.position.copy(RIG_STACK).add(V(f*1.2+Math.sin(u.l*2)*.08,f*1.3,f*.5));s.scale.setScalar(.15+f*1.5);s.material.opacity=.42*Math.sin(f*Math.PI)*(1-f*.3)}
- fin.uniforms.time.value=t;if(draw)comp.render()}
+ fin.uniforms.time.value=t;if(draw){if(comp)comp.render();else{R.toneMappingExposure=fin.uniforms.exp.value*.6*(window.GRADE_EXP||1);R.render(scene,cam)}}}
 window.renderAt=t=>{while(simT<t-1/30)step(1/30,false);step(1/30,true);return simT};
 function setView(v){VIEW=v;document.querySelectorAll('#views button').forEach(b=>b.classList.toggle('on',b.dataset.v===v))}
 // ---------- boot
@@ -405,19 +413,19 @@ async function boot(){
  M.heater=pbr('metal_plate',[1,1],{color:0xd5d8db,roughness:.5,metalness:.5});M.dark=new T.MeshStandardMaterial({color:0x26282b,roughness:.7,metalness:.3});
  M.duct=new T.MeshStandardMaterial({color:0x1b1c1e,roughness:.7});M.bottle=new T.MeshStandardMaterial({color:0xaeb2b6,roughness:.45,metalness:.2});M.valve=new T.MeshStandardMaterial({color:0x9a7a2a,roughness:.4,metalness:.8});
  M.rodcan=new T.MeshStandardMaterial({color:0x8a8e92,roughness:.4,metalness:.8});M.bucket=new T.MeshStandardMaterial({color:0xd9d4c4,roughness:.6});
- M.paint=new T.MeshPhysicalMaterial({color:0x9c0f16,roughness:.32,metalness:.15,clearcoat:.8,clearcoatRoughness:.15});
- M.bed=pbr('rust_coarse_01',[2,1],{color:0x3a3a3a,roughness:.9});M.black=new T.MeshStandardMaterial({color:0x141517,roughness:.6,metalness:.3});
+ M.paint=LOW?new T.MeshStandardMaterial({color:0x9c0f16,roughness:.3,metalness:.15}):new T.MeshPhysicalMaterial({color:0x9c0f16,roughness:.32,metalness:.15,clearcoat:.8,clearcoatRoughness:.15});
+ M.bed=new T.MeshStandardMaterial({color:0x3a3a3a,roughness:.9});M.black=new T.MeshStandardMaterial({color:0x141517,roughness:.6,metalness:.3});
  M.chrome=new T.MeshStandardMaterial({color:0xe6eaee,roughness:.12,metalness:1});M.grille=new T.MeshStandardMaterial({color:0x0c0d0e,roughness:.5,metalness:.6});
  M.glass=new T.MeshStandardMaterial({color:0x05070a,roughness:.04,metalness:.6,side:T.DoubleSide});M.tire=new T.MeshStandardMaterial({color:0x121212,roughness:.85});
  M.head=new T.MeshBasicMaterial({color:new T.Color(6,6,6.4)});M.amber=new T.MeshBasicMaterial({color:new T.Color(3,1.3,.1)});M.tail=new T.MeshBasicMaterial({color:new T.Color(2.4,.08,.05)});
  M.snow=new T.MeshStandardMaterial({color:0xdfe5ee,roughness:.9});M.mesh=new T.MeshStandardMaterial({color:0x3a3e43,roughness:.6,metalness:.5,transparent:true,opacity:.55});
  M.lamp=new T.MeshBasicMaterial({color:new T.Color(8,7.6,6.8),side:T.DoubleSide});M.strobe=new T.MeshBasicMaterial({color:new T.Color(3,1.4,.15)});
- M.welder=pbr('rusty_metal_02',[1,1],{color:0xc4231a,roughness:.55,metalness:.3});M.welder.map=null;
+ M.welder=new T.MeshStandardMaterial({color:0xc4231a,roughness:.55,metalness:.3});
  M.louvre=new T.MeshStandardMaterial({color:0x2a0a08,roughness:.8});M.panel=new T.MeshStandardMaterial({color:0x2c3035,roughness:.6});M.gauge=new T.MeshStandardMaterial({color:0xe8e8e0,roughness:.3});M.pilot=new T.MeshBasicMaterial({color:new T.Color(.6,3,.8)});
  M.reel=new T.MeshStandardMaterial({color:0x8e1a18,roughness:.5,metalness:.4});M.lead=new T.MeshStandardMaterial({color:0x0e0e0e,roughness:.45});
  M.plate=new T.MeshStandardMaterial({color:0xe8e6dc,roughness:.5});M.flag=new T.MeshStandardMaterial({color:0xff5a10,roughness:.8,side:T.DoubleSide,emissive:0xff3a00,emissiveIntensity:.05});
  M.yellow=new T.MeshStandardMaterial({color:0xe0a90c,roughness:.5,metalness:.2});M.cw2=new T.MeshStandardMaterial({color:0xb8890a,roughness:.55,metalness:.2});
- M.track=pbr('rust_coarse_01',[3,.6],{color:0x3a3633,roughness:.85,metalness:.4});M.cable=new T.MeshStandardMaterial({color:0x2b2b2b,roughness:.4,metalness:.8});
+ M.track=new T.MeshStandardMaterial({color:0x3a3633,roughness:.85,metalness:.4});M.cable=new T.MeshStandardMaterial({color:0x2b2b2b,roughness:.4,metalness:.8});
  M.sling=new T.MeshStandardMaterial({color:0x8fcf2a,roughness:.75});
  M.tower=new T.MeshStandardMaterial({color:0xdedbd2,roughness:.5,metalness:.2});M.mast=new T.MeshStandardMaterial({color:0x9aa0a6,roughness:.4,metalness:.7});
  for(const m of[M.paint,M.yellow,M.welder,M.cw2,M.tower])grime(m);
@@ -427,9 +435,13 @@ async function boot(){
  try{await P_('crew')()}catch(e){console.error('crew',e)}
  scene.traverse(o=>{if(o.isMesh&&o.material){for(const m of[].concat(o.material))if(m.isMeshStandardMaterial)m.envMapIntensity=m===M.paint||m===M.chrome||m===M.glass?1.2:.5}});
  post();resize();setView(VIEW);
+ if(window.whLoadStep)whLoadStep('Loading the site… getting the picture ready');try{R.compile(scene,cam)}catch(e){}
  document.querySelectorAll('#views button').forEach(b=>b.onclick=()=>setView(b.dataset.v));
+ // build the shaders for things that only show up later (your body, the grinder, sparks) now, not as a 1-2 s freeze when a job starts.
+ // Lights stay as they are: switching one on changes every shader.
+ function warm(){const hid=[];scene.traverse(o=>{if(!o.visible&&!o.isLight){hid.push(o);o.visible=true}});try{R.compile(scene,cam)}catch(e){}for(const o of hid)o.visible=false}
  document.getElementById('load').style.opacity=0;setTimeout(()=>document.getElementById('load').remove(),700);
- if(PLAY)PLAY.start();else if(!CAP){let last=performance.now();const loop=now=>{const dt=Math.min(.05,(now-last)/1000);last=now;step(dt);requestAnimationFrame(loop)};requestAnimationFrame(loop)}
+ if(PLAY){PLAY.start();warm()}else if(!CAP){let last=performance.now();const loop=now=>{const dt=Math.min(.05,(now-last)/1000);last=now;step(dt);requestAnimationFrame(loop)};requestAnimationFrame(loop)}
  window.ready=true}
 function resize(){const w=innerWidth,h=innerHeight;R.setSize(w,h);cam.aspect=w/h;cam.fov=w/h<1?78:62;cam.updateProjectionMatrix();if(comp){comp.setSize(w,h);bloom.resolution.set(w/2,h/2)}}
 addEventListener('resize',resize);// iPhone: the size can lag a rotation, so check again once it settles

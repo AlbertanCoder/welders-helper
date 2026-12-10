@@ -75,9 +75,11 @@ function unlock(){if(L.ctx){if(L.ctx.state!=='running')L.ctx.resume();return}
  const AC=window.AudioContext||window.webkitAudioContext;if(!AC)return;const c=L.ctx=new AC();c.resume();
  const s=c.createBufferSource();s.buffer=c.createBuffer(1,1,22050);s.connect(c.destination);s.start(0);// iOS: play something inside the gesture
  const comp=c.createDynamicsCompressor();comp.threshold.value=-14;comp.ratio.value=6;comp.attack.value=.004;comp.release.value=.25;
- L.master=c.createGain();L.master.gain.value=12;L.master.connect(comp);comp.connect(c.destination);
+ L.master=c.createGain();L.master.gain.value=12*(L.vol==null?1:L.vol);L.master.connect(comp);comp.connect(c.destination);
  const S=src();L.S=S;hint&&hint.remove();
- for(const[k,o]of Object.entries(S))fetch(SND+o.file).then(r=>r.arrayBuffer()).then(a=>new Promise((res,rej)=>c.decodeAudioData(a,res,rej))).then(b=>{L.buf[k]=b;if(o.loop)loop(k,o)}).catch(e=>console.warn('sound',k,e))}
+ // the looping beds first (what you hear right away), the one-off sounds a few seconds later so they don't compete with play starting
+ const get=([k,o])=>fetch(SND+o.file).then(r=>r.arrayBuffer()).then(a=>new Promise((res,rej)=>c.decodeAudioData(a,res,rej))).then(b=>{L.buf[k]=b;if(o.loop)loop(k,o)}).catch(e=>console.warn('sound',k,e));
+ const all=Object.entries(S);all.filter(e=>e[1].loop).forEach(get);setTimeout(()=>all.filter(e=>!e[1].loop).forEach(get),4000)}
 function chain(o){const c=L.ctx,g=c.createGain();g.gain.value=o.loop&&!o.bed?dbg(o.db):1;let out=g;
  if(o.tarp){const f=c.createBiquadFilter();f.type='lowpass';f.frequency.value=ARC_LP[0];g.connect(f);out=f;o.lp=f}
  if(o.far){const f=c.createBiquadFilter();f.type='lowpass';f.frequency.value=3500;out.connect(f);out=f}
@@ -104,6 +106,7 @@ addEventListener('DOMContentLoaded',()=>{hint=document.createElement('div');hint
  hint.style.cssText=(window.PLAY?'position:fixed;z-index:4;left:50%;transform:translateX(-50%);top:max(12px,env(safe-area-inset-top));':'position:fixed;right:max(14px,env(safe-area-inset-right));bottom:max(14px,env(safe-area-inset-bottom));')+'font:600 12px system-ui,sans-serif;color:rgba(242,239,232,.7);background:rgba(12,14,18,.55);border:1px solid rgba(255,255,255,.14);border-radius:999px;padding:7px 11px;pointer-events:none';
  document.body.appendChild(hint)});
 for(const ev of['touchend','click','pointerdown','keydown'])addEventListener(ev,unlock,{passive:true});
+SITE_SOUND.setVol=v=>{L.vol=v;if(L.master)L.master.gain.value=12*v};// the settings menu's sound switch
 const fw=new THREE.Vector3(),up=new THREE.Vector3();
 STEPS.push((dt,t)=>{const c=L.ctx;if(!c||c.state!=='running'||!L.S)return;const now=c.currentTime,lis=c.listener,p=cam.position;
  cam.getWorldDirection(fw);up.set(0,1,0).applyQuaternion(cam.quaternion);

@@ -14,7 +14,7 @@
 <meta name="apple-mobile-web-app-title" content="Weld Helper">
 <meta name="description" content="Welder's Helper: a hands-on pipeline welding helper game. Buff the bevel, signal the joint in. Play on a phone held sideways or on a computer.">
 <script>if('serviceWorker' in navigator)addEventListener('load',()=>navigator.serviceWorker.register('sw.js'))</script>
-<script>window.WH_VER='2cdebdd837';document.addEventListener('visibilitychange',()=>{if(document.hidden)return;fetch('version.json',{cache:'no-store'}).then(r=>r.json()).then(v=>{if(v.ver&&v.ver!==WH_VER&&!(window.PLAY&&PLAY.tool))location.reload()}).catch(()=>{})})</script>
+<script>window.WH_VER='662dc9bdb3';document.addEventListener('visibilitychange',()=>{if(document.hidden)return;fetch('version.json',{cache:'no-store'}).then(r=>r.json()).then(v=>{if(v.ver&&v.ver!==WH_VER&&!(window.PLAY&&PLAY.tool))location.reload()}).catch(()=>{})})</script>
 
 <style>
 html,body{margin:0;height:100%;background:#07090c;color:#f2efe8;font:15px/1.35 system-ui,-apple-system,"Segoe UI",sans-serif;overflow:hidden;touch-action:none;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
@@ -28,13 +28,10 @@ canvas{display:block;width:100%;height:100%}
 .ring{position:fixed;z-index:2;width:120px;height:120px;margin:-60px 0 0 -60px;border-radius:50%;border:2px solid rgba(255,255,255,.28);background:rgba(255,255,255,.05);display:none;pointer-events:none}
 .knob{position:fixed;z-index:2;width:52px;height:52px;margin:-26px 0 0 -26px;border-radius:50%;background:rgba(255,255,255,.35);display:none;pointer-events:none}
 #load{position:fixed;inset:0;z-index:5;display:grid;place-items:center;background:#07090c;color:rgba(242,239,232,.62);font-weight:600;transition:opacity .6s}
-#rot{position:fixed;inset:0;z-index:6;display:none;place-items:center;background:#07090c;color:#f2efe8;font-weight:700;text-align:center;padding:20px}
 #say{position:fixed;pointer-events:none;z-index:3;left:50%;bottom:max(70px,calc(env(safe-area-inset-bottom) + 60px));transform:translateX(-50%);max-width:min(560px,70vw);text-align:center;font:600 15px/1.35 system-ui,sans-serif;color:#f2efe8;background:rgba(12,14,18,.68);border-radius:12px;padding:9px 14px;opacity:0;transition:opacity .4s;pointer-events:none}
 #tdone{right:max(22px,calc(env(safe-area-inset-right) + 14px));bottom:max(40px,calc(env(safe-area-inset-bottom) + 30px));background:rgba(78,226,122,.9);color:#04140a;border:0;padding:14px 20px;display:none}
 #tback{right:max(12px,env(safe-area-inset-right));top:max(10px,env(safe-area-inset-top));display:none}
 #cue{position:fixed;z-index:2;width:46px;height:46px;margin:-23px 0 0 -23px;border-radius:50%;border:3px solid #4ee27a;display:none;pointer-events:none;box-shadow:0 0 8px rgba(0,0,0,.5)}
-@media (orientation:portrait) and (pointer:coarse){body:not(.upright) #rot{display:grid}}
-#rot button{margin-top:16px}
 </style>
 </head>
 <body>
@@ -52,6 +49,8 @@ canvas{display:block;width:100%;height:100%}
 if(matchMedia('(pointer:fine)').matches)document.getElementById('hint').innerHTML='<b>W A S D</b>: walk · <b>drag</b>: look · <b>E</b>: do the job · <b>C</b>: camera';
 addEventListener('keydown',e=>{if(e.code==='Escape'){const b=document.getElementById('tback');if(b&&b.style.display==='block')b.click()}});</script>
 <div id="load">Loading the site…</div>
+<script>// graphics level, decided before anything is built: phones get the light version unless Settings says otherwise (?gfx=low|high overrides)
+window.GFX=(()=>{const q=new URLSearchParams(location.search).get('gfx');if(q)return q;try{const s=JSON.parse(localStorage.getItem('wh-settings')||'{}');if(s.gfx)return s.gfx}catch(e){}return matchMedia('(pointer:coarse)').matches?'low':'high'})();window.LOW_GFX=window.GFX==='low';</script>
 <script>// the loading screen says what it's doing, shows any problem in plain words, and offers a way out if it stalls or the phone drops the picture
 (function(){let last=Date.now(),msg='Loading the site…';
 const B='<div style="margin-top:14px;display:flex;gap:10px;justify-content:center;flex-wrap:wrap"><button class="btn" style="position:static" onclick="location.reload()">Reload</button><button class="btn" style="position:static" onclick="whFresh()">Clear saved copy and reload</button></div>';
@@ -62,7 +61,6 @@ addEventListener('error',e=>{if(window.ready)return;const t=e.target,f=((e.filen
 addEventListener('unhandledrejection',e=>{if(!window.ready)show('Hit a problem loading:<br><b>'+((e.reason&&e.reason.message)||e.reason)+'</b>',true)});
 document.addEventListener('webglcontextlost',e=>{e.preventDefault();show('The phone ran short of memory and dropped the picture.<br>Close other apps or tabs, then reload.',true)},true);
 const iv=setInterval(()=>{if(window.ready){clearInterval(iv);return}if(Date.now()-last>25000)show(msg+'<br><br>This is taking a long time: weak signal, or the phone is short of memory.',true)},2000)})();</script>
-<div id="rot"><div>Best played sideways.<div style="font-weight:500;color:#b9c0c7;margin-top:8px;font-size:14px">Turn your phone. If the picture won't turn, swipe down from the top right corner and tap the rotation lock off.</div><button class="btn" style="position:static" onclick="document.body.classList.add('upright')">Play upright anyway</button></div></div>
 <script src="https://cdn.jsdelivr.net/npm/three@0.149.0/build/three.min.js"></script>
 <script>if(window.THREE){whLoadStep('Loading the site… getting the 3D engine');THREE.DefaultLoadingManager.onProgress=(u,a,n)=>whLoadStep('Loading the site… '+a+' of '+n)}</script>
 <script src="https://cdn.jsdelivr.net/npm/three@0.147.0/examples/js/loaders/GLTFLoader.js"></script>
@@ -78,6 +76,7 @@ const iv=setInterval(()=>{if(window.ready){clearInterval(iv);return}if(Date.now(
 <script src="assets/crew-model.js"></script>
 <script>window.PARTS={};window.STEPS=[];window.ASSET_A='assets/';</script>
 <script src="play/play.js"></script>
+<script src="play/ui.js"></script>
 <script src="play/buff.js"></script>
 <script src="play/lineup.js"></script>
 <script src="play/bench.js"></script>

@@ -8,7 +8,7 @@ PARTS.rig=function(){
  const FA=5.77,RA=1.42,WR=.405;// axles, tyre radius
  const sm=(a,b,x)=>{const t=clamp((x-a)/(b-a),0,1);return t*t*(3-2*t)};
  // ---------- textures and materials
- const tx=(n,rep,srgb)=>{const t=TL.load(TX+n);t.wrapS=t.wrapT=T.RepeatWrapping;t.repeat.set(rep,rep);t.anisotropy=4;if(srgb)t.encoding=T.sRGBEncoding;return t};
+ const tx=(n,rep,srgb)=>{const t=TL.load(TX+n);t.wrapS=t.wrapT=T.RepeatWrapping;t.repeat.set(rep,rep);t.anisotropy=(window.LOW_GFX?1:4);if(srgb)t.encoding=T.sRGBEncoding;return t};
  // world-space grime: mud and salt crust up the lower panels (higher behind the wheels and at the back), snow on up-facing faces
  const NOISE='float tkH(vec3 p){return fract(sin(dot(p,vec3(127.1,311.7,74.7)))*43758.5453);}\nfloat tkN(vec3 p){vec3 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(mix(tkH(i),tkH(i+vec3(1,0,0)),f.x),mix(tkH(i+vec3(0,1,0)),tkH(i+vec3(1,1,0)),f.x),f.y),mix(mix(tkH(i+vec3(0,0,1)),tkH(i+vec3(1,0,1)),f.x),mix(tkH(i+vec3(0,1,1)),tkH(i+vec3(1,1,1)),f.x),f.y),f.z);}\n';
  // fake local lights in the truck's own frame (no real light cost): tail lamps on the tailgate and bumper, the plate lamp,
@@ -420,12 +420,12 @@ PARTS.rig=function(){
  // lights: rack work lights (one spot, no shadow) over the box and the snow behind; strobe; headlights pushing into the fog
  const wl=new T.SpotLight(0xfff0d8,70,26,.75,.55,2);wl.position.copy(W(2.38,2.3,0));wl.target.position.copy(W(-4,0,-.4));scene.add(wl,wl.target);
  for(const z of[-.45,.45])glowSprite([2.6,2.4,2.1],.6,W(2.38,2.29,z));
- STROBE_S=glowSprite([6,3,.5],1.3,W(2.53,2.34,0));STROBE_L=new T.PointLight(0xffa020,0,18,2);STROBE_L.position.copy(W(2.53,2.6,0));scene.add(STROBE_L);
+ STROBE_S=glowSprite([6,3,.5],1.3,W(2.53,2.34,0));STROBE_L=new T.PointLight(0xffa020,0,18,2);STROBE_L.position.copy(W(2.53,2.6,0));if(!window.LOW_GFX)scene.add(STROBE_L);// light graphics: the strobe glows but doesn't light the snow
  // headlamp flares kept small and pushed out past the lamp faces, so the grille still reads from the front
  for(const z of[-.765,.765]){glowSprite([1.5,1.5,1.65],.3,W(6.86,1.17,z*1.04));glowSprite([1.1,.1,.07],.4,W(-.07,1.24,z*1.2))}
  // a little fill from the dash and the rack so the body shape reads (soft, no shadow)
- const fill=new T.PointLight(0xffd6b0,6,7,2);fill.position.copy(W(1.6,2.6,-1.6));scene.add(fill);
- const hl=new T.SpotLight(0xe8eeff,60,40,.42,.5,2);hl.position.copy(W(6.9,1.1,0));hl.target.position.copy(W(30,0,.4));scene.add(hl,hl.target);
+ const fill=new T.PointLight(0xffd6b0,6,7,2);fill.position.copy(W(1.6,2.6,-1.6));if(!window.LOW_GFX)scene.add(fill);
+ const hl=new T.SpotLight(0xe8eeff,60,40,.42,.5,2);hl.position.copy(W(6.9,1.1,0));hl.target.position.copy(W(30,0,.4));if(!window.LOW_GFX)scene.add(hl,hl.target);
  beam(W(6.9,1.15,-.8),W(22,-.2,-1.5),.12,2.2,[.10,.10,.12]);beam(W(6.9,1.15,.8),W(22,-.2,1.5),.12,2.2,[.10,.10,.12]);
  // exhaust vapour off the welder stack
  RIG_STACK=W(SX,ST+.05,SZ);const vm=softSprite('rgba(220,224,232,.6)','rgba(220,224,232,0)');

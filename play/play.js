@@ -6,12 +6,13 @@
 (function(){
 // buttons answer the finger lifting off them: a phone can drop the click when another thumb was just on the screen (the walk stick),
 // so a touch that goes down and up on the same button presses it, and the late native click (if one comes) is ignored
-(()=>{const downOn=new Map(),tapped=new WeakMap();// which button each finger went down on
+(()=>{const downOn=new Map();let tapT=-1e9;// which button each finger went down on
  addEventListener('pointerdown',e=>{if(e.pointerType!=='mouse')downOn.set(e.pointerId,e.target.closest&&e.target.closest('button'))},true);
- addEventListener('pointerup',e=>{const b=e.target.closest&&e.target.closest('button');if(b&&b===downOn.get(e.pointerId)&&e.pointerType!=='mouse'){tapped.set(b,performance.now());b.click()}downOn.delete(e.pointerId)},true);
+ addEventListener('pointerup',e=>{const b=e.target.closest&&e.target.closest('button');if(b&&b===downOn.get(e.pointerId)&&e.pointerType!=='mouse'){tapT=performance.now();b.click()}downOn.delete(e.pointerId)},true);
  addEventListener('pointercancel',e=>downOn.delete(e.pointerId),true);
  addEventListener('gesturestart',e=>e.preventDefault());// no pinch zoom on iPhone
- addEventListener('click',e=>{const b=e.target.closest&&e.target.closest('button');if(b&&e.isTrusted&&performance.now()-(tapped.get(b)||-1e9)<800){e.stopPropagation();e.preventDefault()}},true)})();
+ // the phone's own late click is dropped, wherever it lands: a menu that changed under the finger would otherwise get a second press
+ addEventListener('click',e=>{if(e.isTrusted&&performance.now()-tapT<700){e.stopPropagation();e.preventDefault()}},true)})();
 const PLAY=window.PLAY={tool:null,job:{},expIn:.45};// tool: a job in your hands takes the camera and the right thumb (play/buff.js)
 const Q=new URLSearchParams(location.search);
 const S={x:5.4,y:0,z:3.4,yaw:1.0,pitch:-.06,speed:0,vx:0,vz:0,fp:!Q.has('tp'),dist:0,headHidden:true,busy:null,exp:1};// yaw 0 looks down -z
@@ -53,7 +54,7 @@ addEventListener('DOMContentLoaded',()=>{
  pad.addEventListener('pointermove',e=>{if(PLAY.tool){PLAY.tool.ptr('move',e);return}const s=touch.stick,l=touch.look;
   if(s&&e.pointerId===s.id){let dx=e.clientX-s.ox,dy=e.clientY-s.oy;const d=Math.hypot(dx,dy);if(d>STICK){dx*=STICK/d;dy*=STICK/d}
    IN.mx=dx/STICK;IN.my=dy/STICK;knob.style.left=(s.ox+dx)+'px';knob.style.top=(s.oy+dy)+'px'}
-  else if(l&&e.pointerId===l.id){S.yaw-=(e.clientX-l.x)*LOOK_K;S.pitch=Math.max(-1.25,Math.min(.95,S.pitch-(e.clientY-l.y)*LOOK_K));l.x=e.clientX;l.y=e.clientY}});
+  else if(l&&e.pointerId===l.id){const lk=LOOK_K*(PLAY.lookMul||1);S.yaw-=(e.clientX-l.x)*lk;S.pitch=Math.max(-1.25,Math.min(.95,S.pitch-(e.clientY-l.y)*lk));l.x=e.clientX;l.y=e.clientY}});
  const up=e=>{if(PLAY.tool)PLAY.tool.ptr('up',e);if(touch.stick&&e.pointerId===touch.stick.id){touch.stick=null;IN.mx=IN.my=0;ring.style.display=knob.style.display='none'}if(touch.look&&e.pointerId===touch.look.id)touch.look=null};
  pad.addEventListener('pointerup',up);pad.addEventListener('pointercancel',up);
  $('camb').addEventListener('click',e=>{e.stopPropagation();flipCam()});
@@ -65,14 +66,14 @@ addEventListener('DOMContentLoaded',()=>{
  addEventListener('blur',letGo);document.addEventListener('visibilitychange',()=>{if(document.hidden)letGo()});
 });
 let hintT=null;function hideHint(){if(hintT)return;hintT=setTimeout(()=>{const h=$('hint');if(h)h.style.opacity=0},2500)}
-function flipCam(){S.fp=!S.fp;$('camb').textContent=S.fp?'3rd person':'1st person'}
+function flipCam(){S.fp=!S.fp;$('camb').title=S.fp?'Third person':'First person'}
 function doAct(){if(curAct&&curAct.can()&&!PLAY.tool)curAct.run()}
 const lbl=a=>typeof a.label==='function'?a.label():a.label;
 // Griff and the crew talk in a caption at the bottom
 let sayT=null;PLAY.say=function(text,secs=4){const el=$('say');if(!el)return;el.textContent=text;el.style.opacity=1;clearTimeout(sayT);sayT=setTimeout(()=>el.style.opacity=0,secs*1000)};
 // ---------- per frame: walk, collide, camera, eyes adjusting, the context button, frame rate
 const V3=(x,y,z)=>new THREE.Vector3(x,y,z),_h=V3(),_f=V3(),_r=V3(),_c=V3(),ray=new THREE.Ray(),bx=new THREE.Box3();
-let fpsN=0,fpsT=0,fps=60,slowT=0,pr=null;
+let fpsN=0,fpsT=0,fps=60,slowT=0,fastT=0,pr=null,prMax=1;
 function move(dt){
  if(S.busy){const b=S.busy;b.t+=dt;b.fn(Math.min(1,b.t/b.dur));S.speed=1;if(b.t>=b.dur){S.busy=null;S.y=0}collide();return}
  const k=IN.keys;let mx=IN.mx+((k.KeyD||k.ArrowRight)?1:0)-((k.KeyA||k.ArrowLeft)?1:0),my=IN.my+((k.KeyS||k.ArrowDown)?1:0)-((k.KeyW||k.ArrowUp)?1:0);
@@ -101,14 +102,16 @@ PLAY.cam=function(dt,t){
  const bl=best&&lbl(best);if(best!==curAct||bl!==PLAY._bl){curAct=best;PLAY._bl=bl;const b=$('act');if(b){b.style.display=best?'block':'none';if(best)b.textContent=bl}}
  // frame rate, and drop the resolution if the phone can't keep up
  fpsN++;fpsT+=dt;if(fpsT>=1){fps=fpsN/fpsT;fpsN=0;fpsT=0;const el=$('fps');if(el)el.textContent=Math.round(fps)+' fps'+(pr?' · '+pr.toFixed(2)+'x':'');
-  if(pr==null)pr=R.getPixelRatio();if(fps<27&&!Q.has('manual')){slowT++;if(slowT>=2&&pr>.6){pr=Math.max(.6,pr-.15);R.setPixelRatio(pr);resize();slowT=0}}else slowT=0}
+  if(pr==null)pr=prMax=R.getPixelRatio();if(Q.has('manual')){}else if(fps<27){slowT++;fastT=0;if(slowT>=2&&pr>.6){pr=Math.max(.6,pr-.15);R.setPixelRatio(pr);resize();slowT=0}}
+  else{slowT=0;if(fps>50&&pr<prMax){if(++fastT>=4){pr=Math.min(prMax,pr+.1);R.setPixelRatio(pr);resize();fastT=0}}else fastT=0}}// sharper again once it keeps up
 };
 PLAY.feet=()=>V3(S.x,0,S.z);
-PLAY.state=S;PLAY.ACTS=ACTS;
+PLAY.state=S;PLAY.ACTS=ACTS;PLAY.flipCam=flipCam;
 PLAY.start=function(){
- if(matchMedia('(pointer:coarse)').matches){R.setPixelRatio(Math.min(devicePixelRatio||1,1.25));resize()}
+ if(!window.LOW_GFX&&matchMedia('(pointer:coarse)').matches){R.setPixelRatio(Math.min(devicePixelRatio||1,1.25));resize()}
  if(Q.has('manual')){window.tick=(dt,n=1,draw=true)=>{for(let i=0;i<n;i++)step(dt,draw&&i===n-1);return S};return}// tests step the world themselves
- let last=performance.now();const loop=now=>{const dt=Math.min(.05,(now-last)/1000);last=now;step(dt);requestAnimationFrame(loop)};requestAnimationFrame(loop)};
+ let last=performance.now();let errN=0;const loop=now=>{requestAnimationFrame(loop);const dt=Math.max(0,Math.min(.05,(now-last)/1000));last=now;if(PLAY.paused||!dt)return;
+  try{step(dt)}catch(e){if(errN++<3)console.error(e)}};/* the frame time can come in a hair before the start time; and one bad frame never stops the game *//* paused: the menu is up, the world holds still */requestAnimationFrame(loop)};
 // test hooks
 window.__P={S,IN,ACTS,act:doAct,flip:flipCam,put:(x,z,yaw)=>{S.x=x;S.z=z;if(yaw!=null)S.yaw=yaw},cur:()=>curAct&&lbl(curAct)};
 })();

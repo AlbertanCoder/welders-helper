@@ -139,7 +139,7 @@ function build(){T=THREE;TC.set(.12+Math.sin(G.ph)*.36,PY+.3+Math.cos(G.ph)*.45,
  const cap=new T.Mesh(new T.CircleGeometry(PR-WT,32),new T.MeshBasicMaterial({color:0}));cap.position.set(0,PY,3.2);cap.rotation.y=Math.PI;scene.add(cap);
  LEATHER=pbr('brown_leather',[1.5,1.5],{color:0xe2c08a,roughness:1});SLEEVE=pbr('denim_fabric_03',[2,3],{color:0x34466a,roughness:1});TAPE=new T.MeshStandardMaterial({color:0xd8dde2,roughness:.3,metalness:.55});
  GR=grinder();SLR=sleeve();SLL=sleeve();scene.add(GR,SLR,SLL);GR.visible=SLR.visible=SLL.visible=false;
- SPARKL=new T.PointLight(0xffa050,0,2.5,2);scene.add(SPARKL);sparks();
+ SPARKL=new T.PointLight(0xffa050,0,2.5,2);if(!window.LOW_GFX)scene.add(SPARKL);sparks();
  FILL=new T.PointLight(0xfff0dc,0,2.2,2);FILL.position.set(.3,PY+.25,-.75);scene.add(FILL);// a work light on the bevel while you buff, so bright steel reads as bright
  ARROW=new T.Mesh(new T.ConeGeometry(.07,.16,16),new T.MeshBasicMaterial({color:0xff8a2a,fog:false}));ARROW.rotation.x=Math.PI;ARROW.position.set(0,PY+.5,-.2);scene.add(ARROW);// 'the job is here' until you start it
  makeNoise();Promise.all(['rust_coarse_01_diff','rusty_metal_02_diff'].map(loadImg)).then(()=>{paintEnd();ready=true});
@@ -148,10 +148,11 @@ function build(){T=THREE;TC.set(.12+Math.sin(G.ph)*.36,PY+.3+Math.cos(G.ph)*.45,
 let nagT=14;function guide(dt,t){FILL.intensity=G.on?3.5:0;
  // how bright the end is, on screen while you buff
  if(!PCT){PCT=document.createElement('div');PCT.style.cssText='position:fixed;top:calc(10px + env(safe-area-inset-top));left:50%;transform:translateX(-50%);z-index:4;pointer-events:none;padding:5px 12px;border-radius:12px;background:rgba(10,12,16,.62);color:#f2efe8;font:700 15px system-ui,sans-serif;display:none';document.body.appendChild(PCT)}
- const showP=G.on&&G.dir>0&&G.glide>=1;PCT.style.display=showP?'block':'none';if(showP){const v=Math.floor((G.pct||0)*100);if(PCT._v!==v){PCT._v=v;PCT.textContent=`Bright steel: ${v}%`;PCT.style.color=v>=98?'#7cf29a':'#f2efe8'}}
+ const showP=G.on&&G.dir>0&&G.glide>=1&&!(window.UI&&UI.on);// the job card's bar shows it otherwise
+PCT.style.display=showP?'block':'none';if(showP){const v=Math.floor((G.pct||0)*100);if(PCT._v!==v){PCT._v=v;PCT.textContent=`Bright steel: ${v}%`;PCT.style.color=v>=98?'#7cf29a':'#f2efe8'}}
 const first=!PLAY.job.buff&&!PLAY.tool;ARROW.visible=first&&!G.on;if(ARROW.visible){ARROW.position.y=PY+.5+.05*Math.sin(t*3);ARROW.rotation.y+=dt*1.5}
  if(first&&PLAY._bl!=='Buff the bevel'){nagT-=dt;if(nagT<=0){nagT=20;PLAY.say(S.x>-.5&&S.x<1.5&&S.z>-1.6&&S.z<1.6?"Griff: Round to the open end of the pipe, by the orange arrow. Stand there and grab the grinder.":"Griff: In the hoarding, buddy. Door's on this side. The open end's past the pipe, by the orange arrow.",6)}}else nagT=Math.max(nagT,8)}
-const st0=PLAY.start;PLAY.start=function(){build();st0();setTimeout(()=>PLAY.say('Griff: Buff that end before the joint comes in. Bright steel, an inch back.',7),900)};
+const st0=PLAY.start;PLAY.start=function(){build();fadeMats(PLAY.me);st0();setTimeout(()=>PLAY.say('Griff: Buff that end before the joint comes in. Bright steel, an inch back.',7),900)};
 // ---------- the job: walk up, buff, Griff looks it over
 const $=id=>document.getElementById(id);
 const S=PLAY.state;
@@ -160,7 +161,7 @@ PLAY.ACTS.push({label:()=>G.result?(G.result.misses.length||G.result.flats.lengt
 // where you crouch: off the +x side of the end, facing it, a little back so your hands reach right round
 const STANCE={x:.55,z:-.42,yaw:Math.atan2(-.55,.42)-Math.PI};
 const LO=new THREE.PerspectiveCamera(),TC=new THREE.Vector3(),TL=new THREE.Vector3(),g0={p:new THREE.Vector3(),q:new THREE.Quaternion()},g1={p:TC,q:new THREE.Quaternion()};
-function enter(){if(G.result){if(G.result.misses.length||G.result.flats.length)touchUp();else reset()}G.on=true;G.dir=1;G.glide=0;g0.p.copy(cam.position);g0.q.copy(cam.quaternion);
+function enter(){if(G.result){if(G.result.misses.length||G.result.flats.length)touchUp();else reset()}G.touched=false;G.on=true;G.dir=1;G.glide=0;g0.p.copy(cam.position);g0.q.copy(cam.quaternion);
  const o=new THREE.PerspectiveCamera();o.position.copy(TC);o.lookAt(TL);g1.q.copy(o.quaternion);// a camera looks down its -z
  PLAY.tool=TOOL;G.side=1;G.bz=STANCE.z;G.bx=STANCE.x;S.x=STANCE.x;S.z=STANCE.z;S.yaw=STANCE.yaw;S.pitch=-.5;G.eye=null;
  GR.visible=true;SLR.visible=SLL.visible=!!Q.has('sleeves');$('camb').style.display='none';$('tdone').style.display='none';$('tback').style.display='block';
@@ -173,11 +174,14 @@ function touchUp(){G.heat.fill(0);G.flats=[];G.warned=false;G.toldLift=false;G.r
 // when your own arm comes between your eyes and the steel, it goes see-through so you can still watch the disc work
 const _sa=new THREE.Vector3(),_sb=new THREE.Vector3(),_so=new THREE.Vector3();
 function segHits(a,b,c,r){_sa.copy(a).project(cam);_sb.copy(b).project(cam);const asp=innerWidth/innerHeight;_sa.x*=asp;_sb.x*=asp;const dx=_sb.x-_sa.x,dy=_sb.y-_sa.y,l=dx*dx+dy*dy||1e-6,k=clamp(((c.x-_sa.x)*dx+(c.y-_sa.y)*dy)/l,0,1);return Math.hypot(_sa.x+dx*k-c.x,_sa.y+dy*k-c.y)<r}
-function seeThrough(P,B,dt){const F=PLAY.bodyFx;if(!G.mats){G.mats=[];P.root.traverse(o=>{if(o.isMesh){const cl=m=>{const c=m.clone();c.onBeforeCompile=m.onBeforeCompile;if(m.customProgramCacheKey!==T.Material.prototype.customProgramCacheKey)c.customProgramCacheKey=m.customProgramCacheKey;c.userData=m.userData;return c};o.material=Array.isArray(o.material)?o.material.map(cl):cl(o.material);for(const m of[].concat(o.material))G.mats.push(m)}})}
+function fadeMats(P){if(G.mats||!P)return;G.mats=[];P.root.traverse(o=>{if(o.isMesh){const cl=m=>{const c=m.clone();c.transparent=true;c.onBeforeCompile=m.onBeforeCompile;if(m.customProgramCacheKey!==T.Material.prototype.customProgramCacheKey)c.customProgramCacheKey=m.customProgramCacheKey;c.userData=m.userData;return c};o.material=Array.isArray(o.material)?o.material.map(cl):cl(o.material);for(const m of[].concat(o.material))G.mats.push(m)}})}
+function seeThrough(P,B,dt){const F=PLAY.bodyFx;fadeMats(P);
  _so.set(0,PY,0).project(cam);const asp=innerWidth/innerHeight;_so.x*=asp;const rr=_sb.set(PR,PY,0).project(cam);const r=Math.hypot(rr.x*asp-_so.x,rr.y-_so.y)*.95;
  let hit=false;for(const sd of['r','l']){const u=F.wp(B['upperarm_'+sd]),e=F.wp(B['lowerarm_'+sd]),h=F.wp(B['hand_'+sd]);if(segHits(u,e,_so,r)||segHits(e,h,_so,r)){hit=true;break}}
  const want=hit&&G.dir>0?.28:1;G.fade=(G.fade??1)+(want-(G.fade??1))*(1-Math.exp(-dt*10));setFade(G.fade)}
-function setFade(f){if(!G.mats)return;const t=f<.99;for(const m of G.mats){if(m.transparent!==t){m.transparent=t;m.needsUpdate=true}m.opacity=t?f:1}}
+// the copies are see-through-capable from the start and only their opacity changes: switching 'transparent' on and off rebuilt the
+// body's shaders every time your arm crossed the end (frames of up to 2 s on a slow processor)
+function setFade(f){if(!G.mats)return;const o=f<.99?f:1;for(const m of G.mats)m.opacity=o}
 function judge(){let s=0;for(const v of G.clean)s+=Math.min(1,v);const pct=s/NB,miss=new Set();for(let k=0;k<NB;k++)if(G.clean[k]<.6)miss.add(clockOf(phOfBin(k)));
  const misses=[...miss].sort((a,b)=>a-b),flats=[...new Set(G.flats)],list=a=>a.slice(0,3).map(c=>c+" o'clock").join(', ').replace(/, ([^,]*)$/,' and $1');
  let line;if(!misses.length&&!flats.length)line="Griff: That's bright all the way round and the land's still square. Good.";
@@ -198,13 +202,14 @@ function screenDir(dx,dy){_cr.set(1,0,0).applyQuaternion(cam.quaternion);_cu.set
 // (Shad 10 Dec, on his phone: buffing "forever" and "it doesn't seem like it's even helping": a thumb circling at the side only ever
 // pointed one way from the pipe's middle, so the disc sat on one spot, 17 % clean and overheating.)
 const _q=new THREE.Vector3();
-function nearEnd(){_p.set(0,PY,0).project(cam);const cx=(_p.x+1)/2*innerWidth,cy=(1-_p.y)/2*innerHeight;let rr=0;
+function nearEnd(){if(innerWidth<innerHeight)return false;// held upright the end fills the screen: circling anywhere (tracing the rim is circling too)
+ _p.set(0,PY,0).project(cam);const cx=(_p.x+1)/2*innerWidth,cy=(1-_p.y)/2*innerHeight;let rr=0;
  for(const q of[[PR,PY],[0,PY+PR]]){_q.set(q[0],q[1],0).project(cam);rr=Math.max(rr,Math.hypot((_q.x+1)/2*innerWidth-cx,(1-_q.y)/2*innerHeight-cy))}
- return Math.hypot(G.sx-cx,G.sy-cy)<Math.max(50,1.3*rr)}
+ return Math.hypot(G.sx-cx,G.sy-cy)<Math.max(50,(innerWidth<innerHeight?1:1.3)*rr)}// held upright the end fills the screen: only right on it
 function circleStep(){const dx=G.sx-G.rx,dy=G.ry-G.sy;if(Math.hypot(dx,dy)<6)return;const h=screenDir(dx,dy);G.rx=G.sx;G.ry=G.sy;
  if(G.rh!=null){const dh=wrapA(h-G.rh);if(Math.abs(dh)<1.3)G.target=wrapA(G.ph+clamp(wrapA(G.target-G.ph)+dh,-1.5,1.5))}G.rh=h}
 const TOOL={
- ptr(type,e){if(type==='lost'){G.pid=null;G.touch=false;return}if(type==='down'){if(G.pid!=null||G.dir<0)return;G.pid=e.pointerId;G.sx=e.clientX;G.sy=e.clientY;G.touch=true;
+ ptr(type,e){if(type==='lost'){G.pid=null;G.touch=false;return}if(type==='down'){G.touched=true;if(G.pid!=null||G.dir<0)return;G.pid=e.pointerId;G.sx=e.clientX;G.sy=e.clientY;G.touch=true;
    G.rx=G.sx;G.ry=G.sy;G.rh=null;G.target=G.ph;if(nearEnd()){const a=thumbAngle();if(a!=null){G.ph=G.target=a}}return}
   if(e.pointerId!==G.pid)return;G.sx=e.clientX;G.sy=e.clientY;if(type==='up'){G.pid=null;G.touch=false}else if(!nearEnd())circleStep();else{G.rh=null;G.rx=G.sx;G.ry=G.sy}},
  body:true,
@@ -270,7 +275,7 @@ function stepBuff(dt,t){if(SPARKS)stepSparks(dt);if(!G.on)return;
    cue.style.borderColor=hot>1?'#ff3b2f':hot>.55?'#ffb020':dirtyHere>.05?'#4ee27a':'rgba(255,255,255,.8)'}}
  // done when it's bright all round (or you say so)
  let s=0;for(const v of G.clean)s+=Math.min(1,v);G.pct=s/NB;
- if(G.dir>0&&G.glide>=1){$('tdone').style.display=G.pct>.6?'block':'none';if(G.pct>.98&&G.touch&&!G.toldLift){G.toldLift=true;PLAY.say("Griff: That's bright all round. Lift off.",3)}if(G.pct>.98&&!G.touch){G.doneT=(G.doneT||0)+dt;if(G.doneT>.9){G.doneT=0;finish()}}else G.doneT=0}}
+ if(G.dir>0&&G.glide>=1){$('tdone').style.display=G.pct>.9?'block':'none';if(G.pct>.98&&G.touch&&!G.toldLift){G.toldLift=true;PLAY.say("Griff: That's bright all round. Lift off.",3)}if(G.pct>.98&&!G.touch&&G.touched){G.doneT=(G.doneT||0)+dt;if(G.doneT>.9){G.doneT=0;finish()}}else G.doneT=0}}
 // test hooks
 window.__B={G,enter,finish,leave,reset,uOf,clockOf,ready:()=>ready,hands:v=>{GR.visible=v;SPARKS.visible=v},
  fill:v=>{G.clean.fill(v);composeEnd()},

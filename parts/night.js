@@ -6,7 +6,7 @@
 const NT='parts/tex/';
 const SKY={hor:[.040,.048,.074],zen:[.018,.023,.042],fogD:.028};// linear colours; the film curve crushes these to a deep navy
 let NL=null;
-function nt(n,srgb){NL=NL||new THREE.TextureLoader();const t=NL.load(NT+n+'.jpg');t.wrapS=t.wrapT=THREE.RepeatWrapping;t.anisotropy=4;if(srgb)t.encoding=THREE.sRGBEncoding;return t}
+function nt(n,srgb){NL=NL||new THREE.TextureLoader();const t=NL.load(NT+n+'.jpg');t.wrapS=t.wrapT=THREE.RepeatWrapping;t.anisotropy=(window.LOW_GFX?1:4);if(srgb)t.encoding=THREE.sRGBEncoding;return t}
 const mix=(a,b,t)=>a+(b-a)*t,sat=v=>Math.max(0,Math.min(1,v)),sstep=(a,b,v)=>{const t=sat((v-a)/(b-a));return t*t*(3-2*t)};
 function h2(x,z){const s=Math.sin(x*127.1+z*311.7)*43758.5453;return s-Math.floor(s)}
 function vn(x,z){const xi=Math.floor(x),zi=Math.floor(z),fx=x-xi,fz=z-zi,u=fx*fx*(3-2*fx),v=fz*fz*(3-2*fz);return mix(mix(h2(xi,zi),h2(xi+1,zi),u),mix(h2(xi,zi+1),h2(xi+1,zi+1),u),v)}
@@ -57,12 +57,17 @@ PARTS.oldSky=function(){
   g.setAttribute('color',new T.BufferAttribute(col,3));sk.add(new T.Mesh(g,new T.MeshBasicMaterial({vertexColors:true,side:T.BackSide})));
   scene.environment=new T.PMREMGenerator(R).fromScene(sk,.04).texture}
  const zen=new T.Color(...SKY.zen);
- const m=new T.ShaderMaterial({uniforms:{hor:{value:hor},zen:{value:zen},warm:{value:new T.Color(.05,.036,.022)},time:{value:0}},depthWrite:false,side:T.BackSide,
+ const m=new T.ShaderMaterial({uniforms:{hor:{value:hor},zen:{value:zen},warm:{value:new T.Color(.05,.036,.022)},time:{value:0}},depthWrite:false,side:T.BackSide,defines:window.LOW_GFX?{LITE:1}:{},
   vertexShader:'varying vec3 vD;void main(){vD=position;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',
   fragmentShader:GN+`uniform vec3 hor,zen,warm;uniform float time;varying vec3 vD;
   void main(){vec3 d=normalize(vD);float y=max(d.y,0.);
    vec3 c=mix(hor,zen,pow(smoothstep(0.,.9,y),.55));
-   vec2 q=d.xz/(y+.08)*1.1;float cl=nfbm(vec3(q*.9+vec2(time*.004,0.),time*.003));float cl2=nn3(vec3(q*3.3,1.));
+   vec2 q=d.xz/(y+.08)*1.1;
+   #ifdef LITE
+   float cl=.5,cl2=.5;
+   #else
+   float cl=nfbm(vec3(q*.9+vec2(time*.004,0.),time*.003));float cl2=nn3(vec3(q*3.3,1.));
+   #endif
    c*=mix(1.,.72+.62*cl+.12*cl2,smoothstep(.02,.25,y));
    float down=smoothstep(.2,1.,-d.z);// toward the rest of the spread
    c+=warm*pow(1.-y,7.)*(.5+1.1*down)*(.8+.4*cl);
@@ -163,7 +168,7 @@ function groundPatch(m){const prev=m.onBeforeCompile;m.onBeforeCompile=(sh,r)=>{
 
 // ---------- black and white spruce: painted cards (three crossed planes, two-sided), one instanced draw for the whole bush wall
 const SPR_V=4;// atlas cells: 0,1 black spruce (narrow, ragged, club top), 2,3 white spruce (fuller, layered)
-function spruceAtlas(){const CW=512,CH=1024;
+function spruceAtlas(){const CW=window.LOW_GFX?256:512,CH=window.LOW_GFX?512:1024;
  return canvasTex(CW*SPR_V,CH,(g,W,H)=>{g.clearRect(0,0,W,H);let sd=4271;const r=(a,b)=>{sd=(sd*16807)%2147483647;return a+(sd/2147483647)*(b-a)};
   const needle=(k)=>`rgb(${(14+k*10+r(0,8))|0},${(21+k*11+r(0,9))|0},${(18+k*8+r(0,7))|0})`;
   const snowC=()=>{const v=r(0,1);return`rgb(${(196+v*40)|0},${(206+v*38)|0},${(222+v*30)|0})`};
@@ -198,7 +203,7 @@ function spruceGeo(){const P=[],N=[],U=[],I=[];
  const g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(P,3));g.setAttribute('normal',new T.Float32BufferAttribute(N,3));g.setAttribute('uv',new T.Float32BufferAttribute(U,2));g.setIndex(I);return g}
 function oldTreeRng(){let n=0;for(const side of[-1,1])for(let z=Z1+10;z>-210;z-=srnd(1.3,2.4))for(let row=0;row<4;row++){if(n>=1100)break;for(let k=0;k<7;k++)srnd(0,1);n++}}
 function spruceWall(){const s0=seed;seed=90731;const tr=spruceWall_();seed=s0;oldTreeRng();return tr}
-function spruceWall_(){const atlas=spruceAtlas(),geo=spruceGeo(),MAX=2600,aV=new Float32Array(MAX);
+function spruceWall_(){const atlas=spruceAtlas(),geo=spruceGeo(),MAX=window.LOW_GFX?1200:2600,aV=new Float32Array(MAX);
  const m=new T.MeshStandardMaterial({map:atlas,alphaTest:.5,roughness:.92,color:0xffffff});
  m.onBeforeCompile=sh=>{sh.vertexShader=sh.vertexShader.replace('#include <common>','#include <common>\nattribute float aVar;').replace('#include <uv_vertex>','#include <uv_vertex>\nvUv.x=(vUv.x+aVar)/'+SPR_V+'.;');
   sh.fragmentShader=sh.fragmentShader.replace('#include <map_fragment>',`#include <map_fragment>
@@ -224,9 +229,10 @@ function ditchLadder(z){const mat=new T.MeshStandardMaterial({color:0xd29a14,rou
  lm.castShadow=true;lm.receiveShadow=true;snowTop(mat,1);nightPatch(mat);scene.add(lm)}
 
 PARTS.ground=function(){
- const sn=pbr('snow_02',[1,1],{roughness:1,color:0xd0d8e6});sn.map=tex('snow_soft',[1,1],true);sn.normalScale.set(.55,.55);
+ // (the snow's own colour picture is never shown, snow_soft replaces it, so it isn't downloaded)
+ const sn=new T.MeshStandardMaterial({roughness:1,color:0xd0d8e6,map:tex('snow_soft',[1,1],true)});if(!window.LOW_GFX){sn.normalMap=tex('snow_02_nor',[1,1]);sn.roughnessMap=tex('snow_02_rough',[1,1]);sn.normalScale.set(.55,.55)}
  const dirt=nt('night_dirt',true),trm=nt('night_trample',true);
- nightPatch(sn,{blend:{tr:trm,dirt},sparkle:true});groundPatch(sn);M.nightGround=sn;
+ nightPatch(sn,{blend:{tr:trm,dirt},sparkle:!window.LOW_GFX});if(!window.LOW_GFX)groundPatch(sn);M.nightGround=sn;
  const gs=[
   strip(-60,-16,22,Z0,Z1,40),
   strip(-16,DITCH[0],30,Z0,Z1,Math.round((Z1-Z0)/.45),spoilH),
@@ -244,7 +250,7 @@ PARTS.ground=function(){
 
 // ---------- falling snow: one instanced draw, moved on the GPU, lit only by the real lamps in the scene, streaked, soft when close
 let FLAKES=null;const NL_=8;
-PARTS.snow=function(){const N=+(QS.get('flakes')||9000),q=new T.InstancedBufferGeometry();
+PARTS.snow=function(){const N=+(QS.get('flakes')||(window.LOW_GFX?2500:9000)),q=new T.InstancedBufferGeometry();
  q.setAttribute('position',new T.Float32BufferAttribute([-1,-1,0,1,-1,0,1,1,0,-1,1,0],3));q.setIndex([0,1,2,0,2,3]);
  const s=new Float32Array(N*4);for(let i=0;i<N*4;i++)s[i]=Math.random();q.setAttribute('aSeed',new T.InstancedBufferAttribute(s,4));q.instanceCount=N;
  const lp=[],ld=[],lc=[],lk=[];for(let i=0;i<NL_;i++){lp.push(V(0,-99,0));ld.push(V(0,1,0));lc.push(V(0,0,0));lk.push(V(-2,-1.9,0))}
@@ -300,7 +306,7 @@ function shaft(from,to,r0,r1,rgb,o={}){const L=from.distanceTo(to),g=new T.Cylin
  STEPS.push((dt,t)=>{m.uniforms.time.value=t});return b}
 
 // ---------- low ice fog: one instanced draw of soft billboards along the right-of-way, lit by whatever lamp is near
-function iceFog(){const N=78,q=new T.InstancedBufferGeometry();q.setAttribute('position',new T.Float32BufferAttribute([-.5,0,0,.5,0,0,.5,1,0,-.5,1,0],3));q.setIndex([0,1,2,0,2,3]);
+function iceFog(){const N=window.LOW_GFX?26:78,q=new T.InstancedBufferGeometry();q.setAttribute('position',new T.Float32BufferAttribute([-.5,0,0,.5,0,0,.5,1,0,-.5,1,0],3));q.setIndex([0,1,2,0,2,3]);
  const B=new Float32Array(N*4),C=new Float32Array(N*4),fc=scene.fog.color,glow=[...LIGHTS.map(l=>{const p=l.getWorldPosition(V(0,0,0));const s=l.isSpotLight?l.target.getWorldPosition(V(0,0,0)):p.clone();
    return{p:p.clone().lerp(s,.5),c:l.color.clone().multiplyScalar(Math.min(l.intensity,600)*.0009)}}),
   {p:V(-3,3,-31),c:new T.Color(.5,.47,.42)},{p:V(-3,3,-59),c:new T.Color(.45,.42,.37)},{p:V(0,1.5,-64),c:new T.Color(.5,.2,.06)},{p:V(-3,3,-113),c:new T.Color(.3,.28,.25)},{p:V(0,1.5,-118),c:new T.Color(.35,.14,.04)}];
@@ -309,10 +315,16 @@ function iceFog(){const N=78,q=new T.InstancedBufferGeometry();q.setAttribute('p
   tmp.copy(fc).multiplyScalar(1.35);for(const gl of glow){const d2=gl.p.distanceToSquared(V(x,1,z));tmp.r+=gl.c.r*8/(d2+8);tmp.g+=gl.c.g*8/(d2+8);tmp.b+=gl.c.b*8/(d2+8)}
   C.set([tmp.r,tmp.g,tmp.b,srnd(.16,.3)],i*4)}
  q.setAttribute('aB',new T.InstancedBufferAttribute(B,4));q.setAttribute('aC',new T.InstancedBufferAttribute(C,4));q.instanceCount=N;
- const m=new T.ShaderMaterial({uniforms:{time:{value:0}},transparent:true,depthWrite:false,
+ const m=new T.ShaderMaterial({uniforms:{time:{value:0}},transparent:true,depthWrite:false,defines:window.LOW_GFX?{LITE:1}:{},
   vertexShader:'attribute vec4 aB,aC;varying vec2 vUv,vO;varying vec4 vC;varying float vF;void main(){vUv=position.xy+vec2(.5,0.);vec4 mv=viewMatrix*vec4(aB.xyz,1.);mv.xy+=position.xy*vec2(aB.w,aB.w*.22);vC=aC;vO=aB.xz*.071;vF=smoothstep(1.5,9.,-mv.z);gl_Position=projectionMatrix*mv;}',
   fragmentShader:GN+`uniform float time;varying vec2 vUv,vO;varying vec4 vC;varying float vF;
-  void main(){float n=nfbm(vec3(vUv*vec2(3.,1.2)+vO+vec2(time*.02,0.),time*.03+vO.x));float u=abs(vUv.x*2.-1.);
+  void main(){
+   #ifdef LITE
+   float n=.25+.5*nn3(vec3(vUv*vec2(3.,1.2)+vO+vec2(time*.02,0.),time*.03+vO.x));
+   #else
+   float n=nfbm(vec3(vUv*vec2(3.,1.2)+vO+vec2(time*.02,0.),time*.03+vO.x));
+   #endif
+   float u=abs(vUv.x*2.-1.);
    float m=pow(max(1.-u*u,0.),1.6)*smoothstep(0.,.3,vUv.y)*(1.-smoothstep(.25,1.,vUv.y));
    gl_FragColor=vec4(vC.rgb,vC.a*m*smoothstep(.2,.75,n)*vF);}`});
  const f=new T.Mesh(q,m);f.frustumCulled=false;f.renderOrder=3;scene.add(f);STEPS.push((dt,t)=>{m.uniforms.time.value=t})}

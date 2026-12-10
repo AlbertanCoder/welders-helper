@@ -1,0 +1,158 @@
+'use strict';
+// play/ui.js: the game's menus and on-screen display. Title screen (Play / How to play / Settings), a pause button and pause menu,
+// the job tracker (what to do next), "job complete" banners, Griff's captions with a name tag, the ghost walk stick on phones,
+// and settings kept on this device (sound, look speed, camera, frame rate). Loaded after play/play.js; not used by the tests (?manual)
+// or the tool bench (?bench), which go straight into the world.
+(function(){
+const Q=new URLSearchParams(location.search);if((Q.has('manual')&&!Q.has('ui'))||Q.has('bench')){window.UI={on:false};return}// ?manual&ui=1: tests that play it with the menus on
+const PLAY=window.PLAY,TOUCH=matchMedia('(pointer:coarse)').matches;
+const UI=window.UI={on:true,screen:'title'};
+// ---------- settings, kept on this device
+const SET=Object.assign({sound:true,look:1,third:false,fps:false},(()=>{try{return JSON.parse(localStorage.getItem('wh-settings')||'{}')}catch(e){return{}}})());
+function save(){try{localStorage.setItem('wh-settings',JSON.stringify(SET))}catch(e){}}
+function apply(){PLAY.lookMul=SET.look;if(window.SITE_SOUND&&SITE_SOUND.setVol)SITE_SOUND.setVol(SET.sound?1:0);
+ const S=PLAY.state;if(S&&S.fp===SET.third&&PLAY.flipCam)PLAY.flipCam();document.body.classList.toggle('showfps',SET.fps)}
+// ---------- little icons (drawn, no image files)
+const I={
+ pause:'<svg viewBox="0 0 24 24" width="22" height="22"><rect x="6" y="5" width="4" height="14" rx="1" fill="currentColor"/><rect x="14" y="5" width="4" height="14" rx="1" fill="currentColor"/></svg>',
+ cam:'<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2"><path d="M2 12s3.6-6 10-6 10 6 10 6-3.6 6-10 6S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg>',
+ back:'<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.4"><path d="M15 5l-7 7 7 7"/></svg>',
+ check:'<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="3"><path d="M4 12.5l5 5L20 6.5"/></svg>'};
+// ---------- the pieces
+const css=document.createElement('style');css.textContent=`
+:root{--ui-font:"Avenir Next Condensed","Bahnschrift Condensed","Roboto Condensed","Arial Narrow",system-ui,sans-serif;--navy:#0b1226;--navy2:#131c38;--hot:#ff8a1e;--amber:#ffb13b;--ink:#f3efe6}
+.ui{font-family:system-ui,-apple-system,"Segoe UI",sans-serif;color:var(--ink)}
+#uiTitle,#uiPause,#endcard{position:fixed;inset:0;z-index:7;display:none;align-items:center;justify-content:center;
+ background:radial-gradient(ellipse at 50% 115%,rgba(255,120,20,.28),rgba(255,120,20,0) 55%),linear-gradient(180deg,rgba(6,11,28,.55),rgba(6,11,28,.92));
+ -webkit-backdrop-filter:blur(3px);backdrop-filter:blur(3px);padding:max(16px,env(safe-area-inset-top)) max(16px,env(safe-area-inset-right)) max(16px,env(safe-area-inset-bottom)) max(16px,env(safe-area-inset-left))}
+.uiCard{width:min(440px,92vw);max-height:calc(100vh - 32px);overflow:auto;text-align:center}
+.uiLogo{font:900 clamp(34px,8.5vh,64px)/.92 var(--ui-font);letter-spacing:.02em;text-transform:uppercase;font-style:italic;
+ background:linear-gradient(180deg,#fff1c9 0%,#ffb13b 38%,#ff7a12 70%,#c2410a 100%);-webkit-background-clip:text;background-clip:text;color:transparent;
+ filter:drop-shadow(0 3px 0 rgba(0,0,0,.55)) drop-shadow(0 0 22px rgba(255,120,30,.45))}
+.uiStripe{height:6px;margin:10px auto 6px;width:min(320px,70vw);border-radius:3px;background:repeating-linear-gradient(135deg,#ffb13b 0 14px,#0b1226 14px 24px);box-shadow:0 0 14px rgba(255,140,40,.4)}
+.uiSub{margin:4px 0 clamp(12px,4vh,26px);color:#ffcf8a;font:800 13px var(--ui-font);letter-spacing:.24em;text-transform:uppercase}
+.uiH{font:900 28px var(--ui-font);text-transform:uppercase;letter-spacing:.04em;margin:0 0 12px;color:#ffd9a0}
+.uiB{display:block;width:100%;margin:8px 0;padding:12px 16px;min-height:50px;border-radius:12px;border:2px solid rgba(255,177,59,.28);background:linear-gradient(180deg,rgba(19,28,56,.94),rgba(11,18,38,.94));
+ color:var(--ink);font:800 19px var(--ui-font);letter-spacing:.06em;text-transform:uppercase;cursor:pointer;box-shadow:0 3px 0 rgba(0,0,0,.45)}
+.uiB.main{background:linear-gradient(180deg,#ffb13b,#ff7a12);color:#170800;border:0;font-size:23px;box-shadow:0 4px 0 #8a3a06,0 8px 26px rgba(255,120,30,.45)}
+.uiB:active{transform:translateY(2px);box-shadow:0 1px 0 rgba(0,0,0,.45)}
+.uiPanel{background:linear-gradient(180deg,rgba(19,28,56,.96),rgba(11,18,38,.96));border:1px solid rgba(255,177,59,.22);border-radius:16px;padding:16px 18px;text-align:left}
+.uiPanel.bad{border-color:rgba(255,80,60,.6)}
+.uiRow{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:10px 0;border-bottom:1px solid rgba(255,255,255,.07);font-weight:600}
+.uiRow:last-of-type{border-bottom:0}
+.uiTog{min-width:74px;padding:8px 12px;border-radius:999px;border:1px solid rgba(255,255,255,.18);background:rgba(255,255,255,.06);color:var(--ink);font:800 15px var(--ui-font);letter-spacing:.06em;text-transform:uppercase}
+.uiTog.on{background:var(--hot);color:#170800;border-color:var(--hot)}
+.uiRow input[type=range]{width:150px;accent-color:var(--hot)}
+.uiCols{display:grid;grid-template-columns:1fr 1fr;gap:14px;font-size:14px;line-height:1.45}
+.uiCols b,.uiJobs b{color:var(--amber)}.uiCols h4,.uiJobs h4{margin:0 0 6px;font:800 14px var(--ui-font);letter-spacing:.14em;text-transform:uppercase;color:#9fb0d6}
+@media (max-width:520px){.uiCols{grid-template-columns:1fr}}
+.uiIcon{position:fixed;z-index:4;width:46px;height:46px;border-radius:50%;display:grid;place-items:center;background:rgba(11,18,38,.72);border:2px solid rgba(255,177,59,.35);color:var(--ink);-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px);padding:0;cursor:pointer}
+#uiPauseB{top:max(10px,env(safe-area-inset-top));left:max(12px,env(safe-area-inset-left))}
+#uiJob{position:fixed;z-index:3;top:max(10px,env(safe-area-inset-top));left:calc(max(12px,env(safe-area-inset-left)) + 56px);max-width:min(330px,calc(100vw - 190px));pointer-events:none;
+ background:linear-gradient(180deg,rgba(19,28,56,.86),rgba(11,18,38,.86));border:1px solid rgba(255,177,59,.25);border-left:4px solid var(--hot);border-radius:10px;padding:6px 12px 7px;-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px)}
+#uiJob .k{font:900 12px var(--ui-font);letter-spacing:.18em;text-transform:uppercase;color:var(--amber)}
+#uiJob .t{font:900 19px/1.05 var(--ui-font);text-transform:uppercase;letter-spacing:.02em;margin-top:1px}
+#uiJob .s{font:600 12px/1.3 system-ui,sans-serif;color:#c6cfe2;margin-top:3px}
+#uiJob .bar{height:6px;border-radius:3px;background:rgba(255,255,255,.12);margin-top:6px;overflow:hidden;display:none}
+#uiJob .bar i{display:block;height:100%;width:0;background:linear-gradient(90deg,var(--hot),#ffe2a8);transition:width .25s}
+#uiJob.done{border-left-color:#4ee27a}#uiJob.done .k{color:#7cf29a}
+#uiBanner{position:fixed;z-index:6;left:50%;top:50%;transform:translate(-50%,-50%) scale(.85);opacity:0;pointer-events:none;text-align:center;transition:opacity .35s,transform .35s}
+#uiBanner.show{opacity:1;transform:translate(-50%,-50%) scale(1)}
+#uiBanner .k{display:inline-flex;align-items:center;gap:8px;font:900 15px var(--ui-font);letter-spacing:.2em;color:#04140a;background:#4ee27a;border-radius:6px;padding:5px 14px;transform:skewX(-8deg)}
+#uiBanner .t{font:900 italic clamp(30px,7vh,48px)/1 var(--ui-font);text-transform:uppercase;margin-top:8px;color:#fff1c9;text-shadow:0 3px 0 #000,0 0 24px rgba(255,140,40,.6)}
+#uiBanner .s{font:800 17px var(--ui-font);letter-spacing:.08em;text-transform:uppercase;color:#ffd9a0;margin-top:6px;text-shadow:0 2px 8px rgba(0,0,0,.9)}
+#uiGhost{position:fixed;z-index:1;pointer-events:none;left:calc(max(20px,env(safe-area-inset-left)) + 70px);bottom:calc(max(20px,env(safe-area-inset-bottom)) + 70px);width:110px;height:110px;margin:0 0 -55px -55px;border-radius:50%;border:2px dashed rgba(255,177,59,.35);display:none;align-items:center;justify-content:center;font:900 13px var(--ui-font);letter-spacing:.2em;color:rgba(255,210,150,.55)}
+#say{background:linear-gradient(180deg,rgba(19,28,56,.9),rgba(11,18,38,.9))!important;border:1px solid rgba(255,177,59,.25);border-radius:10px!important}
+#say .who{display:inline-block;margin-right:8px;padding:1px 8px;border-radius:4px;background:var(--hot);color:#170800;font:900 13px/19px var(--ui-font);letter-spacing:.14em;vertical-align:1px;transform:skewX(-8deg)}
+body.injob #say{bottom:max(16px,calc(env(safe-area-inset-bottom) + 8px));max-width:44vw}
+#act{border-radius:14px!important;font:900 20px var(--ui-font)!important;letter-spacing:.06em;text-transform:uppercase;background:linear-gradient(180deg,#ffb13b,#ff7a12)!important;color:#170800!important;box-shadow:0 4px 0 #8a3a06,0 8px 24px rgba(255,120,30,.45);animation:uiPulse 1.6s ease-in-out infinite}
+@keyframes uiPulse{0%,100%{filter:brightness(1)}50%{filter:brightness(1.15)}}
+#tdone{border-radius:12px!important;font:900 18px var(--ui-font)!important;letter-spacing:.06em;text-transform:uppercase;right:auto!important;bottom:auto!important;left:max(12px,env(safe-area-inset-left))!important;top:calc(max(10px,env(safe-area-inset-top)) + 96px)!important}
+#tback{font:900 16px var(--ui-font)!important;letter-spacing:.06em;text-transform:uppercase;background:rgba(11,18,38,.78)!important;border:2px solid rgba(255,177,59,.35)!important}
+#camb{width:46px;height:46px;padding:0!important;display:grid;place-items:center;border-radius:50%!important;background:rgba(11,18,38,.72)!important;border:2px solid rgba(255,177,59,.35)!important}
+#fps{display:none;top:calc(max(10px,env(safe-area-inset-top)) + 52px)!important}
+body.showfps #fps{display:block}
+@media (orientation:portrait){#uiJob{box-sizing:border-box;max-width:calc(100vw - 196px)}
+ #say{bottom:max(124px,calc(env(safe-area-inset-bottom) + 114px))}
+ body.injob #say{bottom:auto;top:calc(max(10px,env(safe-area-inset-top)) + 290px);max-width:84vw}
+ #tdone{top:calc(max(10px,env(safe-area-inset-top)) + 124px)!important}#act{left:50%!important;right:auto!important;transform:translateX(-50%)}
+ #uiGhost{left:calc(max(20px,env(safe-area-inset-left)) + 64px)}}
+`;document.head.appendChild(css);
+const el=(tag,id,html,cls)=>{const e=document.createElement(tag);if(id)e.id=id;if(cls)e.className=cls;if(html!=null)e.innerHTML=html;document.body.appendChild(e);return e};
+const btn=(label,fn,cls)=>{const b=document.createElement('button');b.className='uiB'+(cls?' '+cls:'');b.innerHTML=label;b.addEventListener('click',e=>{e.stopPropagation();fn()});return b};
+let title,pause,job,banner,ghost,pauseB;
+// ---------- screens
+function card(box,nodes){box.innerHTML='';const c=document.createElement('div');c.className='uiCard';for(const n of nodes)c.appendChild(n);box.appendChild(c);return c}
+const div=(html,cls)=>{const d=document.createElement('div');if(cls)d.className=cls;d.innerHTML=html;return d};
+function showTitle(){UI.screen='title';PLAY.paused=!!PLAY._started;title.style.display='flex';pause.style.display='none';
+ const started=!!PLAY._started;
+ card(title,[div("Welder's<br>Helper",'uiLogo'),div('','uiStripe'),div('Night shift on the spread','uiSub'),
+  btn(started?'Continue':'Play',play,'main'),btn('How to play',()=>howTo(title,showTitle)),btn('Settings',()=>settings(title,showTitle))])}
+function play(){title.style.display='none';UI.screen=null;PLAY.paused=false;if(!PLAY._started){PLAY._started=true;const q=UI.held||[];UI.held=null;let d=400;for(const h of q.slice(0,2)){setTimeout(()=>PLAY.say(h[0],h[1]),d);d+=h[1]*1000}}}
+function showPause(){if(UI.screen)return;UI.screen='pause';PLAY.paused=true;pause.style.display='flex';
+ card(pause,[div('Paused','uiH'),btn('Resume',resume,'main'),btn('How to play',()=>howTo(pause,back)),btn('Settings',()=>settings(pause,back)),
+  btn('Restart the shift',()=>location.reload()),btn('Quit to title',()=>{pause.style.display='none';showTitle()})]);function back(){UI.screen=null;showPause()}}
+function resume(){pause.style.display='none';UI.screen=null;PLAY.paused=false}
+function howTo(box,done){card(box,[div('How to play','uiH'),(()=>{const p=div(`<div class="uiCols">
+ <div><h4>Phone</h4><b>Left thumb</b>: walk<br><b>Right thumb</b>: look around<br><b>Orange button</b>: do the job in front of you<br><b>Eye button</b>: first or third person</div>
+ <div><h4>Computer</h4><b>W A S D</b> or arrows: walk<br><b>Drag the mouse</b>: look<br><b>E</b> or <b>Space</b>: do the job<br><b>C</b>: camera &nbsp; <b>Esc</b>: back / pause</div></div>
+ <div style="margin-top:14px;font-size:14px;line-height:1.5;color:#d7dde2"><h4 style="margin:0 0 6px;font-size:13px;letter-spacing:.08em;text-transform:uppercase;color:#b9c0c7">The jobs</h4>
+ <b style="color:#ffb070">1. Buff the bevel.</b> Walk to the open pipe end (the orange arrow), tap the orange button, then circle your thumb anywhere (or drag the mouse round) to run the grinder. Slow and steady cleans best. Get it all bright, keep it moving so you don't round the land.<br>
+ <b style="color:#ffb070">2. Signal the joint in.</b> Hold the signal pad's arrows to talk the sideboom operator in: <b>up</b> hoist, <b>down</b> lower, <b>left / right</b> swing, the middle <b>stops</b> it. On a computer: W A S D or the arrows, Space stops. The panel shows how far off it is. Stop early, let it settle.<br>
+ <span style="color:#ff9a8a">Never stand under the hanging joint.</span></div>`,'uiPanel');return p})(),btn('Back',done)])}
+function settings(box,done){const rows=div('','uiPanel');
+ const tog=(label,key,after)=>{const r=div(`<span>${label}</span>`,'uiRow'),b=document.createElement('button');b.className='uiTog';const paint=()=>{b.classList.toggle('on',!!SET[key]);b.textContent=SET[key]?'On':'Off'};paint();
+  b.addEventListener('click',e=>{e.stopPropagation();SET[key]=!SET[key];paint();save();apply();after&&after()});r.appendChild(b);rows.appendChild(r)};
+ tog('Sound','sound');
+ const r=div('<span>Look speed</span>','uiRow'),sl=document.createElement('input');sl.type='range';sl.min='.4';sl.max='2';sl.step='.1';sl.value=SET.look;
+ sl.addEventListener('input',()=>{SET.look=+sl.value;save();apply()});sl.addEventListener('pointerdown',e=>e.stopPropagation());r.appendChild(sl);rows.appendChild(r);
+ tog('Third-person camera','third');tog('Show frame rate','fps');
+ {// graphics: light (phones) or the full look; changing it restarts the page
+  const r=div('<span>High graphics<br><small style="font-weight:500;color:#9aa3ad">Glow, shadows, the whole crew. Restarts the game.</small></span>','uiRow'),b=document.createElement('button');b.className='uiTog';
+  const hi=window.GFX!=='low';b.classList.toggle('on',hi);b.textContent=hi?'On':'Off';
+  b.addEventListener('click',e=>{e.stopPropagation();SET.gfx=hi?'low':'high';save();location.reload()});r.appendChild(b);rows.appendChild(r)}
+ card(box,[div('Settings','uiH'),rows,btn('Back',done)])}
+// ---------- the job tracker: what to do next, from where the game is
+function tracker(){const b=PLAY.job.buff,l=PLAY.job.lineup,B=window.__B&&__B.G,L=window.__L&&__L.G,cur=PLAY._bl;
+ let k,t,s,bar=null,done=false;
+ if(l){k='Shift done';t='Joint lined up';s='Clamp-up, preheat and the root are coming next.';done=true}
+ else if(b&&!b.misses.length&&!b.flats.length){k='Job 2 of 2';t='Signal the joint in';
+  s=L&&L.on?(TOUCH?'Hold the arrows to signal. Stop early, let it settle.':'W A S D or arrows to signal, Space stops. Stop early, let it settle.')
+   :cur==='Signal the joint in'?(TOUCH?'Tap the orange button.':'Press E.'):'Stand inside the hoarding, by the door.'}
+ else{k='Job 1 of 2';t=b?'Touch up the bevel':'Buff the bevel';
+  if(B&&B.on){s=(TOUCH?'Circle your thumb anywhere. ':'Drag the mouse round. ')+'Slow and steady.'+(B.pct>.9?' Tap Done when it\'s bright.':'');bar=B.pct||0}
+  else if(cur&&/Buff|Touch/.test(cur))s=TOUCH?'Tap the orange button.':'Press E.';
+  else s=b?'Griff found spots. Back to the open pipe end.':'Walk to the open pipe end. Follow the orange arrow.'}
+ if(job._k!==k+t+s){job._k=k+t+s;job.querySelector('.k').textContent=k;job.querySelector('.t').textContent=t;job.querySelector('.s').textContent=s;job.classList.toggle('done',done)}
+ const bb=job.querySelector('.bar');bb.style.display=bar==null?'none':'block';if(bar!=null)bb.firstChild.style.width=Math.round(bar*100)+'%'}
+// ---------- "job complete" banners
+let seenB=null,seenL=null,banT=null;
+function bannerShow(t,s){banner.innerHTML=`<div class="k">${I.check} JOB COMPLETE</div><div class="t">${t}</div><div class="s">${s}</div>`;banner.classList.add('show');clearTimeout(banT);banT=setTimeout(()=>banner.classList.remove('show'),3200)}
+function watchJobs(){const b=PLAY.job.buff,l=PLAY.job.lineup;
+ if(b&&b!==seenB){seenB=b;if(!b.misses.length&&!b.flats.length)bannerShow('Bevel buffed',`${b.clean}% bright · ${b.time} s`)}
+ if(l&&l!==seenL){seenL=l;bannerShow('Joint lined up',`${l.time} s · ${l.bumps?l.bumps+' bang'+(l.bumps>1?'s':''):'no bangs'}`)}}
+// ---------- Griff's captions get a name tag
+const say0=PLAY.say;
+PLAY.say=function(text,secs=4){if(UI.screen==='title'&&!PLAY._started){(UI.held=UI.held||[]).push([text,secs]);return}
+ say0(text,secs);const e=document.getElementById('say'),m=/^(.*?)\b(Griff|Dylan|Operator):\s*(.*)$/.exec(text);if(e&&m){e.textContent='';if(m[1])e.appendChild(document.createTextNode(m[1]));
+  const w=document.createElement('span');w.className='who';w.textContent=m[2].toUpperCase();e.appendChild(w);e.appendChild(document.createTextNode(m[3]))}};
+// ---------- build, and keep it in step every frame
+addEventListener('DOMContentLoaded',()=>{
+ title=el('div','uiTitle',null,'ui');pause=el('div','uiPause',null,'ui');
+ for(const box of[title,pause])for(const ev of['pointerdown','pointerup','touchstart'])box.addEventListener(ev,e=>e.stopPropagation());
+ pauseB=el('button','uiPauseB',I.pause,'uiIcon ui');pauseB.setAttribute('aria-label','Pause');pauseB.addEventListener('click',e=>{e.stopPropagation();showPause()});
+ job=el('div','uiJob','<div class="k"></div><div class="t"></div><div class="s"></div><div class="bar"><i></i></div>','ui');
+ banner=el('div','uiBanner','','ui');ghost=el('div','uiGhost','MOVE','ui');
+ const cb=document.getElementById('camb');if(cb){cb.innerHTML=I.cam;cb.setAttribute('aria-label','Camera')}
+ const tb=document.getElementById('tback');if(tb)tb.innerHTML='<span style="display:inline-flex;align-items:center;gap:4px">'+I.back+'Back</span>';
+ const h=document.getElementById('hint');if(h&&!h.dataset.job)h.style.display='none';// the tracker says what to do now
+ addEventListener('keydown',e=>{if(UI.screen&&e.code!=='Escape'&&e.code!=='KeyP'){e.stopImmediatePropagation();return}if(e.code==='Escape'||e.code==='KeyP'){const tbk=document.getElementById('tback');if(e.code==='Escape'&&tbk&&tbk.style.display==='block')return;
+  if(UI.screen==='pause')resume();else if(!UI.screen)showPause()}},true);
+ document.addEventListener('visibilitychange',()=>{if(document.hidden&&!UI.screen&&PLAY._started)showPause()});
+ apply();showTitle()});
+const st0=PLAY.start;PLAY.start=function(){st0();apply()};
+STEPS.push(()=>{if(!job)return;tracker();watchJobs();
+ const B=window.__B&&__B.G,L=window.__L&&__L.G,inJob=!!PLAY.tool;document.body.classList.toggle('injob',inJob);job.style.display=UI.screen?'none':'block';pauseB.style.display=UI.screen?'none':'grid';
+ ghost.style.display=TOUCH&&!inJob&&!UI.screen&&!(document.getElementById('ring').style.display==='block')?'flex':'none';
+ const h=document.getElementById('hint');if(h)h.style.display=h.dataset.job?'block':'none'});
+})();
