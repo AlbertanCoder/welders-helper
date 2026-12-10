@@ -176,13 +176,14 @@ function knitTex(bump){const key=bump?'knitB':'knit';if(S.tex[key])return S.tex[
   for(let y=0;y<H;y++)for(let x=0;x<W;x++){const cu=x/W*cols,cv=y/H*rows,fu=cu%1,fv=cv%1,ci=Math.floor(cu),ri=Math.floor(cv);
    const ridge=Math.pow(Math.max(0,Math.cos((fu-.5)*Math.PI)),.8),loop=.75+.25*Math.cos((fv-.5)*Math.PI*2+(fu-.5)*2.2*(ci%2?1:-1));
    let h=ridge*loop+jit[ri*cols+ci]*.05;const fz=(Math.sin(x*1.7+y*.9)*Math.sin(x*.37-y*2.3))*.04;
-   const v=bump?Math.max(0,Math.min(1,.18+.8*h)):.84+.1*h+fz;const o=(y*W+x)*4;d[o]=d[o+1]=d[o+2]=v*255;d[o+3]=255}
+   const v=bump?Math.max(0,Math.min(1,.42+.32*h)):.84+.1*h+fz;const o=(y*W+x)*4;d[o]=d[o+1]=d[o+2]=v*255;d[o+3]=255}
   g.putImageData(im,0,0)},false);
  t.wrapS=t.wrapT=T.RepeatWrapping;S.tex[key]=t;seed=sd0;return t}
 // knit material, with breath frost where the vertex attribute 'fr' says so (ice crust ring, damp dark centre)
 function knitMat(colr,frost,rep){const tx=b=>{const t=knitTex(b);if(!rep)return t;const c=t.clone();c.needsUpdate=true;c.repeat.set(rep[0],rep[1]);return c};
- const m=new T.MeshPhysicalMaterial({color:colr,map:tx(),bumpMap:tx(true),bumpScale:.06,roughness:1,sheen:.12,sheenRoughness:.8,
-  sheenColor:new T.Color(colr).lerp(new T.Color(0xffffff),.35),side:T.DoubleSide});
+ const m=new T.MeshPhysicalMaterial({color:colr,map:tx(),bumpMap:window.LOW_GFX?null:tx(true),bumpScale:.012,roughness:1,sheen:window.LOW_GFX?0:.08,sheenRoughness:.8,
+  sheenColor:new T.Color(colr).lerp(new T.Color(0xffffff),.2),side:T.DoubleSide});m.userData.knit=true;
+ // (Shad 10 Dec, iPhone: heads "look like chain mail": fine ribs smaller than a pixel through a strong bump map glinted white. Ribs coarser, bump weak, none on phones.)
  m.customProgramCacheKey=()=>'knit'+(frost?1:0);
  if(frost)m.onBeforeCompile=sh=>{
   sh.vertexShader=sh.vertexShader.replace('#include <common>','#include <common>\nattribute float fr;varying float vFr;varying vec3 vP;').replace('#include <begin_vertex>','#include <begin_vertex>\nvFr=fr;vP=position;');
@@ -225,13 +226,13 @@ function shell(P,w){const body=P.body,g0=body.geometry,Pp=g0.attributes.position
  g.setAttribute('fr',new T.BufferAttribute(fr,1));
  // wrap UVs round the head (seam at the back), fixed per triangle so the seam doesn't smear
  const gn=g.toNonIndexed(),gp=gn.attributes.position,uv=new Float32Array(gp.count*2);
- for(let i=0;i<gp.count;i++){uv[i*2]=(Math.atan2(gp.getX(i),gp.getZ(i))/(2*Math.PI)+.5)*14;uv[i*2+1]=gp.getY(i)*16}
+ for(let i=0;i<gp.count;i++){uv[i*2]=(Math.atan2(gp.getX(i),gp.getZ(i))/(2*Math.PI)+.5)*6;uv[i*2+1]=gp.getY(i)*7}
  for(let t=0;t<gp.count;t+=3){const u=[uv[t*2],uv[t*2+2],uv[t*2+4]];if(Math.max(...u)-Math.min(...u)>7)for(let e=0;e<3;e++)if(u[e]<7)uv[(t+e)*2]+=14}
  gn.setAttribute('uv',new T.BufferAttribute(uv,2));
  const mat=knitMat(w.knit,true),m=new T.Mesh(gn,mat);m.castShadow=true;m.receiveShadow=true;sock.add(m);
  if(loop.length>8){let pts=loop.map(i=>new T.Vector3().fromBufferAttribute(p,i).addScaledVector(new T.Vector3().fromBufferAttribute(g.attributes.normal,i),-.0015));
   for(let it=0;it<6;it++)pts=pts.map((q,k)=>q.clone().multiplyScalar(.5).addScaledVector(pts[(k+1)%pts.length],.25).addScaledVector(pts[(k+pts.length-1)%pts.length],.25));
-  const rim=new T.Mesh(new T.TubeGeometry(new T.CatmullRomCurve3(pts,true,'centripetal'),Math.min(120,pts.length*2),.005,7,true),knitMat(w.knit,false,[30,1]));
+  const rim=new T.Mesh(new T.TubeGeometry(new T.CatmullRomCurve3(pts,true,'centripetal'),Math.min(120,pts.length*2),.005,7,true),knitMat(w.knit,false,[12,1]));
   rim.material.color.multiplyScalar(1.15);sock.add(rim)}
  P.shellLoop=loop.length}
 
@@ -276,7 +277,7 @@ function headgear(P,w){const s=P.sock.Head,hg=new T.Group();s.add(hg);P.hg=hg;
   const lp=l.geometry.attributes.position;for(let j=0;j<lp.count;j++){const a=Math.atan2(lp.getX(j),lp.getZ(j)),y=lp.getY(j);lp.setY(j,y+(y<0?Math.sin(a*7)*.006:0));const k=1+.03*Math.sin(a*11+y*30)*(.5-y/.15);lp.setX(j,lp.getX(j)*k);lp.setZ(j,lp.getZ(j)*k)}l.geometry.computeVertexNormals();
   const top=addM(new T.SphereGeometry(.112,20,8,0,Math.PI*2,0,Math.PI*.5),lm,0,.15,.01,hg);top.scale.set(1,.5,1.1)}
  else{// toque under the hat: the folded cuff shows below the rim
-  const cuff=addM(new T.CylinderGeometry(.108,.104,.04,28,1,true),knitMat(w.toque,false,[14,1]),0,.152,.006,hg);cuff.scale.set(1,1,1.14)}}
+  const cuff=addM(new T.CylinderGeometry(.108,.104,.04,28,1,true),knitMat(w.toque,false,[6,1]),0,.152,.006,hg);cuff.scale.set(1,1,1.14)}}
 
 // ---------- Griff's pipeliner hood: fibreglass, narrow and deep, a small dark lens, stickers, on a headgear band; leather bib below
 function cr(v,k){const n=k.length-1,f=Math.min(n-1e-6,Math.max(0,v*n)),i=Math.floor(f),t=f-i,a=k[Math.max(0,i-1)],b=k[i],c=k[i+1],d=k[Math.min(n,i+2)];// Catmull-Rom through even knots
@@ -300,8 +301,8 @@ function stickerTex(kind){return canvasTex(128,128,(g,W,H)=>{g.clearRect(0,0,W,H
  g.restore();g.globalCompositeOperation='source-over';for(let i=0;i<60;i++){g.fillStyle=`rgba(0,0,0,${rr(.05,.25)})`;g.fillRect(rr(0,W),rr(0,H),rr(1,5),1)}})}
 function pipelinerHood(P,w,hg){
  // toque (knit cap) on the balaclava, headgear band round it, crown strap over the top
- const cap=addM(new T.SphereGeometry(.112,26,12,0,Math.PI*2,0,Math.PI*.55),knitMat(w.cap,false,[14,4]),0,.095,-.012,hg);cap.scale.set(1,1.02,1.12);
- const cuffG=new T.CylinderGeometry(.115,.113,.045,28,1,true);addM(cuffG,knitMat(w.cap,false,[14,1]),0,.1,-.012,hg).scale.set(1,1,1.11);
+ const cap=addM(new T.SphereGeometry(.112,26,12,0,Math.PI*2,0,Math.PI*.55),knitMat(w.cap,false,[6,2]),0,.095,-.012,hg);cap.scale.set(1,1.02,1.12);
+ const cuffG=new T.CylinderGeometry(.115,.113,.045,28,1,true);addM(cuffG,knitMat(w.cap,false,[6,1]),0,.1,-.012,hg).scale.set(1,1,1.11);
  const bm=std(0x161616,{roughness:.55});const band=addM(new T.TorusGeometry(.116,.006,6,36),bm,0,.128,-.008,hg);band.rotation.x=Math.PI/2;band.scale.set(1,1.11,1);
  const crown=addM(new T.TorusGeometry(.117,.005,6,24,Math.PI),bm,0,.12,.01,hg);crown.scale.set(1,.8,1);
  for(const sd of[-1,1]){const k=addM(new T.CylinderGeometry(.016,.018,.014,14),std(0x202020,{roughness:.4,metalness:.2}),sd*.121,.118,.018,hg);k.rotation.z=Math.PI/2}

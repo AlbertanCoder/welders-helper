@@ -115,3 +115,8 @@ PLAY.start=function(){
 // test hooks
 window.__P={S,IN,ACTS,act:doAct,flip:flipCam,put:(x,z,yaw)=>{S.x=x;S.z=z;if(yaw!=null)S.yaw=yaw},cur:()=>curAct&&lbl(curAct)};
 })();
+// iPhone: holding a thumb on a signal button or on the 3D view brought up Safari's magnifier bubble (Shad's screenshot, 10 Dec).
+// Stopping the touch's default there stops the magnifier, text selection and the callout; pointer events still arrive.
+// Menu buttons are left alone so their taps still click.
+for(const ev of['touchstart','touchmove'])document.addEventListener(ev,e=>{const t=e.target;if(t&&t.closest&&t.closest('canvas,#sigpad,#hpanel,#lpanel,#cue'))e.preventDefault()},{passive:false});
+document.addEventListener('selectstart',e=>e.preventDefault());

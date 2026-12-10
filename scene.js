@@ -433,7 +433,7 @@ async function boot(){
  if(PARTS.night)PARTS.night();
  scene.add(new T.HemisphereLight(0x3a4660,0x1c1a18,.08));
  try{await P_('crew')()}catch(e){console.error('crew',e)}
- scene.traverse(o=>{if(o.isMesh&&o.material){for(const m of[].concat(o.material))if(m.isMeshStandardMaterial)m.envMapIntensity=m===M.paint||m===M.chrome||m===M.glass?1.2:.5}});
+ scene.traverse(o=>{if(o.isMesh&&o.material){for(const m of[].concat(o.material))if(m.isMeshStandardMaterial)m.envMapIntensity=m===M.paint||m===M.chrome||m===M.glass?1.2:m.userData.knit?.15:.5}});
  post();resize();setView(VIEW);
  document.querySelectorAll('#views button').forEach(b=>b.onclick=()=>setView(b.dataset.v));
  // Build every shader before play (your body, the grinder, sparks included), a few at a time so the loading screen keeps moving: a phone's
@@ -446,7 +446,7 @@ async function boot(){
  // Materials with their own shader code keep everything (it may rely on them).
  function slim(){const done=new Set();scene.traverse(o=>{for(const m of[].concat(o.material||[])){if(done.has(m))continue;done.add(m);
   const custom=m.onBeforeCompile&&m.onBeforeCompile!==T.Material.prototype.onBeforeCompile;if(custom||!m.isMeshStandardMaterial)continue;
-  if(m.normalMap){m.normalMap=null;m.needsUpdate=true}if(m.isMeshPhysicalMaterial){m.clearcoat=0;m.sheen=0;m.transmission=0;m.clearcoatNormalMap=null;m.needsUpdate=true}}})}
+  if(m.normalMap||m.bumpMap){m.normalMap=null;m.bumpMap=null;m.needsUpdate=true}if(m.isMeshPhysicalMaterial){m.clearcoat=0;m.sheen=0;m.transmission=0;m.clearcoatNormalMap=null;m.needsUpdate=true}}})}
  if(PLAY){window.WARMING=true;PLAY.start();if(LOW)slim();if(window.whLoadStep)whLoadStep('Loading the site… getting the picture ready');await warmUp();window.WARMING=false}else if(!CAP){try{R.compile(scene,cam)}catch(e){}let last=performance.now();const loop=now=>{const dt=Math.min(.05,(now-last)/1000);last=now;step(dt);requestAnimationFrame(loop)};requestAnimationFrame(loop)}
  document.getElementById('load').style.opacity=0;setTimeout(()=>document.getElementById('load').remove(),700);
  window.ready=true}
