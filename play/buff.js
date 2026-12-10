@@ -179,11 +179,23 @@ const _e=new THREE.Vector3(),_f=new THREE.Vector3(),_s=new THREE.Vector3(),_c=ne
 const ease=f=>f<.5?2*f*f:1-2*(1-f)*(1-f);
 let cue=null;addEventListener('DOMContentLoaded',()=>{cue=$('cue');$('tdone').addEventListener('click',e=>{e.stopPropagation();finish()});$('tback').addEventListener('click',e=>{e.stopPropagation();leave()})});
 function thumbAngle(){// where your thumb points round the pipe end on screen -> angle round the pipe
- _p.set(0,PY,0).project(cam);const cx=(_p.x+1)/2*innerWidth,cy=(1-_p.y)/2*innerHeight,dx=G.sx-cx,dy=cy-G.sy;if(Math.hypot(dx,dy)<16)return null;
- _cr.set(1,0,0).applyQuaternion(cam.quaternion);_cu.set(0,1,0).applyQuaternion(cam.quaternion);const wx=_cr.x*dx+_cu.x*dy,wy=_cr.y*dx+_cu.y*dy;return Math.atan2(wx,wy)}
+ _p.set(0,PY,0).project(cam);const cx=(_p.x+1)/2*innerWidth,cy=(1-_p.y)/2*innerHeight,dx=G.sx-cx,dy=cy-G.sy;if(Math.hypot(dx,dy)<16)return null;return screenDir(dx,dy)}
+function screenDir(dx,dy){_cr.set(1,0,0).applyQuaternion(cam.quaternion);_cu.set(0,1,0).applyQuaternion(cam.quaternion);return Math.atan2(_cr.x*dx+_cu.x*dy,_cr.y*dx+_cu.y*dy)}
+// A thumb on the pipe end steers the disc to where it points. Anywhere else (a right thumb resting at the side of a phone) it turns the
+// disc round the rim as far as its own circling turns. Checked every move: the pipe swings into view as you kneel, so where it sits
+// on screen when the thumb lands is not where it ends up.
+// (Shad 10 Dec, on his phone: buffing "forever" and "it doesn't seem like it's even helping": a thumb circling at the side only ever
+// pointed one way from the pipe's middle, so the disc sat on one spot, 17 % clean and overheating.)
+const _q=new THREE.Vector3();
+function nearEnd(){_p.set(0,PY,0).project(cam);const cx=(_p.x+1)/2*innerWidth,cy=(1-_p.y)/2*innerHeight;let rr=0;
+ for(const q of[[PR,PY],[0,PY+PR]]){_q.set(q[0],q[1],0).project(cam);rr=Math.max(rr,Math.hypot((_q.x+1)/2*innerWidth-cx,(1-_q.y)/2*innerHeight-cy))}
+ return Math.hypot(G.sx-cx,G.sy-cy)<Math.max(50,1.3*rr)}
+function circleStep(){const dx=G.sx-G.rx,dy=G.ry-G.sy;if(Math.hypot(dx,dy)<6)return;const h=screenDir(dx,dy);G.rx=G.sx;G.ry=G.sy;
+ if(G.rh!=null){const dh=wrapA(h-G.rh);if(Math.abs(dh)<1.3)G.target=wrapA(G.ph+clamp(wrapA(G.target-G.ph)+dh,-1.5,1.5))}G.rh=h}
 const TOOL={
- ptr(type,e){if(type==='down'){if(G.pid!=null||G.dir<0)return;G.pid=e.pointerId;G.sx=e.clientX;G.sy=e.clientY;G.touch=true;const a=thumbAngle();if(a!=null){G.ph=G.target=a}return}
-  if(e.pointerId!==G.pid)return;G.sx=e.clientX;G.sy=e.clientY;if(type==='up'){G.pid=null;G.touch=false}},
+ ptr(type,e){if(type==='down'){if(G.pid!=null||G.dir<0)return;G.pid=e.pointerId;G.sx=e.clientX;G.sy=e.clientY;G.touch=true;
+   G.rx=G.sx;G.ry=G.sy;G.rh=null;G.target=G.ph;if(nearEnd()){const a=thumbAngle();if(a!=null){G.ph=G.target=a}}return}
+  if(e.pointerId!==G.pid)return;G.sx=e.clientX;G.sy=e.clientY;if(type==='up'){G.pid=null;G.touch=false}else if(!nearEnd())circleStep();else{G.rh=null;G.rx=G.sx;G.ry=G.sy}},
  body:true,
  cam(dt){G.glide=clamp(G.glide+G.dir*dt/.7,0,1);const f=ease(G.glide);
   // your eyes, crouched at the end: steady (smoothed head bob), looking at the pipe end; your body shifts a little toward the far side when you reach
@@ -199,7 +211,7 @@ const TOOL={
 function stepBuff(dt,t){if(SPARKS)stepSparks(dt);if(!G.on)return;
  if(G.dir>0&&G.glide>=1)G.t+=dt;
  // the grinder chases your thumb round the rim, with weight
- if(G.touch){const a=thumbAngle();if(a!=null)G.target=a}
+ if(G.touch&&nearEnd()){const a=thumbAngle();if(a!=null)G.target=a}
  const d=wrapA(G.target-G.ph),mx=W_MAX*dt,stepA=G.touch?clamp(d,-mx,mx):0;G.ph=wrapA(G.ph+stepA);G.w+=(Math.abs(stepA)/Math.max(dt,1e-4)-G.w)*(1-Math.exp(-dt*8));
  G.c+=((G.touch&&G.dir>0?1:0)-G.c)*(1-Math.exp(-dt*(G.touch?9:6)));G.spin+=((G.touch?1:0)-G.spin)*(1-Math.exp(-dt*(G.touch?6:1.5)));
  const on=G.c>.6;
