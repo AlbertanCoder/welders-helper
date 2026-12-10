@@ -102,7 +102,8 @@ function grain(t){// one boot squeak: the boot file is several single steps, 0.6
  s.buffer=b;s.playbackRate.value=.94+Math.random()*.12;g.gain.value=dbg(L.S.boots.db+(Math.random()*4-2));s.connect(g);g.connect(L.master);s.start(0,i*.6,.55)}
 // a small "tap for sound" note; it goes away once sound starts
 let hint=null;
-addEventListener('DOMContentLoaded',()=>{hint=document.createElement('div');hint.textContent='Tap for sound';
+addEventListener('DOMContentLoaded',()=>{if(window.PLAY)return;// the game's Play button is the tap that starts the sound
+ hint=document.createElement('div');hint.textContent='Tap for sound';
  hint.style.cssText=(window.PLAY?'position:fixed;z-index:4;left:50%;transform:translateX(-50%);top:max(12px,env(safe-area-inset-top));':'position:fixed;right:max(14px,env(safe-area-inset-right));bottom:max(14px,env(safe-area-inset-bottom));')+'font:600 12px system-ui,sans-serif;color:rgba(242,239,232,.7);background:rgba(12,14,18,.55);border:1px solid rgba(255,255,255,.14);border-radius:999px;padding:7px 11px;pointer-events:none';
  document.body.appendChild(hint)});
 for(const ev of['touchend','click','pointerdown','keydown'])addEventListener(ev,unlock,{passive:true});

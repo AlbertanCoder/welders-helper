@@ -435,13 +435,20 @@ async function boot(){
  try{await P_('crew')()}catch(e){console.error('crew',e)}
  scene.traverse(o=>{if(o.isMesh&&o.material){for(const m of[].concat(o.material))if(m.isMeshStandardMaterial)m.envMapIntensity=m===M.paint||m===M.chrome||m===M.glass?1.2:.5}});
  post();resize();setView(VIEW);
- if(window.whLoadStep)whLoadStep('Loading the site… getting the picture ready');try{R.compile(scene,cam)}catch(e){}
  document.querySelectorAll('#views button').forEach(b=>b.onclick=()=>setView(b.dataset.v));
- // build the shaders for things that only show up later (your body, the grinder, sparks) now, not as a 1-2 s freeze when a job starts.
- // Lights stay as they are: switching one on changes every shader.
- function warm(){const hid=[];scene.traverse(o=>{if(!o.visible&&!o.isLight){hid.push(o);o.visible=true}});try{R.compile(scene,cam)}catch(e){}for(const o of hid)o.visible=false}
+ // Build every shader before play (your body, the grinder, sparks included), a few at a time so the loading screen keeps moving: a phone's
+ // browser can take a fifth of a second per shader, and building them all in one go looked like a hang. Lights stay as they are.
+ async function warmUp(){const rend=[];scene.traverse(o=>{if(o.material)rend.push(o)});
+  // R.compile builds shaders for everything scene.traverse hands it (hidden things too) with the scene's lights; hand it one object at a time
+  let t=performance.now();for(let k=0;k<rend.length;k++){const o=rend[k];scene.traverse=cb=>cb(o);try{R.compile(scene,cam)}catch(e){}delete scene.traverse;
+   if(performance.now()-t>60){if(window.whLoadStep)whLoadStep('Loading the site… getting the picture ready '+Math.round(100*k/rend.length)+'%');await new Promise(r=>setTimeout(r,0));t=performance.now()}}}
+ // light graphics: no bump (normal) maps, and no clear-coat or sheen, so there are far fewer kinds of shader to build and each one is cheaper.
+ // Materials with their own shader code keep everything (it may rely on them).
+ function slim(){const done=new Set();scene.traverse(o=>{for(const m of[].concat(o.material||[])){if(done.has(m))continue;done.add(m);
+  const custom=m.onBeforeCompile&&m.onBeforeCompile!==T.Material.prototype.onBeforeCompile;if(custom||!m.isMeshStandardMaterial)continue;
+  if(m.normalMap){m.normalMap=null;m.needsUpdate=true}if(m.isMeshPhysicalMaterial){m.clearcoat=0;m.sheen=0;m.transmission=0;m.clearcoatNormalMap=null;m.needsUpdate=true}}})}
+ if(PLAY){window.WARMING=true;PLAY.start();if(LOW)slim();if(window.whLoadStep)whLoadStep('Loading the site… getting the picture ready');await warmUp();window.WARMING=false}else if(!CAP){try{R.compile(scene,cam)}catch(e){}let last=performance.now();const loop=now=>{const dt=Math.min(.05,(now-last)/1000);last=now;step(dt);requestAnimationFrame(loop)};requestAnimationFrame(loop)}
  document.getElementById('load').style.opacity=0;setTimeout(()=>document.getElementById('load').remove(),700);
- if(PLAY){PLAY.start();warm()}else if(!CAP){let last=performance.now();const loop=now=>{const dt=Math.min(.05,(now-last)/1000);last=now;step(dt);requestAnimationFrame(loop)};requestAnimationFrame(loop)}
  window.ready=true}
 function resize(){const w=innerWidth,h=innerHeight;R.setSize(w,h);cam.aspect=w/h;cam.fov=w/h<1?78:62;cam.updateProjectionMatrix();if(comp){comp.setSize(w,h);bloom.resolution.set(w/2,h/2)}}
 addEventListener('resize',resize);// iPhone: the size can lag a rotation, so check again once it settles

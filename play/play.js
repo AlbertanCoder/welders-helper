@@ -110,7 +110,7 @@ PLAY.state=S;PLAY.ACTS=ACTS;PLAY.flipCam=flipCam;
 PLAY.start=function(){
  if(!window.LOW_GFX&&matchMedia('(pointer:coarse)').matches){R.setPixelRatio(Math.min(devicePixelRatio||1,1.25));resize()}
  if(Q.has('manual')){window.tick=(dt,n=1,draw=true)=>{for(let i=0;i<n;i++)step(dt,draw&&i===n-1);return S};return}// tests step the world themselves
- let last=performance.now();let errN=0;const loop=now=>{requestAnimationFrame(loop);const dt=Math.max(0,Math.min(.05,(now-last)/1000));last=now;if(PLAY.paused||!dt)return;
+ let last=performance.now();let errN=0;const loop=now=>{requestAnimationFrame(loop);const dt=Math.max(0,Math.min(.05,(now-last)/1000));last=now;if(PLAY.paused||window.WARMING||!dt)return;
   try{step(dt)}catch(e){if(errN++<3)console.error(e)}};/* the frame time can come in a hair before the start time; and one bad frame never stops the game *//* paused: the menu is up, the world holds still */requestAnimationFrame(loop)};
 // test hooks
 window.__P={S,IN,ACTS,act:doAct,flip:flipCam,put:(x,z,yaw)=>{S.x=x;S.z=z;if(yaw!=null)S.yaw=yaw},cur:()=>curAct&&lbl(curAct)};
