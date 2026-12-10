@@ -16,14 +16,15 @@ const $=id=>document.getElementById(id),S=PLAY.state;
 const st0=PLAY.start;PLAY.start=function(){if(window.SB_LOAD)SB_LOAD.set(L.x,L.y,0);st0();
  if(Q.get('step')==='3'){PLAY.job.buff={clean:100,misses:[],flats:[],skipped:true};S.x=.85;S.z=-.5;S.yaw=Math.PI*.5}
  STEPS.push(stepLineup)};
-PLAY.ACTS.unshift({label:()=>G.result?'Signal it again':'Signal the joint in',can:()=>{const b=PLAY.job.buff;return!PLAY.job.clamp&&!!b&&!b.misses.length&&!b.flats.length&&!PLAY.tool&&!S.busy&&S.x>.25&&S.x<1.4&&S.z>-1.5&&S.z<1.2},run:()=>enter()});
-// ---------- where you stand and where the camera is: beside the end, inside the hoarding; the camera over your right shoulder,
-// looking down the line so sideways and up/down both read on screen (each phone direction gets its own framing)
-const STAND={x:.72,z:.42},LOOK=new THREE.Vector3(-.35,.82,-.9);
+PLAY.ACTS.unshift({label:()=>G.result?'Signal it again':'Signal the joint in',can:()=>{const b=PLAY.job.buff;return!PLAY.job.clamp&&!!b&&!b.misses.length&&!b.flats.length&&!PLAY.tool&&!S.busy&&S.x>.25&&S.x<2.6&&S.z>-1.5&&S.z<1.6},run:()=>enter()});// your side of the joint, including the signalling spot (2.1, 1.0) you're left at after Back
+// ---------- where you stand and where the camera is: beside the end, out in the open; the camera up behind your right shoulder, off the +x side,
+// looking down the line past you so the crew on the far side (Kurt at the clamp, Moose on the joint) are in view, not in the way
+// (with the shack gone the camera can stand back; each phone direction gets its own framing)
+const STAND={x:2.1,z:1.0},LOOK=new THREE.Vector3(-.35,.82,-.9);// you stand off the +x side, clear of the swing, beside the camera (not in front of it)
 const LO=new THREE.PerspectiveCamera(),g0={p:new THREE.Vector3(),q:new THREE.Quaternion()},g1={p:new THREE.Vector3(),q:new THREE.Quaternion()};
 const portrait=()=>innerWidth/innerHeight<1;
 function frame(){// camera spot for this screen shape
- const P=portrait();g1.p.set(P?.05:.15,P?1.55:1.4,P?1.5:1.45);LO.position.copy(g1.p);LO.lookAt(P?new THREE.Vector3(-.3,.75,-.9):LOOK);g1.q.copy(LO.quaternion)}
+ const P=portrait();g1.p.set(P?1.5:1.85,P?2.05:1.8,P?1.75:1.45);LO.position.copy(g1.p);LO.lookAt(P?new THREE.Vector3(-.45,.7,-1.3):new THREE.Vector3(-.55,.75,-1.25));g1.q.copy(LO.quaternion)}
 function enter(){if(G.result)reset();G.on=true;G.dir=1;G.glide=0;g0.p.copy(cam.position);g0.q.copy(cam.quaternion);frame();
  PLAY.tool=TOOL;S.x=STAND.x;S.z=STAND.z;S.yaw=Math.atan2(STAND.x-LOOK.x,STAND.z-LOOK.z);S.pitch=-.2;$('camb').style.display='none';$('tback').style.display='block';
  G.btn=null;G.keys={};PLAY.say('Griff: Bring her in. Easy.',3)}
@@ -131,7 +132,7 @@ function stepLineup(dt,t){if(!window.SB_LOAD)return;G.clock=(G.clock||0)+dt;if(G
  // bevel to bevel: coming across fast with the ends overlapping bangs them; Griff warns you first
  const off=Math.hypot(ex,ey);
  if(G.on&&off<.2&&sp>.09&&G.warnFast<=0){G.warnFast=4;PLAY.say('Griff: Slow it down, slow it down…',2)}if(G.warnFast>0)G.warnFast-=dt;
- if(G.on&&off<.06&&off>.012&&sp>.13&&!G.bumpT){G.bumps++;(G.blog=G.blog||[]).push([G.t.toFixed(1),ex.toFixed(3),ey.toFixed(3),sp.toFixed(3),String(G.op)]);G.bumpT=1.2;G.warnFast=4;L.vx*=-.25;L.om*=-.3;PLAY.say('Clang! Griff: Easy! That\'s my bevel!',3)}
+ if(G.on&&off<.06&&off>.012&&sp>.13&&!G.bumpT){G.bumps++;(G.blog=G.blog||[]).push([G.t.toFixed(1),ex.toFixed(3),ey.toFixed(3),sp.toFixed(3),String(G.op)]);G.bumpT=1.2;G.warnFast=4;L.vx*=-.25;L.om*=-.3;PLAY.say('Clang! Griff: Easy! That\'s my bevel!',3);window.DYLAN&&DYLAN.strike('bang')}
  if(G.bumpT>0)G.bumpT=Math.max(0,G.bumpT-dt);
  // overshoot: crossing the line-up point moving faster than a crawl
  if(G.on&&G.px!=null&&Math.sign(ex)!==Math.sign(G.px)&&Math.abs(evx)>.04)G.overs++;G.px=ex;
@@ -161,7 +162,7 @@ function armSignal(dt,t,sig){const P=PLAY.me,F=PLAY.bodyFx;if(!P||!F)return;cons
  _t.lerp(F.wp(B.hand_r),1-G.armW);F.ik2(B.upperarm_r,B.lowerarm_r,B.hand_r,_t);P.root.updateMatrixWorld(true)}
 // ---------- the one rule that ends your day: don't stand under a hanging load (beside it, at the end, is where you work)
 function underLoad(dt,ex){if(PLAY.tool||PLAY.job.runOff||G.done)return;const under=Math.abs(S.x-ex)<.35&&S.z<-.2&&S.z>-12.2;
- if(under){G.under+=dt;if(G.under>.1&&!G.warnU){G.warnU=true;PLAY.say('Griff: HEY! Get out from under that load!',3)}if(G.under>2.2){PLAY.job.runOff=true;PLAY.say('Griff: That\'s it, you\'re done. Go sit in the truck. You don\'t stand under a load. Ever.',10);setTimeout(()=>endCard(true),3500)}}
+ if(under){G.under+=dt;if(G.under>.1&&!G.warnU){G.warnU=true;PLAY.say('Griff: HEY! Get out from under that load!',3);window.DYLAN&&DYLAN.strike('underload')}if(G.under>2.2){PLAY.job.runOff=true;PLAY.say('Griff: That\'s it, you\'re done. Go sit in the truck. You don\'t stand under a load. Ever.',10);setTimeout(()=>endCard(true),3500)}}
  else{G.under=Math.max(0,G.under-dt);if(G.under===0)G.warnU=false}}
 // ---------- a stand-in helper for the tests: presses the same signals the way a careful helper would (it thinks in world x,
 // then presses the pad's screen arrow that means that, the way a player reads the screen)

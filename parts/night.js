@@ -5,6 +5,8 @@
 (function(){
 const NT='parts/tex/';
 const SKY={hor:[.040,.048,.074],zen:[.018,.023,.042],fogD:.028};// linear colours; the film curve crushes these to a deep navy
+// day shift (window.SHIFT, read through scene.js's DAY): a clear, cold morning. Hazy blue-white low down, deep blue overhead, thin haze, the low sun's glow
+const DSKY={hor:[.50,.60,.74],zen:[.10,.22,.52],fogD:+(new URLSearchParams(location.search).get('dfog')||.0095),sun:[1.,.78,.52]};
 let NL=null;
 function nt(n,srgb){NL=NL||new THREE.TextureLoader();const t=NL.load(NT+n+'.jpg');t.wrapS=t.wrapT=THREE.RepeatWrapping;t.anisotropy=(window.LOW_GFX?1:4);if(srgb)t.encoding=THREE.sRGBEncoding;return t}
 const mix=(a,b,t)=>a+(b-a)*t,sat=v=>Math.max(0,Math.min(1,v)),sstep=(a,b,v)=>{const t=sat((v-a)/(b-a));return t*t*(3-2*t)};
@@ -49,18 +51,30 @@ function snowTop(m,amt=1){const prev=m.onBeforeCompile;m.onBeforeCompile=(sh,r)=
 
 // ---------- sky: navy overcast, slow cloud texture, the site's glow on the cloud base low down, far spruce tops poking out of the ice fog
 PARTS.oldSky=function(){
- const hor=new T.Color(...SKY.hor);scene.fog=new T.FogExp2(hor.clone(),SKY.fogD);scene.background=hor.clone();
- {// reflections and ambient: kept close to the old one (other parts were tuned on it), a touch bluer
+ if(DAY)SKYFILL.setRGB(.11,.13,.17);// by day the open sky fills the shade
+ const SK=DAY?DSKY:SKY,hor=new T.Color(...SK.hor);scene.fog=new T.FogExp2(hor.clone(),SK.fogD);scene.background=hor.clone();
+ if(DAY){// reflections and ambient by day: blue sky above, bright snow below, the sun's warm patch low in the south-east
+  const sk=new T.Scene(),g=new T.SphereGeometry(10,32,16),P=g.attributes.position,col=new Float32Array(P.count*3),c=new T.Color(),z=new T.Color(...DSKY.zen),h=new T.Color(...DSKY.hor),sn=new T.Color(.62,.67,.76);
+  for(let i=0;i<P.count;i++){const y=P.getY(i)/10,x=P.getX(i)/10,zz=P.getZ(i)/10;if(y>=0)c.copy(h).lerp(z,Math.pow(y,.6));else c.copy(h).lerp(sn,Math.min(1,-y*5));
+   const sd=Math.max(0,x*SUN_D.x+y*SUN_D.y+zz*SUN_D.z);c.r+=Math.pow(sd,12)*1.6;c.g+=Math.pow(sd,12)*1.2;c.b+=Math.pow(sd,12)*.8;col.set([c.r,c.g,c.b],i*3)}
+  g.setAttribute('color',new T.BufferAttribute(col,3));sk.add(new T.Mesh(g,new T.MeshBasicMaterial({vertexColors:true,side:T.BackSide})));
+  scene.environment=new T.PMREMGenerator(R).fromScene(sk,.04).texture}
+ else{// reflections and ambient: kept close to the old one (other parts were tuned on it), a touch bluer
   const sk=new T.Scene(),g=new T.SphereGeometry(10,32,16),P=g.attributes.position,col=new Float32Array(P.count*3),c=new T.Color();
   for(let i=0;i<P.count;i++){const y=P.getY(i)/10,x=P.getX(i)/10,z=P.getZ(i)/10;c.setRGB(.02,.027,.048).lerp(new T.Color(.1,.088,.078),Math.max(0,1-Math.abs(y)*4)*.8);if(y<0)c.setRGB(.06,.062,.072);
    const tw=Math.max(0,-x*.7-z*.2+y*.6);c.r+=Math.pow(tw,30)*6;c.g+=Math.pow(tw,30)*5.6;c.b+=Math.pow(tw,30)*4.8;col.set([c.r,c.g,c.b],i*3)}
   g.setAttribute('color',new T.BufferAttribute(col,3));sk.add(new T.Mesh(g,new T.MeshBasicMaterial({vertexColors:true,side:T.BackSide})));
   scene.environment=new T.PMREMGenerator(R).fromScene(sk,.04).texture}
- const zen=new T.Color(...SKY.zen);
- const m=new T.ShaderMaterial({uniforms:{hor:{value:hor},zen:{value:zen},warm:{value:new T.Color(.05,.036,.022)},time:{value:0}},depthWrite:false,side:T.BackSide,defines:window.LOW_GFX?{LITE:1}:{},
+ const zen=new T.Color(...SK.zen),def=window.LOW_GFX?{LITE:1}:{};if(DAY)def.DAY=1;
+ const m=new T.ShaderMaterial({uniforms:{hor:{value:hor},zen:{value:zen},warm:{value:new T.Color(.05,.036,.022)},time:{value:0},sunD:{value:SUN_D},sunC:{value:new T.Color(...DSKY.sun)}},depthWrite:false,side:T.BackSide,defines:def,
   vertexShader:'varying vec3 vD;void main(){vD=position;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',
-  fragmentShader:GN+`uniform vec3 hor,zen,warm;uniform float time;varying vec3 vD;
+  fragmentShader:GN+`uniform vec3 hor,zen,warm,sunD,sunC;uniform float time;varying vec3 vD;
   void main(){vec3 d=normalize(vD);float y=max(d.y,0.);
+   #ifdef DAY
+   {vec3 cd=mix(hor,zen,pow(smoothstep(0.,.8,y),.65));float sd=max(dot(d,sunD),0.);
+   cd+=sunC*(smoothstep(.99965,.99985,sd)*30.+pow(sd,90.)*.9+pow(sd,8.)*.22*(1.-y));// the disc, its glare, the warm haze round it
+   gl_FragColor=vec4(cd,1.);return;}
+   #endif
    vec3 c=mix(hor,zen,pow(smoothstep(0.,.9,y),.55));
    vec2 q=d.xz/(y+.08)*1.1;
    #ifdef LITE
@@ -81,7 +95,7 @@ PARTS.oldSky=function(){
    for(let yy=top+1;yy<H;yy+=r(1.2,2.6)){const t=(yy-top)/h;let hw=w*Math.pow(t,.8)*r(.35,1.15);if(cl&&t<.12)hw=Math.max(hw,w*.35);if(cl&&t>.12&&t<.28)hw*=.5;g.fillRect(x-hw*r(.5,1),yy,hw*r(1.3,2),r(1,1.8))}}
   const gr=g.createLinearGradient(0,0,0,H);gr.addColorStop(0,'rgba(0,0,0,0)');gr.addColorStop(.55,'rgba(0,0,0,0)');gr.addColorStop(1,'rgba(0,0,0,.9)');g.globalCompositeOperation='destination-out';g.fillStyle=gr;g.fillRect(0,0,W,H)},false);
  ring.wrapS=T.RepeatWrapping;ring.repeat.set(5,1);
- const rm=new T.Mesh(new T.CylinderGeometry(230,230,26,64,1,true),new T.MeshBasicMaterial({map:ring,color:hor.clone().multiplyScalar(.5),transparent:true,depthWrite:false,fog:false,side:T.BackSide}));
+ const rm=new T.Mesh(new T.CylinderGeometry(230,230,26,64,1,true),new T.MeshBasicMaterial({map:ring,color:DAY?new T.Color(.2,.25,.3):hor.clone().multiplyScalar(.5),transparent:true,depthWrite:false,fog:false,side:T.BackSide}));
  rm.position.y=8;rm.renderOrder=-9;rm.frustumCulled=false;scene.add(rm)};
 
 // ---------- ground: one merged mesh: bush floor, spoil pile, open ditch, work strip by the pipe, rutted travel lane, plowed windrows, far side
@@ -280,7 +294,7 @@ PARTS.snow=function(){const N=+(QS.get('flakes')||(window.LOW_GFX?2500:9000)),q=
    vCol=L*uK*fade*min(1.,(rad*rad*3.+.08)/(w*(len+w)))*vec3(.95,.97,1.);}`,
   fragmentShader:`varying vec2 vQ;varying float vHL,vW;varying vec3 vCol;
   void main(){float da=max(abs(vQ.x)-vHL,0.);float d=length(vec2(da,vQ.y))/vW;float a=1.-smoothstep(0.,1.,d);gl_FragColor=vec4(vCol*a*a*1.5,1.);}`});
- FLAKES=new T.Mesh(q,m);FLAKES.frustumCulled=false;FLAKES.renderOrder=5;scene.add(FLAKES)};
+ FLAKES=new T.Mesh(q,m);FLAKES.frustumCulled=false;FLAKES.renderOrder=5;scene.add(FLAKES);dayOff(FLAKES)};// a clear morning: no snow falling
 let LIGHTS=[];
 function gatherLights(){const L=[];scene.traverse(o=>{if((o.isSpotLight||o.isPointLight)&&o.visible)L.push(o)});
  L.sort((a,b)=>(b.intensity+(b===window.STROBE_L?40:0))-(a.intensity+(a===window.STROBE_L?40:0)));LIGHTS=L.slice(0,NL_)}
@@ -302,18 +316,18 @@ function shaft(from,to,r0,r1,rgb,o={}){const L=from.distanceTo(to),g=new T.Cylin
    a*=(.55+.75*n)*(.8+.5*s*s);
    a*=smoothstep(0.,gnd,vW.y)*smoothstep(.8,4.5,length(cameraPosition-vW));
    gl_FragColor=vec4(c*a,1.);}`});
- const b=new T.Mesh(g,m);b.position.copy(from);b.quaternion.setFromUnitVectors(V(0,-1,0),to.clone().sub(from).normalize());b.frustumCulled=false;b.renderOrder=4;scene.add(b);
+ const b=new T.Mesh(g,m);b.position.copy(from);b.quaternion.setFromUnitVectors(V(0,-1,0),to.clone().sub(from).normalize());b.frustumCulled=false;b.renderOrder=4;scene.add(b);dayOff(b);
  STEPS.push((dt,t)=>{m.uniforms.time.value=t});return b}
 
 // ---------- low ice fog: one instanced draw of soft billboards along the right-of-way, lit by whatever lamp is near
 function iceFog(){const N=window.LOW_GFX?26:78,q=new T.InstancedBufferGeometry();q.setAttribute('position',new T.Float32BufferAttribute([-.5,0,0,.5,0,0,.5,1,0,-.5,1,0],3));q.setIndex([0,1,2,0,2,3]);
  const B=new Float32Array(N*4),C=new Float32Array(N*4),fc=scene.fog.color,glow=[...LIGHTS.map(l=>{const p=l.getWorldPosition(V(0,0,0));const s=l.isSpotLight?l.target.getWorldPosition(V(0,0,0)):p.clone();
    return{p:p.clone().lerp(s,.5),c:l.color.clone().multiplyScalar(Math.min(l.intensity,600)*.0009)}}),
-  {p:V(-3,3,-31),c:new T.Color(.5,.47,.42)},{p:V(-3,3,-59),c:new T.Color(.45,.42,.37)},{p:V(0,1.5,-64),c:new T.Color(.5,.2,.06)},{p:V(-3,3,-113),c:new T.Color(.3,.28,.25)},{p:V(0,1.5,-118),c:new T.Color(.35,.14,.04)}];
+  ...(DAY?[]:[{p:V(-3,3,-31),c:new T.Color(.5,.47,.42)},{p:V(-3,3,-59),c:new T.Color(.45,.42,.37)},{p:V(0,1.5,-64),c:new T.Color(.5,.2,.06)},{p:V(-3,3,-113),c:new T.Color(.3,.28,.25)},{p:V(0,1.5,-118),c:new T.Color(.35,.14,.04)}])];
  const tmp=new T.Color();
  for(let i=0;i<N;i++){const z=mix(26,-120,Math.pow(i/N,1.25))+srnd(-3,3),x=srnd(-15,15),w=srnd(7,15);B.set([x,srnd(-.25,-.05),z,w],i*4);
-  tmp.copy(fc).multiplyScalar(1.35);for(const gl of glow){const d2=gl.p.distanceToSquared(V(x,1,z));tmp.r+=gl.c.r*8/(d2+8);tmp.g+=gl.c.g*8/(d2+8);tmp.b+=gl.c.b*8/(d2+8)}
-  C.set([tmp.r,tmp.g,tmp.b,srnd(.16,.3)],i*4)}
+  tmp.copy(fc).multiplyScalar(DAY?1.1:1.35);for(const gl of glow){const d2=gl.p.distanceToSquared(V(x,1,z));tmp.r+=gl.c.r*8/(d2+8);tmp.g+=gl.c.g*8/(d2+8);tmp.b+=gl.c.b*8/(d2+8)}
+  C.set([tmp.r,tmp.g,tmp.b,srnd(.16,.3)*(DAY?.45:1)],i*4)}// by day a thin ground haze
  q.setAttribute('aB',new T.InstancedBufferAttribute(B,4));q.setAttribute('aC',new T.InstancedBufferAttribute(C,4));q.instanceCount=N;
  const m=new T.ShaderMaterial({uniforms:{time:{value:0}},transparent:true,depthWrite:false,defines:window.LOW_GFX?{LITE:1}:{},
   vertexShader:'attribute vec4 aB,aC;varying vec2 vUv,vO;varying vec4 vC;varying float vF;void main(){vUv=position.xy+vec2(.5,0.);vec4 mv=viewMatrix*vec4(aB.xyz,1.);mv.xy+=position.xy*vec2(aB.w,aB.w*.22);vC=aC;vO=aB.xz*.071;vF=smoothstep(1.5,9.,-mv.z);gl_Position=projectionMatrix*mv;}',
@@ -344,10 +358,10 @@ PARTS.night=function(){
  // fill: the overcast over each lit spot throws a faint light on the snow, spoil and trees nearby
  let tw=null;for(const l of LIGHTS)if(l.isSpotLight&&l.castShadow&&(!tw||l.intensity>tw.intensity))tw=l;
  const twp=tw?tw.getWorldPosition(V(0,0,0)):V(-6.3,7,-4.6);
- setFill(0,twp.x,twp.y+1,twp.z,9,[.3,.29,.27]);// tower spill behind and to the sides, onto the spoil and the ditch
+ if(!DAY){setFill(0,twp.x,twp.y+1,twp.z,9,[.3,.29,.27]);// tower spill behind and to the sides, onto the spoil and the ditch
  setFill(1,-5.5,6,-31,9,[.35,.33,.3]);setFill(2,-5.8,6,-59,9,[.3,.28,.25]);setFill(3,-5.8,6,-113,9,[.22,.2,.18]);
  setFill(6,-6.6,2.4,-.4,4.2,[.075,.066,.056]);// spill from the hoarding and the tower onto the ditch lip at the fence gap
- setFill(4,0,2.5,-64,5,[.12,.05,.015]);setFill(5,2,2.2,-1,4,[.012,.007,.003]);
+ setFill(4,0,2.5,-64,5,[.12,.05,.015]);setFill(5,2,2.2,-1,4,[.012,.007,.003])}// by day the lamps are off: no glow off the cloud
  // light shafts: the tower gets one broad cone over its four lamps, other spot lamps get one each unless they already have one
  const have=[];scene.traverse(o=>{if(o.isMesh&&o.material&&o.material.isShaderMaterial&&o.material.uniforms&&o.material.uniforms.L&&o.material.uniforms.c)have.push(o.position.clone())});
  for(const l of LIGHTS){if(!l.isSpotLight)continue;const p=l.getWorldPosition(V(0,0,0)),tg=l.target.getWorldPosition(V(0,0,0)),dir=tg.clone().sub(p).normalize(),len=Math.min(p.distanceTo(tg)*1.15,l.distance||30,30);

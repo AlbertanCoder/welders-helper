@@ -19,13 +19,16 @@ const S={x:5.4,y:0,z:3.4,yaw:1.0,pitch:-.06,speed:0,vx:0,vz:0,fp:!Q.has('tp'),di
 const IN={mx:0,my:0,keys:{}};
 const STICK=60,LOOK_K=.0052,WALK=1.45,R_ME=.3,TP_DIST=2.4;
 // ---------- what you can't walk through (x0,x1,z0,z1,height): the line, hoarding walls, truck, sideboom, light tower, heater, propane bottle
+// Shad 10 Dec: "most of the time we don't weld in tarp shacks, it's usually out in the open". No shack unless ?shack=1 (parts/hoarding.js reads window.SHACK).
+window.SHACK=/[?&]shack=1/.test(location.search);
 const BOX=[
  [-.36,.36,-400,400,.9],// the pipe on its skids, all the way along
- [1.36,1.56,-1.62,-.3,2.4],[-1.56,-1.36,-1.62,1.62,2.4],[-1.56,1.56,1.5,1.7,2.4],[-1.56,1.56,-1.7,-1.5,2.4],// hoarding walls; door: +x side, z -0.3..1.6
+ ...(window.SHACK?[[1.36,1.56,-1.62,-.3,2.4],[-1.56,-1.36,-1.62,1.62,2.4],[-1.56,1.56,1.5,1.7,2.4],[-1.56,1.56,-1.7,-1.5,2.4]]:[]),// shack walls (only with ?shack=1); door: +x side, z -0.3..1.6
  [6.8,10.1,-9.7,-2.1,2.6],// Griff's truck
  [-5.9,-.4,-12.3,-7.6,3.2],// sideboom
  [-8.8,-4.4,-7.1,-3.1,2],// light tower trailer
- [-3.1,-2.2,-1.5,-.1,2],// heater
+ ...(window.SHACK?[[-3.1,-2.2,-1.5,-.1,2]]:[]),// heater (only with the shack)
+ [2.65,3.55,-2.55,-1.65,2.8],// the work-light stand aimed at the joint
  [1.7,2.0,-1.1,-.7,1.1]];// propane bottle
 const BOUND=[-7.1,13.2,-60,30];
 const inHoard=(x,z)=>x>-1.45&&x<1.45&&z>-1.6&&z<1.6;
@@ -95,8 +98,8 @@ PLAY.cam=function(dt,t){
   ray.set(piv,_f.clone().negate());for(const b of BOX){bx.min.set(b[0],0,b[2]);bx.max.set(b[1],b[4],b[3]);if(bx.containsPoint(piv))continue;const hit=ray.intersectBox(bx,V3());if(hit){const hd=hit.distanceTo(piv)-.2;if(hd<d)d=Math.max(.25,hd)}}
   cam.position.copy(piv).addScaledVector(_f,-d)}
  cam.lookAt(cam.position.clone().add(_f))}
- // eyes adjusting: stepping into the lit hoarding stops you down, back out in the dark opens up again
- const ex=inHoard(S.x,S.z)?PLAY.expIn:(Math.hypot(S.x-1.45,S.z-.65)<2.2?.75:1);S.exp+=(ex-S.exp)*(1-Math.exp(-dt*1.6));if(typeof fin!=='undefined'&&fin)fin.uniforms.exp.value=S.exp;
+ // eyes adjusting: stepping into the light at the joint stops you down, back out in the dark opens up again
+ const ex=window.SHACK&&inHoard(S.x,S.z)?PLAY.expIn:!window.SHACK&&Math.hypot(S.x,S.z)<1.8?.8:(Math.hypot(S.x-1.45,S.z-.65)<2.2?.75:1);S.exp+=(ex-S.exp)*(1-Math.exp(-dt*1.6));if(typeof fin!=='undefined'&&fin)fin.uniforms.exp.value=S.exp;
  // the context button: the nearest thing you can do
  let best=null;if(!PLAY.tool)for(const a of ACTS)if(a.can()){best=a;break}
  const bl=best&&lbl(best);if(best!==curAct||bl!==PLAY._bl){curAct=best;PLAY._bl=bl;const b=$('act');if(b){b.style.display=best?'block':'none';if(best)b.textContent=bl}}

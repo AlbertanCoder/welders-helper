@@ -17,6 +17,8 @@ const I={
  pause:'<svg viewBox="0 0 24 24" width="22" height="22"><rect x="6" y="5" width="4" height="14" rx="1" fill="currentColor"/><rect x="14" y="5" width="4" height="14" rx="1" fill="currentColor"/></svg>',
  cam:'<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2"><path d="M2 12s3.6-6 10-6 10 6 10 6-3.6 6-10 6S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg>',
  back:'<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.4"><path d="M15 5l-7 7 7 7"/></svg>',
+ sun:'<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><circle cx="12" cy="12" r="4.2" fill="currentColor"/><path d="M12 2.5v2.6M12 18.9v2.6M2.5 12h2.6M18.9 12h2.6M5.3 5.3l1.8 1.8M16.9 16.9l1.8 1.8M5.3 18.7l1.8-1.8M16.9 7.1l1.8-1.8"/></svg>',
+ moon:'<svg viewBox="0 0 24 24" width="16" height="16"><path d="M15.5 3.2a8.6 8.6 0 1 0 5.3 13.6A7 7 0 0 1 15.5 3.2z" fill="currentColor"/></svg>',
  check:'<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="3"><path d="M4 12.5l5 5L20 6.5"/></svg>'};
 // ---------- the pieces
 const css=document.createElement('style');css.textContent=`
@@ -31,6 +33,10 @@ const css=document.createElement('style');css.textContent=`
  filter:drop-shadow(0 3px 0 rgba(0,0,0,.55)) drop-shadow(0 0 22px rgba(255,120,30,.45))}
 .uiStripe{height:6px;margin:10px auto 6px;width:min(320px,70vw);border-radius:3px;background:repeating-linear-gradient(135deg,#ffb13b 0 14px,#0b1226 14px 24px);box-shadow:0 0 14px rgba(255,140,40,.4)}
 .uiTGw{margin:-8px 0 clamp(8px,2.5vh,18px)}.uiTG{display:block;margin:0 auto;width:clamp(120px,30vh,190px);height:auto;filter:drop-shadow(0 3px 8px rgba(0,0,0,.5))}
+.uiShift{display:inline-flex;gap:2px;padding:2px;margin:0 auto clamp(4px,1.6vh,22px);border:2px solid rgba(255,177,59,.35);border-radius:999px;background:rgba(11,18,38,.82)}
+.uiShift button{display:flex;align-items:center;gap:6px;min-height:32px;padding:3px 14px;border:0;border-radius:999px;background:transparent;color:#ffcf8a;font:800 13px var(--ui-font);letter-spacing:.16em;text-transform:uppercase;cursor:pointer}
+.uiShift button.on{background:linear-gradient(180deg,#ffb13b,#ff7a12);color:#170800;box-shadow:0 2px 0 #8a3a06}
+.uiShift+.uiTGw{margin-top:0}
 .uiSub{margin:4px 0 clamp(12px,4vh,26px);color:#ffcf8a;font:800 13px var(--ui-font);letter-spacing:.24em;text-transform:uppercase}
 .uiH{font:900 28px var(--ui-font);text-transform:uppercase;letter-spacing:.04em;margin:0 0 12px;color:#ffd9a0}
 .uiB{display:block;width:100%;margin:8px 0;padding:12px 16px;min-height:50px;border-radius:12px;border:2px solid rgba(255,177,59,.28);background:linear-gradient(180deg,rgba(19,28,56,.94),rgba(11,18,38,.94));
@@ -87,8 +93,13 @@ function card(box,nodes){box.innerHTML='';const c=document.createElement('div');
 const div=(html,cls)=>{const d=document.createElement('div');if(cls)d.className=cls;d.innerHTML=html;return d};
 function showTitle(){UI.screen='title';PLAY.paused=!!PLAY._started;title.style.display='flex';pause.style.display='none';
  const started=!!PLAY._started;
- card(title,[div("Welder's<br>Helper",'uiLogo'),div('','uiStripe'),div('Night shift on the spread','uiSub'),...(window.TOPGUNN?[div(TOPGUNN.svg('uiTG'),'uiTGw')]:[]),
+ card(title,[div("Welder's<br>Helper",'uiLogo'),div('','uiStripe'),shiftPick(),...(window.TOPGUNN?[div(TOPGUNN.svg('uiTG'),'uiTGw')]:[]),
   btn(started?'Continue':'Play',play,'main'),btn('How to play',()=>howTo(title,showTitle)),btn('Settings',()=>settings(title,showTitle))])}
+// day or night shift: the lights are built for one or the other while loading, so picking the other one restarts the game
+function shiftPick(){const w=div('','uiShift'),cur=window.SHIFT==='day'?'day':'night';
+ for(const[v,label,ic]of[['day','Day shift',I.sun],['night','Night shift',I.moon]]){const b=document.createElement('button');b.className=v===cur?'on':'';b.innerHTML=ic+label;b.setAttribute('aria-pressed',v===cur);
+  b.addEventListener('click',e=>{e.stopPropagation();if(v===cur)return;SET.shift=v;save();const u=new URL(location.href);if(u.searchParams.has('shift')){u.searchParams.set('shift',v);location.replace(u.href)}else location.reload()});w.appendChild(b)}
+ return w}
 function play(){title.style.display='none';UI.screen=null;PLAY.paused=false;if(!PLAY._started){PLAY._started=true;const q=UI.held||[];UI.held=null;let d=400;for(const h of q.slice(0,2)){setTimeout(()=>PLAY.say(h[0],h[1]),d);d+=h[1]*1000}}}
 function showPause(){if(UI.screen)return;UI.screen='pause';PLAY.paused=true;pause.style.display='flex';
  card(pause,[div('Paused','uiH'),btn('Resume',resume,'main'),btn('How to play',()=>howTo(pause,back)),btn('Settings',()=>settings(pause,back)),
@@ -98,7 +109,7 @@ function howTo(box,done){card(box,[div('How to play','uiH'),(()=>{const p=div(`<
  <div><h4>Phone</h4><b>Left thumb</b>: walk<br><b>Right thumb</b>: look around<br><b>Orange button</b>: do the job in front of you<br><b>Eye button</b>: first or third person</div>
  <div><h4>Computer</h4><b>W A S D</b> or arrows: walk<br><b>Drag the mouse</b>: look<br><b>E</b> or <b>Space</b>: do the job<br><b>C</b>: camera &nbsp; <b>Esc</b>: back / pause</div></div>
  <div style="margin-top:14px;font-size:14px;line-height:1.5;color:#d7dde2"><h4 style="margin:0 0 6px;font-size:13px;letter-spacing:.08em;text-transform:uppercase;color:#b9c0c7">The jobs</h4>
- <b style="color:#ffb070">1. Buff the bevel.</b> Walk to the open pipe end (the orange arrow), tap the orange button, then circle your thumb anywhere (or drag the mouse round) to run the grinder. Slow and steady cleans best. Get it all bright, keep it moving so you don't round the land.<br>
+ <b style="color:#ffb070">1. Buff the bevel.</b> Walk to the open pipe end (the orange arrow), tap the orange button, then put your finger on the pipe end and slide it round the rim (or drag the mouse): the grinder follows your finger. Slow and steady cleans best. Get it all bright, keep it moving so you don't round the land.<br>
  <b style="color:#ffb070">2. Signal the joint in.</b> Hold the signal pad's arrows to talk the sideboom operator in: <b>up</b> hoist, <b>down</b> lower, <b>left / right</b> swing, the middle <b>stops</b> it. On a computer: W A S D or the arrows, Space stops. The panel shows how far off it is. Stop early, let it settle.<br>
  <b style="color:#ffb070">3. Preheat the joint.</b> Once Griff's clamp is on, take the torch and circle your thumb (or drag the mouse) to sweep the flame round. The ring shows the heat: get it green all the way round, keep moving so nothing goes red, then tap Temp stick.<br>
  <span style="color:#ff9a8a">Never stand under the hanging joint.</span></div>`,'uiPanel');return p})(),btn('Back',done)])}
@@ -121,12 +132,12 @@ function tracker(){const b=PLAY.job.buff,l=PLAY.job.lineup,h=PLAY.job.preheat,B=
  else if(l){k='Job 3 of 3';t='Preheat the joint';
   if(!PLAY.job.clamp)s='Griff\'s putting the clamp on…';
   else if(H&&H.on){s=(TOUCH?'Circle your thumb to sweep the flame round. ':'Drag the mouse round. ')+'Get it green all the way round.';bar=H.pct||0}
-  else s=cur==='Preheat the joint'?(TOUCH?'Tap the orange button.':'Press E.'):'Back to the joint, inside the hoarding.'}
+  else s=cur==='Preheat the joint'?(TOUCH?'Tap the orange button.':'Press E.'):'Back to the joint.'}
  else if(b&&!b.misses.length&&!b.flats.length){k='Job 2 of 3';t='Signal the joint in';
   s=L&&L.on?(TOUCH?'Hold the arrows to signal. Stop early, let it settle.':'W A S D or arrows to signal, Space stops. Stop early, let it settle.')
-   :cur==='Signal the joint in'?(TOUCH?'Tap the orange button.':'Press E.'):'Stand inside the hoarding, by the door.'}
+   :cur==='Signal the joint in'?(TOUCH?'Tap the orange button.':'Press E.'):'Stand by the joint, out of the boom\'s way.'}
  else{k='Job 1 of 3';t=b?'Touch up the bevel':'Buff the bevel';
-  if(B&&B.on){s=(TOUCH?'Circle your thumb anywhere. ':'Drag the mouse round. ')+'Slow and steady.'+(B.pct>.9?' Tap Done when it\'s bright.':'');bar=B.pct||0}
+  if(B&&B.on){s=(TOUCH?'Slide your finger round the rim. ':'Drag the mouse round. ')+'Slow and steady.'+(B.pct>.9?' Tap Done when it\'s bright.':'');bar=B.pct||0}
   else if(cur&&/Buff|Touch/.test(cur))s=TOUCH?'Tap the orange button.':'Press E.';
   else s=b?'Griff found spots. Back to the open pipe end.':'Walk to the open pipe end. Follow the orange arrow.'}
  if(job._k!==k+t+s){job._k=k+t+s;job.querySelector('.k').textContent=k;job.querySelector('.t').textContent=t;job.querySelector('.s').textContent=s;job.classList.toggle('done',done)}

@@ -15,12 +15,13 @@ PARTS.rig=function(){
  // and headlight bounce off the lit snow in front so the grille and bumper read from the front
  const FAKE=[[-.08,1.15,-.93,1.5,.05,.03,14],[-.08,1.15,.93,1.5,.05,.03,14],[-.2,.69,0,.9,.85,.72,45],[8.3,.3,0,.2,.21,.25,.22],[7.4,1.25,0,.06,.06,.07,1.2],[-2.6,.15,-.3,.3,.28,.25,.09]];// last: the snow behind, lit by the rack work light, bouncing back onto the tailgate
  const FAKEGL='vec3 tkFake(vec3 p,vec3 n){vec3 c=vec3(0.),d;float l2;\n'+FAKE.map(f=>` d=vec3(${f.slice(0,3).map(v=>v.toFixed(3)).join(',')})-p;l2=dot(d,d);c+=vec3(${f.slice(3,6).map(v=>v.toFixed(3)).join(',')})*max(0.,(dot(n,d*inversesqrt(l2))+.3)/1.3)/(1.+l2*${f[6].toFixed(2)});`).join('\n')+'\n return c;}\n';
- function fx(m,o){o=Object.assign({dirt:1,top:1.0,snow:1,salt:1,mud:[.11,.095,.08],vary:0,chip:0,soot:null,glow:1},o);
-  m.onBeforeCompile=sh=>{if(o.chip)sh.uniforms.tkChip={value:CHIP};
+ function fx(m,o){o=Object.assign({dirt:1,top:1.0,snow:1,salt:1,mud:[.11,.095,.08],vary:0,chip:0,soot:null,glow:1,tint:null},o);
+  m.onBeforeCompile=sh=>{if(o.chip)sh.uniforms.tkChip={value:CHIP};sh.uniforms.tkNight=NIGHT;
    sh.vertexShader=sh.vertexShader.replace('#include <common>','#include <common>\nvarying vec3 tkW,tkL,tkWN,tkLN;')
     .replace('#include <begin_vertex>','#include <begin_vertex>\ntkL=transformed;tkLN=objectNormal;tkW=(modelMatrix*vec4(transformed,1.)).xyz;tkWN=normalize(mat3(modelMatrix)*objectNormal);');
-   sh.fragmentShader=sh.fragmentShader.replace('#include <common>','#include <common>\nvarying vec3 tkW,tkL,tkWN,tkLN;\n'+(o.chip?'uniform sampler2D tkChip;\n':'')+NOISE+FAKEGL)
+   sh.fragmentShader=sh.fragmentShader.replace('#include <common>','#include <common>\nvarying vec3 tkW,tkL,tkWN,tkLN;\nuniform float tkNight;\n'+(o.chip?'uniform sampler2D tkChip;\n':'')+NOISE+FAKEGL)
     .replace('#include <roughnessmap_fragment>',`#include <roughnessmap_fragment>
+ ${o.tint?`diffuseColor.rgb=diffuseColor.r*vec3(${o.tint.join(',')});`:''}
  float n1=tkN(tkW*vec3(1.5,3.,1.5)),st=tkN(tkW*vec3(30.,3.,30.)),n2=tkN(tkW*vec3(7.,10.,7.)),fine=tkN(tkW*95.);
  vec3 tkn=normalize(tkLN);
  ${o.vary?`// paint that has lived outside: broad fade and tone drift, sun-dulled tops, water-spot gloss changes (world space, so nothing repeats)
@@ -36,6 +37,7 @@ PARTS.rig=function(){
  ${o.soot?`float so=exp(-dot(tkL-vec3(${o.soot.join(',')}),tkL-vec3(${o.soot.join(',')}))/.035);diffuseColor.rgb*=1.-.85*so;roughnessFactor=mix(roughnessFactor,.95,so);`:''}
  float spray=.3*exp(-pow((tkL.x-${(RA-.75).toFixed(2)})/.45,2.))+.2*exp(-pow((tkL.x-${(FA-.7).toFixed(2)})/.4,2.))+.42*smoothstep(.3,-.08,tkL.x)*(.5+.9*st);
  float dirt=smoothstep(${o.top.toFixed(2)}+spray,${(o.top-.75).toFixed(2)}+spray*.6,tkW.y+(n1-.5)*.2+(st-.5)*.22)*${o.dirt.toFixed(2)};
+ dirt*=1.-.7*smoothstep(5.7,6.6,tkL.x);// the front end stays cleaner (it gets wiped, and it's what you see first)
  vec3 mud=vec3(${o.mud.join(',')})*(.75+.4*n2);
  float salt=(smoothstep(.25,1.,dirt)*.55+.45*smoothstep(.5,.85,st*.75+fine*.35)*dirt)*${o.salt.toFixed(2)};
  diffuseColor.rgb=mix(diffuseColor.rgb,mud,dirt*.85);diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.42,.415,.4)*(.85+.25*fine),clamp(salt,0.,1.)*.62);
@@ -43,12 +45,19 @@ PARTS.rig=function(){
  float snw=smoothstep(.72,.9,tkWN.y+(n2-.5)*.35+(n1-.5)*.2)*smoothstep(.95,1.25,tkW.y)*(1.-.75*smoothstep(4.45,4.75,tkL.x)*(1.-smoothstep(.45,.75,abs(tkL.z)))*smoothstep(4.6,5.2,tkL.x))*${o.snow.toFixed(2)};
  diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.8,.84,.9)*(.9+.1*fine),snw);roughnessFactor=mix(roughnessFactor,.8,snw);`)
     .replace('#include <lights_physical_fragment>','#include <lights_physical_fragment>\n#ifdef USE_CLEARCOAT\nmaterial.clearcoat*=1.-max(dirt,snw);\n#endif\n').replace('#include <metalnessmap_fragment>','#include <metalnessmap_fragment>\nmetalnessFactor*=1.-max(dirt,snw);')
-    .replace('#include <emissivemap_fragment>',`#include <emissivemap_fragment>\n totalEmissiveRadiance+=tkFake(tkL,tkn)*diffuseColor.rgb*(1.-.5*metalnessFactor)*${o.glow.toFixed(2)};`)};
-  m.customProgramCacheKey=()=>'tk3'+JSON.stringify(o);return m}
- const CHIP=tx('truck_chip.jpg',1);
- M.tk_paint=fx(new T.MeshPhysicalMaterial({map:tx('truck_paint_diff.jpg',1,true),roughnessMap:tx('truck_paint_rough.jpg',1),normalMap:tx('truck_paint_nor.jpg',1),normalScale:new T.Vector2(.12,.12),roughness:.9,metalness:.25,clearcoat:.75,clearcoatRoughness:.16}),{vary:1,chip:.45,chipCh:'g'});
- // the welder: flatter, more orange red, older and much more beaten up than the truck
- M.tk_weld=fx(new T.MeshStandardMaterial({map:tx('truck_paint_diff.jpg',1.3,true),color:new T.Color(1.45,2.6,1.7),roughnessMap:tx('truck_paint_rough.jpg',1.3),roughness:1.6,metalness:.15,normalMap:tx('truck_plastic_nor.jpg',2),normalScale:new T.Vector2(.6,.6)}),{vary:1.4,chip:1,top:1.3,dirt:.55,salt:.35,mud:[.13,.11,.09],soot:[1.56,2.16,-.73]});
+    .replace('#include <emissivemap_fragment>',`#include <emissivemap_fragment>\n totalEmissiveRadiance+=tkFake(tkL,tkn)*tkNight*diffuseColor.rgb*(1.-.5*metalnessFactor)*${o.glow.toFixed(2)};`)};
+  m.customProgramCacheKey=()=>'tk4'+JSON.stringify(o);return m}
+ const CHIP=tx('truck_chip.jpg',1),NIGHT={value:window.SHIFT==='day'?0:1},DAY=window.SHIFT==='day';
+ // reflections for the chrome, glass and paint: a small sky drawn in the page. The scene's own night sky is nearly black, so chrome read as
+ // black plastic on phones; this one has a lit band of snow and a few site lights on the horizon, so chrome and the paint's edges catch light.
+ const ENV=canvasTex(512,256,(d,w,h)=>{const gr=d.createLinearGradient(0,0,0,h);
+  for(const[t,c]of DAY?[[0,'#6f7c90'],[.4,'#aeb8c6'],[.49,'#e4e8ee'],[.52,'#f2f3f4'],[.6,'#c8ccd2'],[1,'#8e9298']]:[[0,'#030408'],[.4,'#0a0d14'],[.475,'#2a2926'],[.495,'#e8dcc4'],[.51,'#b8b0a2'],[.53,'#6e6c6a'],[.7,'#55565a'],[1,'#2c2d30']])gr.addColorStop(t,c);
+  d.fillStyle=gr;d.fillRect(0,0,w,h);if(DAY)return;
+  for(const[u,v,r,a]of[[.06,.48,22,1],[.2,.47,14,1],[.31,.465,18,1],[.45,.48,10,1],[.55,.475,30,1],[.7,.47,14,1],[.8,.48,10,1],[.92,.47,22,1],[.4,.2,70,.1],[.85,.25,50,.08]]){const g=d.createRadialGradient(u*w,v*h,0,u*w,v*h,r);g.addColorStop(0,`rgba(255,236,200,${a})`);g.addColorStop(1,'rgba(255,236,200,0)');d.fillStyle=g;d.fillRect(u*w-r,v*h-r,2*r,2*r)}});
+ ENV.mapping=T.EquirectangularReflectionMapping;
+ M.tk_paint=fx(new T.MeshPhysicalMaterial({envMap:ENV,map:tx('truck_paint_diff.jpg',1,true),roughnessMap:tx('truck_paint_rough.jpg',1),normalMap:tx('truck_paint_nor.jpg',1),normalScale:new T.Vector2(.12,.12),roughness:.9,metalness:.25,clearcoat:.75,clearcoatRoughness:.16}),{vary:1,chip:.45,chipCh:'g'});
+ // the welder: engine-drive blue (the red paint texture turned blue in the shader), flatter, older and much more beaten up than the truck
+ M.tk_weld=fx(new T.MeshStandardMaterial({map:tx('truck_paint_diff.jpg',1.3,true),roughnessMap:tx('truck_paint_rough.jpg',1.3),roughness:1.6,metalness:.15,normalMap:tx('truck_plastic_nor.jpg',2),normalScale:new T.Vector2(.6,.6)}),{vary:1.4,chip:1,top:1.3,dirt:.55,salt:.35,mud:[.13,.11,.09],soot:[1.56,2.16,-.73],tint:[.05,.19,.82]});
  M.tk_dia=fx(new T.MeshStandardMaterial({color:0xb4b8bd,metalness:.85,roughness:1,roughnessMap:tx('truck_diamond_rough.jpg',3.4),normalMap:tx('truck_diamond_nor.jpg',3.4),normalScale:new T.Vector2(1.4,1.4)}),{top:.9,dirt:.5,mud:[.2,.18,.16],vary:.6});
  M.tk_lead=fx(new T.MeshStandardMaterial({color:0x0f0f10,roughness:.5,normalMap:tx('truck_rubber_nor.jpg',6),normalScale:new T.Vector2(.5,.5)}),{top:1.05,dirt:.5,snow:.7,mud:[.16,.14,.12]});
  M.tk_brass=new T.MeshStandardMaterial({color:0xc08a4a,roughness:.38,metalness:1});
@@ -61,21 +70,23 @@ PARTS.rig=function(){
  // red and white reflective tape (it catches any light, so it glows a little on its own)
  const tapeT=canvasTex(64,4,d=>{d.fillStyle='#c4121a';d.fillRect(0,0,64,4);d.fillStyle='#e9e9e4';d.fillRect(0,0,25,4)});tapeT.wrapS=T.RepeatWrapping;tapeT.repeat.set(2.57,1);
  M.tk_tape=fx(new T.MeshStandardMaterial({map:tapeT,emissive:0xffffff,emissiveMap:tapeT,emissiveIntensity:.32,roughness:.35}),{top:.9,dirt:.5,snow:0});
- M.tk_trim=fx(new T.MeshStandardMaterial({color:0x121314,roughness:.55,metalness:.1,normalMap:tx('truck_plastic_nor.jpg',2),normalScale:new T.Vector2(.5,.5)}),{mud:[.16,.14,.12]});
+ M.tk_trim=fx(new T.MeshStandardMaterial({color:0x2a2c2f,roughness:.55,metalness:.1,normalMap:tx('truck_plastic_nor.jpg',2),normalScale:new T.Vector2(.5,.5)}),{mud:[.16,.14,.12]});
  M.tk_steel=fx(new T.MeshStandardMaterial({color:0x1a1b1d,roughness:.45,metalness:.6,normalMap:tx('truck_plastic_nor.jpg',2)}),{mud:[.16,.14,.12],top:.95});// ranch bumper, frame, rack
- M.tk_chrome=fx(new T.MeshStandardMaterial({color:0xb4b8bd,roughness:.2,metalness:1,roughnessMap:tx('truck_metal_rough.jpg',2)}),{top:.8,snow:.5,mud:[.2,.18,.16]});
- M.tk_rim=fx(new T.MeshStandardMaterial({side:T.DoubleSide,color:0xc8ccd0,roughness:.22,metalness:1,normalMap:tx('truck_metal_nor.jpg',1),normalScale:new T.Vector2(.4,.4)}),{top:.75,dirt:.7,mud:[.18,.16,.14]});
+ M.tk_chrome=fx(new T.MeshStandardMaterial({envMap:ENV,color:0xe2e6ea,roughness:.1,metalness:1,roughnessMap:tx('truck_metal_rough.jpg',2)}),{top:.8,dirt:.5,snow:.5,mud:[.2,.18,.16]});
+ M.tk_rim=fx(new T.MeshStandardMaterial({envMap:ENV,side:T.DoubleSide,color:0xd6dade,roughness:.16,metalness:1,normalMap:tx('truck_metal_nor.jpg',1),normalScale:new T.Vector2(.4,.4)}),{top:.75,dirt:.7,mud:[.18,.16,.14]});
  M.tk_tire=fx(new T.MeshStandardMaterial({color:0x161616,roughness:.88,normalMap:tx('truck_rubber_nor.jpg',3),normalScale:new T.Vector2(.8,.8)}),{top:.85,mud:[.13,.115,.1],salt:.55,snow:0});
  M.tk_dark=new T.MeshStandardMaterial({color:0x0b0b0c,roughness:.9,side:T.DoubleSide});// wheel wells, under the truck
  M.tk_frit=new T.MeshStandardMaterial({color:0x08090a,roughness:.6,side:T.DoubleSide});
- M.tk_glass=new T.MeshPhysicalMaterial({color:0x020304,roughness:.05,metalness:.2,clearcoat:1,clearcoatRoughness:.05,side:T.DoubleSide});
+ M.tk_glass=new T.MeshPhysicalMaterial({envMap:ENV,color:0x020304,roughness:.05,metalness:.2,clearcoat:1,clearcoatRoughness:.05,side:T.DoubleSide});
  M.tk_glow_head=new T.MeshBasicMaterial({color:new T.Color(3.4,3.4,3.7)});M.tk_glow_drl=new T.MeshBasicMaterial({color:new T.Color(2.4,2.5,2.8)});
  M.tk_glow_amber=new T.MeshBasicMaterial({color:new T.Color(3,1.25,.08)});M.tk_glow_tail=new T.MeshBasicMaterial({color:new T.Color(2.6,.07,.04)});
- M.tk_lens=new T.MeshPhysicalMaterial({color:0x6a7078,roughness:.05,metalness:.9,clearcoat:1});// chrome reflector behind clear lens
+ M.tk_lens=new T.MeshPhysicalMaterial({envMap:ENV,color:0xa4aab2,roughness:.05,metalness:.9,clearcoat:1});// chrome reflector behind clear lens
+ M.tk_hlens=new T.MeshStandardMaterial({envMap:ENV,color:0xb8bec6,roughness:.12,metalness:.85,emissive:0xffffff});// headlamp reflector
  M.tk_snow=new T.MeshStandardMaterial({color:0xdde3ec,roughness:.92,map:tex('snow_soft',[1,1],true)});
- M.tk_grille=new T.MeshStandardMaterial({color:0xffffff,roughness:.35,metalness:.8,map:canvasTex(256,128,(d,w,h)=>{d.fillStyle='#0a0a0b';d.fillRect(0,0,w,h);
-  for(let y=0,r=0;y<h+8;y+=9,r++)for(let x=(r%2)*8;x<w+8;x+=16){d.fillStyle='#6a6d72';d.beginPath();for(let i=0;i<6;i++){const a=i/6*Math.PI*2;d.lineTo(x+Math.cos(a)*7.5,y+Math.sin(a)*5.6)}d.closePath();d.fill();d.fillStyle='#0b0b0c';d.beginPath();for(let i=0;i<6;i++){const a=i/6*Math.PI*2;d.lineTo(x+Math.cos(a)*5.2,y+Math.sin(a)*3.8)}d.closePath();d.fill()}})});
- M.tk_grille.map.wrapS=M.tk_grille.map.wrapT=T.RepeatWrapping;M.tk_grille.metalness=.6;fx(M.tk_grille,{dirt:.3,snow:0,salt:.3});
+ // grille insert: fine chrome wire mesh on black (Platinum), square cells about 2.4 cm
+ M.tk_grille=new T.MeshStandardMaterial({envMap:ENV,color:0xffffff,roughness:.28,metalness:1,map:canvasTex(128,128,(d,w,h)=>{d.fillStyle='#050506';d.fillRect(0,0,w,h);d.strokeStyle='#e4e7ea';d.lineWidth=3.2;
+  for(let i=-8;i<=16;i++){d.beginPath();d.moveTo(i*16,0);d.lineTo(i*16+h,h);d.stroke();d.beginPath();d.moveTo(i*16,h);d.lineTo(i*16+h,0);d.stroke()}})});
+ M.tk_grille.map.wrapS=M.tk_grille.map.wrapT=T.RepeatWrapping;M.tk_grille.map.repeat.set(6.1,6.1);fx(M.tk_grille,{dirt:.25,snow:0,salt:.25});
  // ---------- geometry helpers
  // per-triangle box projection UVs (metres), so the paint chips and normal maps sit right on any shape
  function bu(geo,s=1){geo=geo.index?geo.toNonIndexed():geo;const P=geo.attributes.position,n=P.count,uv=new Float32Array(n*2),a=V(0,0,0),b=V(0,0,0),c=V(0,0,0);
@@ -101,20 +112,23 @@ PARTS.rig=function(){
  function sweep(cx,cy,a0,a1,na,prof,sd,caps=[true,true]){const rings=[];for(let i=0;i<=na;i++){const a=lerp(a0,a1,i/na),c=Math.cos(a),s=Math.sin(a);rings.push(prof.map(([r,z])=>V(cx+c*r,cy+s*r,sd*z)))}
   return loft(rings,caps,V(cx,cy,0))}
  const add=(mat,geo,pos,rot,scl)=>k.add(mat,bu(geo,.85),pos,rot,scl);
- // ---------- cab and front end: one lofted skin from the back of the cab to the nose
+ // ---------- cab and front end: one lofted skin from the back of the cab to the nose. 2011-16 Super Duty: tall flat hood that rolls over
+ // tight onto a near-vertical front, squared-off front corners in plan, a low raised centre panel on the hood as wide as the grille
+ const gN=new T.Group(),kN=new Kit();g.add(gN);// close-up detail, only drawn within about 15 m (see the LOD step at the end)
+ const addN=(mat,geo,pos,rot,scl)=>kN.add(mat,bu(geo,.85),pos,rot,scl);
  const archY=(x,ax,R,cy,base)=>{const d=x-ax;return Math.abs(d)<R?Math.max(base,cy+Math.sqrt(R*R-d*d)):base};
  const yb=x=>{let b=lerp(.5,.56,sm(4.9,5.15,x));b=lerp(b,.64,sm(6.45,6.7,x));return archY(x,FA,.535,.43,b)};
- const yt=x=>x<4.45?1.405:x<6.56?lerp(1.392,1.325,sm(4.45,6.56,x)):1.325-Math.pow((x-6.56)/.17,2)*.075;// beltline, then the hood edge
- const ww=x=>{let w=x<6.4?(x<4.5?1.0:lerp(1.0,.985,sm(4.5,5.0,x))):.985-Math.pow((x-6.4)/.32,2)*.07;if(x<2.82)w-=Math.pow((2.82-x)/.09,2)*.035;return w};
- const dome=x=>sm(4.6,5.0,x)*(1-sm(6.35,6.68,x));
- function bodyRing(x){const w=ww(x),b=yb(x),t=yt(x),rt=.07,rb=.06,pts=[];
+ const yt=x=>x<4.45?1.405:x<6.62?lerp(1.395,1.37,sm(4.45,6.62,x)):1.37-Math.pow((x-6.62)/.12,2)*.045;// beltline, then the hood edge
+ const ww=x=>{let w=x<6.5?(x<4.5?1.0:lerp(1.0,.99,sm(4.5,5.0,x))):.99-Math.pow((x-6.5)/.24,2)*.065;if(x<2.82)w-=Math.pow((2.82-x)/.09,2)*.035;return w};
+ const plat=x=>sm(4.62,4.85,x)*(1-sm(6.52,6.66,x));
+ function bodyRing(x){const w=ww(x),b=yb(x),t=yt(x),rt=.07,pts=[];
   const side=(sd)=>{const s=[];for(let i=0;i<=7;i++){const y=lerp(b,t-rt,i/7);s.push(V(x,y,sd*(w-.035*Math.pow(1-sm(b,b+.22,y),2)+.006*Math.exp(-Math.pow((y-1.12)/.05,2)))))}return s};
   const L=side(-1),Rr=side(1).reverse();pts.push(...L);
   for(let i=1;i<=4;i++){const a=i/5*Math.PI/2;pts.push(V(x,t-rt+Math.sin(a)*rt,-(w-rt+Math.cos(a)*rt)))}
-  for(let i=0;i<=14;i++){const z=lerp(-(w-rt),w-rt,i/14),u=Math.abs(z)/w,d=dome(x);pts.push(V(x,t+.022*(1-u*u)*(x>4.5?1:0)+.06*d*(1-sm(.34,.46,Math.abs(z)))-.006*d*sm(.5,.56,Math.abs(z))*(1-sm(.62,.7,Math.abs(z))),z))}
+  for(let i=0;i<=26;i++){const z=lerp(-(w-rt),w-rt,i/26),u=Math.abs(z)/w;pts.push(V(x,t+.015*(1-u*u)*sm(4.45,4.62,x)+.013*plat(x)*(1-sm(.57,.61,Math.abs(z))),z))}
   for(let i=4;i>=1;i--){const a=i/5*Math.PI/2;pts.push(V(x,t-rt+Math.sin(a)*rt,(w-rt+Math.cos(a)*rt)))}
   pts.push(...Rr);return pts}
- {const xs=[];for(let x=2.72;x<6.74;){xs.push(x);x+=Math.abs(x-FA)<.62?.05:x>6.4||x<2.86?.03:.09}xs.push(6.74);
+ {const xs=[];for(let x=2.72;x<6.74;){xs.push(x);x+=x>6.55?.02:Math.abs(x-FA)<.62?.05:x>6.4||x<2.86?.03:.09}xs.push(6.74);
   add('tk_paint',loft(xs.map(bodyRing),[true,true],V(4.7,1,0)))}
  // greenhouse: side profile extruded across, rounded by the bevel, tumblehome and roof crown bent in afterwards
  const TH=y=>1-.075*clamp((y-1.4)/.6,0,1);
@@ -131,42 +145,59 @@ PARTS.rig=function(){
   for(const sd of[-1,1]){const z=sd*(GD/2+.062);// side glass: front door, rear door; rear window
    const fw=gr=>{const s=new T.Shape();s.moveTo(3.27-gr,1.44-gr);s.lineTo(4.36+gr,1.44-gr);s.lineTo(3.70+gr*.6,1.9+gr);s.quadraticCurveTo(3.66,1.915+gr,3.6,1.915+gr);s.lineTo(3.27-gr,1.915+gr);s.lineTo(3.27-gr,1.44-gr);return s};
    const rw=gr=>{const s=new T.Shape();s.moveTo(2.9-gr,1.44-gr);s.lineTo(3.17+gr,1.44-gr);s.lineTo(3.17+gr,1.915+gr);s.lineTo(2.97,1.915+gr);s.quadraticCurveTo(2.9-gr,1.915+gr,2.9-gr,1.84);s.lineTo(2.9-gr,1.44-gr);return s};
-   glassOn(fw,(u,v,o)=>V(u,v,z+sd*o));glassOn(rw,(u,v,o)=>V(u,v,z+sd*o))}
+   glassOn(fw,(u,v,o)=>V(u,v,z+sd*o));glassOn(rw,(u,v,o)=>V(u,v,z+sd*o));
+   // the Super Duty's dropped front window line: the glass steps down under the mirror
+   const dip=gr=>{const s=new T.Shape();s.moveTo(3.96-gr,1.43+gr);s.lineTo(4.45+gr,1.43+gr);s.lineTo(4.45+gr,1.315-gr);s.lineTo(4.2-gr,1.315-gr);s.lineTo(3.96-gr,1.43+gr);return s};
+   glassOn(dip,(u,v,o)=>V(u,v,sd*(1.006+o)),.014)}
   glassOn(gr=>rrect(0,1.66,1.5+gr*2,.4+gr*2,.07),(u,v,o)=>V(2.80-.062-o,v,u))}
- // B-pillar black applique, door seams, handles, beltline trim
+ // B-pillar black applique, door seams, chrome handles, beltline trim
  for(const sd of[-1,1]){const z=sd*(1.0+.004);
   add('tk_trim',new T.BoxGeometry(.09,.47,.006),V(3.22,1.68,sd*(GD/2+.062)*TH(1.68)+sd*.003));
-  for(const [x0,y0,x1,y1] of[[4.47,.56,4.47,1.40],[3.225,.52,3.225,1.40],[2.84,.52,2.84,1.40],[2.84,.52,4.47,.52]]){const L=Math.hypot(x1-x0,y1-y0);add('tk_dark',new T.BoxGeometry(Math.max(.006,x1-x0),Math.max(.006,y1-y0),.004),V((x0+x1)/2,(y0+y1)/2,z+sd*(x0===x1?.004:-.03)))}
-  for(const x of[4.02,3.10]){add('tk_trim',ext(rrect(0,0,.2,.045,.02),.03,.008,2),V(x,1.31,sd*1.012));add('tk_dark',new T.BoxGeometry(.16,.03,.004),V(x,1.31,sd*1.0))}
-  add('tk_trim',new T.BoxGeometry(1.66,.022,.03),V(3.63,1.43,sd*.993));
+  for(const [x0,y0,x1,y1] of[[4.47,.56,4.47,1.40],[3.225,.52,3.225,1.40],[2.84,.52,2.84,1.40],[2.84,.52,4.47,.52]]){add('tk_dark',new T.BoxGeometry(Math.max(.006,x1-x0),Math.max(.006,y1-y0),.004),V((x0+x1)/2,(y0+y1)/2,z+sd*(x0===x1?.004:-.03)))}
+  for(const x of[4.02,3.10]){add('tk_chrome',ext(rrect(0,0,.2,.045,.02),.03,.008,2),V(x,1.31,sd*1.012));add('tk_dark',new T.BoxGeometry(.16,.03,.004),V(x,1.31,sd*1.0))}
+  add('tk_chrome',new T.BoxGeometry(1.66,.016,.02),V(3.63,1.428,sd*.997));// chrome beltline strip (Platinum)
   // hood-to-fender shut line and the cowl
-  {const pts=[];for(let x=4.6;x<=6.55;x+=.1)pts.push(V(x,yt(x)+.022*(1-Math.pow(.86/ww(x),2))+.002,sd*.86));add('tk_dark',new T.TubeGeometry(new T.CatmullRomCurve3(pts),20,.004,4))}}
+  {const pts=[];for(let x=4.6;x<=6.6;x+=.1)pts.push(V(x,yt(x)+.015*(1-Math.pow(.86/ww(x),2))+.002,sd*.86));add('tk_dark',new T.TubeGeometry(new T.CatmullRomCurve3(pts),20,.004,4))}
+  // fender vent behind the front wheel: chrome frame, dark slots
+  {const s=new T.Shape();s.moveTo(5.0,.95);s.lineTo(5.36,.95);s.lineTo(5.42,1.11);s.lineTo(5.08,1.11);s.lineTo(5.0,.95);
+   add('tk_chrome',ext(s,.02,.008,2),V(0,0,sd*(ww(5.2)+.004)));
+   for(let i=0;i<3;i++)addN('tk_dark',new T.BoxGeometry(.3,.022,.006),V(5.215+i*.02,.985+i*.045,sd*(ww(5.2)+.016)))}}
  add('tk_trim',new T.BoxGeometry(.06,.035,1.7),V(4.53,1.405,0));
- // ---------- front: squared grille with heavy chrome surround (no badge), headlamps, ranch bumper with a guard
- const FX=6.74;
- {const fr=rrect(0,0,1.32,.58,.06);fr.holes.push(rrect(0,0,1.2,.47,.035));add('tk_chrome',ext(fr,.05,.025,3),V(FX+.015,.985,0),[0,Math.PI/2,0]);
-  add('tk_grille',new T.PlaneGeometry(1.24,.5),V(FX+.0,.985,0),[0,Math.PI/2,0]);
-  for(const y of[.87,1.10])add('tk_chrome',ext(rrect(0,0,1.22,.045,.02),.035,.012,2),V(FX+.045,y,0),[0,Math.PI/2,0]);
-  add('tk_paint',ext(rrect(0,0,1.9,.06,.03),.06,.02,2),V(FX-.02,1.285,0),[0,Math.PI/2,0]);// header panel over the grille
-  for(const sd of[-1,1]){// headlamp: black housing, chrome reflector, two lit projectors, an LED strip, amber corner marker
-   const hz=sd*.765;add('tk_trim',ext(rrect(0,0,.3,.25,.04),.06,.015,2),V(FX-.01,1.13,hz),[0,Math.PI/2,0]);
-   add('tk_lens',new T.PlaneGeometry(.28,.22),V(FX+.037,1.13,hz),[0,Math.PI/2,0]);
-   for(const dz of[-.065,.065])add('tk_glow_head',new T.CircleGeometry(.046,16),V(FX+.04,1.16,hz+dz),[0,Math.PI/2,0]);
-   add('tk_glow_drl',new T.PlaneGeometry(.24,.018),V(FX+.04,1.06,hz),[0,Math.PI/2,0]);
-   add('tk_glow_amber',new T.PlaneGeometry(.05,.14),V(FX-.08,1.13,sd*.94),[0,sd>0?0:Math.PI,0]);
+ // ---------- front: 2011-16 Super Duty Platinum. Huge chrome grille (heavy surround, two thick bars, fine chrome mesh), tall stacked
+ // headlamps with chrome reflectors and amber parking and side lamps, chrome bumper with a black lower valance and fogs. No badges.
+ const FX=6.74,R90=[0,Math.PI/2,0];
+ const fsh=pts=>new T.Shape(pts.map(p=>new T.Vector2(-p[0],p[1])));// points as [z,y]; a quarter turn about y puts shape x on world -z
+ {const GY=1.06;
+  const fr=rrect(0,GY,1.12,.5,.05);fr.holes.push(rrect(0,GY,1.02,.42,.03));add('tk_chrome',ext(fr,.04,.034,5),V(FX+.02,0,0),R90);// round-section surround so it catches light
+  for(const y of[1.14,.98])add('tk_chrome',ext(rrect(0,y,.98,.03,.012),.05,.03,5),V(FX+.035,0,0),R90);
+  add('tk_grille',new T.PlaneGeometry(1.02,.42),V(FX+.012,GY,0),R90);
+  for(const sd of[-1,1]){// headlamp: chrome housing (its bevel is the bezel), chrome reflector face, two stacked lamps, amber parking lamp
+   const lp=[[.595,.835],[.595,1.305],[.875,1.305],[.918,1.265],[.918,1.0],[.865,.94],[.69,.835]].map(p=>[sd*p[0],p[1]]);
+   add('tk_chrome',ext(fsh(lp),.03,.012,2),V(FX-.003,0,0),R90);
+   add('tk_hlens',new T.ShapeGeometry(fsh(lp)),V(FX+.026,0,0),R90);// reflector lit by its own bulbs at night
+   for(const[z,y,r]of[[.745,1.18,.075],[.72,.985,.06]]){add('tk_glow_head',new T.CircleGeometry(r*.42,14),V(FX+.03,y,sd*z),R90);
+    addN('tk_chrome',new T.TorusGeometry(r,.008,5,22),V(FX+.03,y,sd*z),R90);addN('tk_trim',new T.CircleGeometry(r*.55,14),V(FX+.028,y,sd*z),R90)}
+   add('tk_glow_amber',new T.ShapeGeometry(fsh([[.83,1.03],[.905,1.03],[.905,1.15],[.83,1.15]].map(p=>[sd*p[0],p[1]]))),V(FX+.029,0,0),R90);
+   add('tk_glow_amber',new T.PlaneGeometry(.1,.09),V(FX-.07,1.1,sd*(ww(FX-.07)+.004)),[0,sd>0?0:Math.PI,0]);// side marker on the fender
    // fender arch lip in body colour
    add('tk_paint',sweep(FA,.43,.12,Math.PI-.12,22,[[.535,.93],[.535,1.0],[.55,1.012],[.585,1.012],[.62,ww(FA)-.004]],sd))}
-  // ranch bumper: heavy black steel face, wings angled back, guard hoop in front of the grille, two LED pods, tow hooks
-  const bumpSh=[[0,0],[.22,0],[.26,.06],[.26,.30],[.2,.34],[0,.34]];
-  add('tk_steel',ext(bumpSh,1.5,.02,2),V(FX-.04,.42,0));
-  for(const sd of[-1,1]){add('tk_steel',ext([[0,.07],[.15,.07],[.18,.11],[.18,.27],[.13,.3],[0,.3]],.24,.02,2),V(FX-.1,.42,sd*.85),[0,-sd*.6,0]);
-   add('tk_glow_head',new T.CircleGeometry(.04,14),V(FX+.245,.58,sd*.5),[0,Math.PI/2,0]);add('tk_chrome',new T.TorusGeometry(.045,.008,6,16),V(FX+.245,.58,sd*.5),[0,Math.PI/2,0]);
-   add('tk_steel',new T.TorusGeometry(.04,.014,6,10,Math.PI),V(FX+.23,.42,sd*.3),[0,Math.PI/2,Math.PI])}
-  const hoop=new T.CatmullRomCurve3([V(FX+.12,.76,-.6),V(FX+.14,1.12,-.6),V(FX+.15,1.2,-.5),V(FX+.16,1.22,0),V(FX+.15,1.2,.5),V(FX+.14,1.12,.6),V(FX+.12,.76,.6)]);
-  add('tk_steel',new T.TubeGeometry(hoop,28,.028,8));for(const y of[.9,1.04])add('tk_steel',new T.CylinderGeometry(.018,.018,1.2,8),V(FX+.135,y,0),[Math.PI/2,0,0]);
+  // chrome bumper: a flat top step, a tall face with a crease, rolled under; the ends sweep back round the corners to the wheel openings.
+  // Black lower valance under it with an air slot; round fogs in the chrome; tow hooks
+  const bp=[[-.03,.80],[.17,.80],[.212,.787],[.236,.73],[.24,.64],[.23,.54],[.205,.50],[-.03,.50],[-.03,.80]];
+  const vp=[[-.05,.50],[.205,.50],[.19,.41],[.145,.335],[-.05,.335],[-.05,.50]];
+  add('tk_chrome',ext(bp.slice(0,-1).map(([x,y])=>[FX+x,y]),1.4,.012,2,1,6));
+  add('tk_trim',ext(vp.slice(0,-1).map(([x,y])=>[FX+x,y]),1.4,.01,2,1,6));
+  for(const sd of[-1,1])for(const[mat,pr]of[['tk_chrome',bp],['tk_trim',vp]]){const rings=[],xc=FX-.08,zc=sd*.7;
+   for(let i=0;i<=10;i++){const a=i/10*Math.PI/2;rings.push(pr.map(([d,y])=>V(xc+(.05+d+.03)*Math.cos(a),y,zc+sd*(.05+d+.03)*Math.sin(a))))}
+   for(const back of[.12,.24])rings.push(pr.map(([d,y])=>V(xc-back,y,zc+sd*(.08+d))));
+   add(mat,loft(rings,[false,true],V(xc,.6,zc)))}
+  add('tk_dark',new T.BoxGeometry(.01,.05,.9),V(FX+.198,.445,0));
+  for(const sd of[-1,1]){add('tk_glow_drl',new T.CircleGeometry(.036,14),V(FX+.257,.6,sd*.55),R90);
+   addN('tk_trim',ext(rrect(0,0,.16,.1,.045),.02,.006,2),V(FX+.236,.6,sd*.55),R90);
+   addN('tk_trim',new T.TorusGeometry(.04,.012,6,10,Math.PI),V(FX+.12,.35,sd*.38),[0,Math.PI/2,Math.PI])}
   // block heater cord hanging out of the grille
-  add('tk_trim',new T.TubeGeometry(new T.CatmullRomCurve3([V(FX+.02,.82,.25),V(FX+.12,.78,.28),V(FX+.2,.62,.3),V(FX+.18,.44,.33),V(FX+.12,.38,.34)]),12,.008,5));
-  add('tk_dark',new T.BoxGeometry(.04,.06,.04),V(FX+.12,.36,.34))}
+  addN('tk_trim',new T.TubeGeometry(new T.CatmullRomCurve3([V(FX+.02,.88,.25),V(FX+.14,.86,.28),V(FX+.25,.8,.3),V(FX+.27,.6,.33),V(FX+.24,.4,.34)]),12,.008,5));
+  addN('tk_dark',new T.BoxGeometry(.04,.06,.04),V(FX+.24,.37,.34))}
  // ---------- pickup box with dually fenders, tailgate, tail lamps, step bumper
  {const BX0=.04,BX1=2.66,BW=.985;
   for(const sd of[-1,1]){const ra=arc(RA,.43,.56,Math.PI,0,14);
@@ -176,6 +207,8 @@ PARTS.rig=function(){
    add('tk_paint',sweep(RA,.43,.06,Math.PI-.06,24,[[.555,BW-.06],[.555,1.14],[.56,1.19],[.585,1.222],[.63,1.236],[.69,1.228],[.75,1.2],[.8,1.14],[.83,1.06],[.845,BW-.005],[.85,BW-.04]],sd));
    add('tk_dark',new T.CylinderGeometry(.56,.56,.52,20,1,true,0,Math.PI).rotateX(Math.PI/2).rotateZ(Math.PI/2),V(RA,.43,sd*.86));
    add('tk_dark',new T.CylinderGeometry(.53,.53,.36,18,1,true,0,Math.PI).rotateX(Math.PI/2).rotateZ(Math.PI/2),V(FA,.43,sd*.8));
+   // dually fender clearance lamps: amber ahead of the wheels, red behind
+   add('tk_glow_amber',new T.BoxGeometry(.08,.035,.03),V(RA+.64,.76,sd*1.225),[0,0,-.5]);add('tk_glow_tail',new T.BoxGeometry(.08,.035,.03),V(RA-.64,.76,sd*1.225),[0,0,.5]);
    // tail lamp: tall lens set into the box corner, lit
    const tl=new T.Shape();tl.moveTo(0,0);tl.lineTo(.08,0);tl.lineTo(.08,.38);tl.quadraticCurveTo(.08,.42,.04,.42);tl.lineTo(0,.42);
    add('tk_trim',ext(tl,.06,.008,2),V(BX0-.03,.96,sd*(BW-.05)));
@@ -208,51 +241,56 @@ PARTS.rig=function(){
   add('tk_steel',new T.BoxGeometry(.3,.07,.07),V(-.25,.44,0));add('tk_steel',new T.TorusGeometry(.03,.01,6,12),V(-.42,.44,0));
   const plate=new T.MeshStandardMaterial({roughness:.5,map:canvasTex(256,128,(d,w,h)=>{d.fillStyle='#e8e6dc';d.fillRect(0,0,w,h);d.fillStyle='#b01818';d.font='bold 74px Arial,sans-serif';d.textAlign='center';d.fillText('CTR-5521',w/2,96);d.font='bold 16px Arial';d.fillText('WILD ROSE COUNTRY',w/2,122)})});
   M.tk_plate=fx(plate,{top:.75});add('tk_plate',new T.PlaneGeometry(.3,.15),V(-.226,.52,0),[0,-Math.PI/2,0])}
- // ---------- under the truck: frame rails, axles, diff, fuel tank, exhaust, running boards
+ // ---------- under the truck: frame rails, axles, diff, fuel tank, exhaust; chrome running boards with black step pads (Platinum)
  for(const sd of[-1,1]){add('tk_steel',new T.BoxGeometry(6.6,.18,.08),V(3.35,.5,sd*.46));
-  add('tk_steel',ext(rrect(0,0,2.25,.07,.03),.12,.015,2),V(3.95,.43,sd*1.07));// running board
+  add('tk_chrome',ext(rrect(0,0,2.25,.07,.03),.15,.015,2),V(3.95,.43,sd*1.07));add('tk_trim',ext(rrect(0,0,2.1,.012,.005),.1,.004,1),V(3.95,.472,sd*1.07));
   for(const x of[3.1,4.6])add('tk_steel',new T.BoxGeometry(.06,.06,.5),V(x,.45,sd*.82))}
  add('tk_steel',new T.CylinderGeometry(.065,.065,1.9,10),V(RA,.43,0),[Math.PI/2,0,0]);add('tk_steel',new T.SphereGeometry(.17,12,8),V(RA,.4,.05),null,V(1,1,.8));
  add('tk_steel',new T.CylinderGeometry(.06,.06,1.6,10),V(FA,.43,0),[Math.PI/2,0,0]);add('tk_steel',new T.SphereGeometry(.15,12,8),V(FA,.4,-.1),null,V(1,1,.8));
  add('tk_steel',new T.BoxGeometry(.8,.3,.5),V(2.3,.5,-.65));add('tk_dark',new T.BoxGeometry(6,.05,1.4),V(3.6,.62,0));
  add('tk_steel',new T.CylinderGeometry(.045,.045,1.2,8),V(.6,.36,.55),[0,0,Math.PI/2]);
- // ---------- wheels: lathed LT tyres with lugs on the shoulders; dished fronts, flat rear outers with a hub extension and chrome cap
+ // ---------- wheels: lathed LT tyres with lugs on the shoulders; polished forged dually wheels with hand holes: the fronts pushed out into
+ // a cone with a big chrome hub cap, the rear outers deep-dished with a hub extension and chrome cap
  const tyreP=[[.215,-.105],[.24,-.112],[.29,-.12],[.34,-.12],[.375,-.114],[.395,-.1],[.404,-.08],[.407,-.03],[.407,.03],[.404,.08],[.395,.1],[.375,.114],[.34,.12],[.29,.12],[.24,.112],[.215,.105]].map(p=>new T.Vector2(p[0],p[1]));
  const tyreG=new T.LatheGeometry(tyreP,24);tyreG.rotateX(Math.PI/2);
  const lugs=(()=>{const L=[],N=18;for(let i=0;i<N;i++){const a=i/N*Math.PI*2;for(const s of[-1,1]){const b=new T.BoxGeometry(.075,.028,.055);b.translate(0,WR-.004,s*(.07+(i%2)*.012));const m4=new T.Matrix4().makeRotationZ(a+(s>0?0:Math.PI/N));b.applyMatrix4(m4);L.push(b.toNonIndexed())}}
   return T.BufferGeometryUtils.mergeBufferGeometries(L)})();
  const latheZ=(pts,seg)=>{const geo=new T.LatheGeometry(pts.map(p=>new T.Vector2(p[0],p[1])),seg);geo.rotateX(Math.PI/2);return geo};
- const rimFront=latheZ([[.001,.2],[.06,.2],[.075,.19],[.09,.16],[.14,.13],[.19,.11],[.215,.115],[.222,.105],[.218,.06]],20);
- const rimRear=latheZ([[.001,.15],[.05,.15],[.07,.13],[.08,.07],[.12,.06],[.19,.085],[.215,.115],[.222,.105],[.218,.07]],20);
+ const rimFront=latheZ([[.001,.222],[.04,.221],[.06,.212],[.072,.19],[.076,.165],[.09,.152],[.15,.122],[.19,.102],[.205,.1],[.214,.112],[.222,.106],[.218,.06]],24);
+ const rimRear=latheZ([[.001,.165],[.04,.164],[.055,.155],[.062,.135],[.066,.11],[.07,.078],[.1,.058],[.16,.064],[.195,.085],[.212,.112],[.222,.105],[.218,.07]],24);
  const rimIn=latheZ([[.001,-.05],[.215,-.05],[.22,-.11]],20);
+ // hand holes: dark ovals laid on the wheel face (tilted to the front cone)
+ const holes=(r,h,tilt)=>{const L=[];for(let i=0;i<8;i++){const c=new T.CircleGeometry(.024,10);c.scale(1.5,1,1);c.rotateY(tilt);c.translate(r,0,h);c.rotateZ(i/8*Math.PI*2+.39);L.push(c.toNonIndexed())}return T.BufferGeometryUtils.mergeBufferGeometries(L)};
+ const holeF=holes(.128,.14,.46),holeR=holes(.13,.066,.1);
  function wheel(x,zc,sd,kind){const s=sd>0?1:-1,rot=[0,s>0?0:Math.PI,0];
   add('tk_tire',tyreG.clone(),V(x,WR,zc),rot);if(kind!=='in')add('tk_tire',lugs.clone(),V(x,WR,zc),rot);
   if(kind==='in'){add('tk_dark',rimIn.clone(),V(x,WR,zc),rot);return}
   add('tk_rim',(kind==='front'?rimFront:rimRear).clone(),V(x,WR,zc),rot);
-  add('tk_dark',new T.CylinderGeometry(.205,.205,.01,24),V(x,WR,zc+s*.055),[Math.PI/2,0,0]);
-  for(let i=0;i<8;i++){const a=i/8*Math.PI*2+.2,r=kind==='front'?.165:.15;
-   if(kind!=='front')add('tk_dark',new T.CylinderGeometry(.028,.028,.02,10),V(x+Math.cos(a)*r,WR+Math.sin(a)*r,zc+s*.07),[Math.PI/2,0,0],V(1,1,1.4));
-   add('tk_chrome',new T.CylinderGeometry(.013,.013,.03,6),V(x+Math.cos(a+.39)*.095,WR+Math.sin(a+.39)*.095,zc+s*(kind==='front'?.165:.08)),[Math.PI/2,0,0])}}
+  add('tk_dark',(kind==='front'?holeF:holeR).clone(),V(x,WR,zc),rot);
+  add('tk_dark',new T.CylinderGeometry(.205,.205,.01,24),V(x,WR,zc+s*.04),[Math.PI/2,0,0]);
+  if(kind!=='front')for(let i=0;i<8;i++){const a=i/8*Math.PI*2;addN('tk_chrome',new T.CylinderGeometry(.012,.012,.03,6),V(x+Math.cos(a)*.086,WR+Math.sin(a)*.086,zc+s*.07),[Math.PI/2,0,0])}}
  for(const sd of[-1,1]){wheel(FA,sd*.865,sd,'front');wheel(RA,sd*.775,sd,'in');wheel(RA,sd*1.035,sd,'rear')}
- // ---------- mirrors, roof lights, snow
- for(const sd of[-1,1]){add('tk_trim',ext(rrect(0,0,.2,.12,.04),.06,.015,2),V(4.3,1.48,sd*1.0),[0,0,0]);
-  for(const y of[1.47,1.62])add('tk_steel',new T.CylinderGeometry(.016,.016,.3,8),V(4.27,y,sd*1.15),[Math.PI/2,0,0]);
-  add('tk_trim',ext(rrect(0,0,.24,.42,.05),.11,.02,3),V(4.25,1.6,sd*1.32),[0,Math.PI/2,0]);
-  add('tk_chrome',ext(rrect(0,0,.24,.2,.05),.04,.015,2),V(4.29,1.7,sd*1.32),[0,Math.PI/2,0]);
-  add('tk_glass',new T.PlaneGeometry(.2,.37),V(4.17,1.6,sd*1.32),[0,-Math.PI/2,0]);
-  add('tk_glow_amber',new T.PlaneGeometry(.12,.02),V(4.33,1.42,sd*1.32),[0,Math.PI/2,0])}
+ // ---------- tow mirrors (chrome caps, big upper glass, convex lower glass, amber signal), roof clearance lights, snow
+ for(const sd of[-1,1]){add('tk_trim',ext(rrect(0,0,.24,.11,.04),.05,.012,2),V(4.33,1.39,sd*1.01));
+  for(const y of[1.42,1.68])add('tk_chrome',new T.CylinderGeometry(.017,.017,.3,10),V(4.3,y,sd*1.16),[Math.PI/2,0,0]);
+  add('tk_chrome',ext(rrect(0,0,.25,.45,.05),.1,.02,3),V(4.27,1.56,sd*1.32),R90);
+  add('tk_trim',ext(rrect(0,0,.25,.45,.05),.03,.006,2),V(4.2,1.56,sd*1.32),R90);// black back frame round the glass
+  add('tk_glass',new T.PlaneGeometry(.215,.27),V(4.175,1.65,sd*1.32),[0,-Math.PI/2,0]);
+  add('tk_glass',new T.PlaneGeometry(.215,.12),V(4.178,1.43,sd*1.32),[-.12,-Math.PI/2,0]);
+  add('tk_glow_amber',new T.PlaneGeometry(.16,.022),V(4.345,1.74,sd*1.32),R90);
+  addN('tk_trim',new T.BoxGeometry(.03,.012,.22),V(4.18,1.505,sd*1.32))}
  for(let i=-2;i<=2;i++){add('tk_glow_amber',new T.BoxGeometry(.05,.025,.075),V(3.6,2.012+.028*(1-Math.pow(i*.17,2)),i*.17))}
  add('tk_glow_tail',new T.BoxGeometry(.03,.03,.24),V(2.77,1.98,0));
  add('tk_snow',new T.SphereGeometry(1,20,6,0,Math.PI*2,0,Math.PI/2),V(3.22,2.01,0),null,V(.4,.075,.86));
- add('tk_snow',new T.SphereGeometry(1,16,5,0,Math.PI*2,0,Math.PI/2),V(4.62,1.4,0),null,V(.12,.03,.8));
+ add('tk_snow',new T.SphereGeometry(1,16,5,0,Math.PI*2,0,Math.PI/2),V(4.62,1.41,0),null,V(.12,.03,.8));
  // ---------- headache rack: square-tube posts with rounded bends, expanded-metal mesh, two work lights, amber strobe
  {const P3=(x,y,z)=>V(x,y,z);const rx=2.53;
   const fr=new T.CatmullRomCurve3([P3(rx,1.38,-.96),P3(rx,2.08,-.96),P3(rx,2.17,-.9),P3(rx,2.19,-.6),P3(rx,2.19,.6),P3(rx,2.17,.9),P3(rx,2.08,.96),P3(rx,1.38,.96)],false,'centripetal');
   add('tk_steel',new T.TubeGeometry(fr,32,.032,6));add('tk_steel',new T.BoxGeometry(.05,.05,1.9),V(rx,1.75,0));
   for(const z of[-.32,.32])add('tk_steel',new T.BoxGeometry(.04,.8,.04),V(rx,1.78,z));
   k.box('mesh',rx-.01,rx+.01,1.4,2.15,-.94,.94);
-  for(const z of[-.45,.45]){add('tk_steel',ext(rrect(0,0,.2,.15,.03),.1,.015,2),V(2.47,2.29,z),[0,Math.PI/2,0]);k.add('lamp',new T.PlaneGeometry(.17,.12),V(2.405,2.29,z),[0,-Math.PI/2,0])}
-  k.cylY('black',.07,.06,2.53,2.23,0,12).cylY('strobe',.06,.12,2.53,2.32,0,12)}
+  for(const z of[-.45,.45]){add('tk_steel',ext(rrect(0,0,.2,.15,.03),.1,.015,2),V(2.47,2.29,z),[0,Math.PI/2,0]);k.add('tk_glow_head',new T.PlaneGeometry(.17,.12),V(2.405,2.29,z),[0,-Math.PI/2,0])}
+  k.cylY('black',.07,.06,2.53,2.23,0,12).cylY('tk_glow_amber',.06,.12,2.53,2.32,0,12)}
  // ---------- the welder: pipeliner-style engine drive along the driver's side on a low steel stand. Tall narrow hood with a rounded roof,
  // two louvred doors a side, radiator louvres at the cab end, lifting eye, fuel cap, pre-cleaner, upright stack with a rain flap. The panel
  // sits recessed under a visor at the tailgate end: gauges, hour meter, key, big current knob, range switch, remote socket, 120 V, weld studs.
@@ -328,7 +366,7 @@ PARTS.rig=function(){
   for(let i=0;i<5;i++){const a=i/5*Math.PI*2+.3,h=new T.Path();h.absarc(Math.cos(a)*.235,Math.sin(a)*.235,.075,0,Math.PI*2,true);s.holes.push(h)}
   const gg=new T.ExtrudeGeometry(s,{depth:.01,bevelEnabled:false,curveSegments:5});gg.translate(0,0,-.005);return gg})();
  for(const x of[.75,1.55]){const y=1.42;
-  for(const d of[-.17,.17])add('tk_weld',flange.clone(),V(x,y,RZ+d),[0,0,x]);
+  for(const d of[-.17,.17])pm(7,flange.clone(),V(x,y,RZ+d),[0,0,x]);// reel flanges stay red
   add('tk_lead',new T.CylinderGeometry(.272,.272,.33,24,1,true),V(x,y,RZ),[Math.PI/2,0,0]);
   for(let i=0;i<7;i++)add('tk_lead',new T.TorusGeometry(.283+(i*5%3)*.004,.02,4,20),V(x,y,RZ-.144+i*.048),[0,0,i*.7]);
   add('tk_steel',new T.CylinderGeometry(.03,.03,.58,8),V(x,y,RZ),[Math.PI/2,0,0]);
@@ -413,20 +451,37 @@ PARTS.rig=function(){
  // TOP GUNN on the front doors
  const door=new T.MeshStandardMaterial({map:(window.TOPGUNN?TOPGUNN.tex(512):canvasTex(512,160,(d,w,h)=>{d.clearRect(0,0,w,h);d.fillStyle='rgba(245,245,240,.95)';d.font='italic 900 80px Arial Black,Arial,sans-serif';d.textAlign='center';d.fillText('TOP GUNN',w/2,96);d.font='700 40px Arial,sans-serif';d.fillText('WELDING LTD.',w/2,146)})),transparent:true,roughness:.4,depthWrite:false,polygonOffset:true,polygonOffsetFactor:-2});
  for(const sd of[-1,1]){const p=new T.Mesh(new T.PlaneGeometry(.7,window.TOPGUNN?.28:.23),door);p.position.set(3.86,1.0,sd*1.011);if(sd<0)p.rotation.y=Math.PI;g.add(p)}
- k.build(g);
+ k.build(g);kN.build(gN);
  // the rig sits on the travel lane, nose down the line, a few metres off the joint
  const RP=(QS.get('rig')||'8.6,-2.6,93').split(',').map(Number);g.position.set(RP[0],0,RP[1]);g.rotation.y=RP[2]*Math.PI/180;scene.add(g);g.updateMatrixWorld(true);RIG=g;
- const W=(x,y,z)=>V(x,y,z).applyMatrix4(g.matrixWorld);
+ const W=(x,y,z)=>V(x,y,z).applyMatrix4(g.matrixWorld),LOW=!!window.LOW_GFX;
  // lights: rack work lights (one spot, no shadow) over the box and the snow behind; strobe; headlights pushing into the fog
  const wl=new T.SpotLight(0xfff0d8,70,26,.75,.55,2);wl.position.copy(W(2.38,2.3,0));wl.target.position.copy(W(-4,0,-.4));scene.add(wl,wl.target);
- for(const z of[-.45,.45])glowSprite([2.6,2.4,2.1],.6,W(2.38,2.29,z));
- STROBE_S=glowSprite([6,3,.5],1.3,W(2.53,2.34,0));STROBE_L=new T.PointLight(0xffa020,0,18,2);STROBE_L.position.copy(W(2.53,2.6,0));if(!window.LOW_GFX)scene.add(STROBE_L);// light graphics: the strobe glows but doesn't light the snow
- // headlamp flares kept small and pushed out past the lamp faces, so the grille still reads from the front
- for(const z of[-.765,.765]){glowSprite([1.5,1.5,1.65],.3,W(6.86,1.17,z*1.04));glowSprite([1.1,.1,.07],.4,W(-.07,1.24,z*1.2))}
- // a little fill from the dash and the rack so the body shape reads (soft, no shadow)
- const fill=new T.PointLight(0xffd6b0,6,7,2);fill.position.copy(W(1.6,2.6,-1.6));if(!window.LOW_GFX)scene.add(fill);
- const hl=new T.SpotLight(0xe8eeff,60,40,.42,.5,2);hl.position.copy(W(6.9,1.1,0));hl.target.position.copy(W(30,0,.4));if(!window.LOW_GFX)scene.add(hl,hl.target);
- beam(W(6.9,1.15,-.8),W(22,-.2,-1.5),.12,2.2,[.10,.10,.12]);beam(W(6.9,1.15,.8),W(22,-.2,1.5),.12,2.2,[.10,.10,.12]);
+ const SPR=[];for(const z of[-.45,.45])SPR.push(glowSprite([2.6,2.4,2.1],.6,W(2.38,2.29,z)));
+ const strS=glowSprite([6,3,.5],1.3,W(2.53,2.34,0)),strL=new T.PointLight(0xffa020,0,18,2);strL.position.copy(W(2.53,2.6,0));if(!LOW)scene.add(strL);// light graphics: the strobe glows but doesn't light the snow
+ STROBE_S=strS;STROBE_L=strL;SPR.push(strS);
+ // headlamp flares kept small and pushed out past the lamp faces, so the grille still reads from the front; tail lamp flares
+ for(const sd of[-1,1]){SPR.push(glowSprite([1.5,1.5,1.65],.3,W(6.84,1.155,sd*.745)),glowSprite([1.1,.1,.07],.4,W(-.07,1.24,sd*.92)))}
+ // fill so the body shape reads at night (soft, no shadow). Light graphics keep this one light (made here, at build, so every shader is
+ // built with it), set higher and to the driver's side where you walk, so the rig isn't a black lump on a phone
+ const FILL_I=LOW?16:6,fill=new T.PointLight(0xffd6b0,FILL_I,LOW?12:7,2);fill.position.copy(LOW?W(3.3,3.2,-2.7):W(1.6,2.6,-1.6));scene.add(fill);
+ const hl=new T.SpotLight(0xe8eeff,60,40,.42,.5,2);hl.position.copy(W(6.9,1.1,0));hl.target.position.copy(W(30,0,.4));if(!LOW)scene.add(hl,hl.target);
+ const BEAMS=[beam(W(6.9,1.15,-.8),W(22,-.2,-1.5),.12,2.2,[.10,.10,.12]),beam(W(6.9,1.15,.8),W(22,-.2,1.5),.12,2.2,[.10,.10,.12])];
+ // day shift (window.SHIFT==='day', read now and watched every frame): lamps, strobe, work light and fill off, lamp lenses dull,
+ // no fake lamp glow on the paint. The scene's step still flashes STROBE_S/STROBE_L, so in the day they point at stand-ins.
+ M.tk_hlens.emissiveIntensity=0;const HLENS=[.34,.35,.4];
+ const LAMPS=[['tk_glow_head',[3.4,3.4,3.7],[.5,.51,.54]],['tk_glow_drl',[2.4,2.5,2.8],[1.4,1.45,1.6]],['tk_glow_amber',[3,1.25,.08],[.5,.27,.06]],['tk_glow_tail',[2.6,.07,.04],[.32,.03,.03]]];
+ const offS={material:{color:new T.Color()}},offL={intensity:0};let dayNow=null;
+ function setShift(){const day=window.SHIFT==='day';if(day===dayNow)return;dayNow=day;NIGHT.value=day?0:1;
+  for(const[n,on,off]of LAMPS)M[n].color.setRGB(...(day?off:on));M.tk_hlens.emissive.setRGB(...(day?[0,0,0]:HLENS));M.tk_hlens.emissiveIntensity=1;
+  wl.intensity=day?0:70;hl.intensity=day?0:60;fill.intensity=day?0:FILL_I;strL.intensity=0;
+  for(const s of SPR)s.visible=!day;for(const b of BEAMS)b.visible=!day;STROBE_S=day?offS:strS;STROBE_L=day?offL:strL}
+ setShift();
+ // reflection strength (the scene sets every material's after the build, so set ours on the first frame), and the level of detail:
+ // the close-up front, mirror, vent and wheel bits only draw within about 15 m of the truck
+ const ENVI={tk_chrome:1.25,tk_rim:1.25,tk_lens:1.2,tk_hlens:1.2,tk_grille:1.3,tk_glass:1,tk_paint:DAY?.3:.85},LODP=W(4.6,1,0);let first=true;
+ STEPS.push(()=>{if(first){first=false;for(const n in ENVI)M[n].envMapIntensity=ENVI[n]}setShift();
+  const d=cam.position.distanceTo(LODP);gN.visible=gN.visible?d<16:d<14});
  // exhaust vapour off the welder stack
  RIG_STACK=W(SX,ST+.05,SZ);const vm=softSprite('rgba(220,224,232,.6)','rgba(220,224,232,0)');
  for(let i=0;i<14;i++){const s=new T.Sprite(new T.SpriteMaterial({map:vm,transparent:true,depthWrite:false,opacity:0,color:0xb8bcc4}));s.userData={l:i/14*3.5};scene.add(s);VAPOUR.push(s)}

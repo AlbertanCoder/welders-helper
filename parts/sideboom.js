@@ -31,9 +31,9 @@ float sn=smoothstep(.6,.92,vTN.y)*tN;sn=clamp(sn*smoothstep(.25,.75,sc.r*1.15),0
  M.sb_steel=tri({color:0x9a9188,roughness:1,metalness:.6},steelD,steelR,1.3,.5,1);
  M.sb_snow=tri({color:0xf4f7fc,roughness:1,metalness:0},snowT,paintR,.25,0,0);
  M.sb_glass=new T.MeshStandardMaterial({color:0x1c2733,roughness:.06,metalness:.4,transparent:true,opacity:.42,depthWrite:false});
- M.sb_cabin=new T.MeshBasicMaterial({color:new T.Color(.55,.36,.17)});// cab interior lit by the dome light
- M.sb_lamp=new T.MeshBasicMaterial({color:new T.Color(8,7.6,6.8)});
- M.sb_amber=new T.MeshBasicMaterial({color:new T.Color(2.2,1,.12)});
+ M.sb_cabin=new T.MeshBasicMaterial({color:DAY?new T.Color(.05,.05,.055):new T.Color(.55,.36,.17)});// cab interior lit by the dome light
+ M.sb_lamp=new T.MeshBasicMaterial({color:DAY?new T.Color(.5,.52,.55):new T.Color(8,7.6,6.8)});
+ M.sb_amber=new T.MeshBasicMaterial({color:DAY?new T.Color(.45,.2,.03):new T.Color(2.2,1,.12)});
  M.sb_rubber=new T.MeshStandardMaterial({color:0x111214,roughness:.7,metalness:.1});
  M.sb_chrome=new T.MeshStandardMaterial({color:0xc9ced3,roughness:.2,metalness:1});
  M.sb_haz=new T.MeshStandardMaterial({roughness:.6,metalness:.2,polygonOffset:true,polygonOffsetFactor:-2,map:canvasTex(256,256,(d,w,h)=>{
@@ -199,17 +199,18 @@ float sn=smoothstep(.6,.92,vTN.y)*tN;sn=clamp(sn*smoothstep(.25,.75,sc.r*1.15),0
     hook(){return LP.getWorldPosition(V(0,0,0))}};window.SB_LOAD.set(0,0,0)}}
  {let n=0;g.traverse(o=>{if(o.isMesh)n+=(o.geometry.index?o.geometry.index.count:o.geometry.attributes.position.count)/3});window.SB_TRIS=Math.round(n)}// for the render script
  // ---------------- lights: lamp glows, the beacon, a work light on the sling, the cab glow
- for(const[x,y,z,d]of LAMPS)glowSprite([2.2,2.05,1.8],.28,W(V(x+(d?d*.07:0),y,z+(d?0:.07))));
- glowSprite([2.2,2.05,1.8],.26,W(BL.clone().add(V(0,-.06,.06))));
- for(const z of[-.36,.36])glowSprite([1.6,1.5,1.3],.25,W(V(-2.33,2.24,z)));
- glowSprite([.5,.32,.14],1.3,W(V(1.05,2.6,0)));
+ // by day (scene.js DAY) the work lamps, beacon and cab glow are off: dayOff hides their glows, cones and pools, the spot is built at zero
+ for(const[x,y,z,d]of LAMPS)dayOff(glowSprite([2.2,2.05,1.8],.28,W(V(x+(d?d*.07:0),y,z+(d?0:.07)))));
+ dayOff(glowSprite([2.2,2.05,1.8],.26,W(BL.clone().add(V(0,-.06,.06)))));
+ for(const z of[-.36,.36])dayOff(glowSprite([1.6,1.5,1.3],.25,W(V(-2.33,2.24,z))));
+ dayOff(glowSprite([.5,.32,.14],1.3,W(V(1.05,2.6,0))));
  // light shafts in the falling snow from the boom-side lamp and the two front roof lamps, and the pools they throw on the snow
- beam(W(V(.6,3.2,CW+.12)),V(0,PY,SZ),.08,1.2,[.07,.066,.06]);
- for(const z of[-.58,.58])beam(W(V(C0-.08,3.2,z)),W(V(-6.5,0,z*1.6)),.08,1.6,[.05,.047,.042]);
- {const a2=W(V(-4.2,0,0)),b2=W(V(0,0,R-.4));pool(a2.x,a2.z,2.4,[.09,.085,.075]);pool(b2.x,b2.z,1.6,[.07,.066,.06])}
+ dayOff(beam(W(V(.6,3.2,CW+.12)),V(0,PY,SZ),.08,1.2,[.07,.066,.06]));
+ for(const z of[-.58,.58])dayOff(beam(W(V(C0-.08,3.2,z)),W(V(-6.5,0,z*1.6)),.08,1.6,[.05,.047,.042]));
+ {const a2=W(V(-4.2,0,0)),b2=W(V(0,0,R-.4));dayOff(pool(a2.x,a2.z,2.4,[.09,.085,.075]));dayOff(pool(b2.x,b2.z,1.6,[.07,.066,.06]))}
  k.add;glowSprite([.3,2.6,.5],.22,W(V(C0-.04,2.95,CW+.04)));// green safety light on the cab corner: shack interlock is made
- BEACON=glowSprite([5,2.2,.3],.7,W(V(1.45,3.24,-.5)));
- const sl=new T.SpotLight(0xfff0d8,170,30,.7,.6,2);sl.position.copy(W(V(.6,3.25,CW+.1)));sl.target.position.set(0,PY+.4,SZ);scene.add(sl,sl.target);
+ BEACON=dayOff(glowSprite([5,2.2,.3],.7,W(V(1.45,3.24,-.5))));
+ const sl=new T.SpotLight(0xfff0d8,DAY?0:170,30,.7,.6,2);sl.position.copy(W(V(.6,3.25,CW+.1)));sl.target.position.set(0,PY+.4,SZ);scene.add(sl,sl.target);
  // ---------------- exhaust: a low plume that drifts off the stack and catches the light
  {const st=W(V(-1.1,3.14,-.26)),tx=softSprite('rgba(220,225,232,.55)','rgba(220,225,232,0)'),P=[];
   for(let i=0;i<7;i++){const s=new T.Sprite(new T.SpriteMaterial({map:tx,transparent:true,depthWrite:false,opacity:0,color:0x4a4e55}));s.userData.l=i/7*4;scene.add(s);P.push(s)}

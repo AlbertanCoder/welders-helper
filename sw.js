@@ -1,5 +1,5 @@
-// Welder's Helper offline helper (e5cf9d4fe5): network first, cached copy when there's no signal.
-const C='wh-e5cf9d4fe5',A='wha-866edd353e',isAsset=u=>/\.(jpg|png|mp3)$/.test(u)||/crew-model\.js$|crew_clips\.json$/.test(u);
+// Welder's Helper offline helper (d028442aa7): network first, cached copy when there's no signal.
+const C='wh-d028442aa7',A='wha-866edd353e',isAsset=u=>/\.(jpg|png|mp3)$/.test(u)||/crew-model\.js$|crew_clips\.json$/.test(u);
 // pages: the network (skipping the browser's own cache) with a 4 s limit, then the saved copy; files from this site: the network (always checked
 // with the server, so a new deploy shows up at once), then the saved copy; anything else (the 3D engine from its CDN): left to the browser
 self.addEventListener('install',e=>self.skipWaiting());

@@ -115,7 +115,8 @@ STEPS.push((dt,t)=>{const c=L.ctx;if(!c||c.state!=='running'||!L.S)return;const 
   lis.forwardX.value=fw.x;lis.forwardY.value=fw.y;lis.forwardZ.value=fw.z;lis.upX.value=up.x;lis.upY.value=up.y;lis.upZ.value=up.z}
  else{lis.setPosition(p.x,p.y,p.z);lis.setOrientation(fw.x,fw.y,fw.z,up.x,up.y,up.z)}
  // the arc: crackle while it burns, a snap on each strike; muffled by the tarps unless you're at the door
- const a=arcState(t),open=arcOpen(p.toArray()),N=L.nodes,thru=ARC_OFF_DB*(1-open),lpf=ARC_LP[0]+(ARC_LP[1]-ARC_LP[0])*open;
+ const a=arcState(t),open=window.SHACK?arcOpen(p.toArray()):1,// out in the open (no shack) nothing muffles it
+ N=L.nodes,thru=ARC_OFF_DB*(1-open),lpf=ARC_LP[0]+(ARC_LP[1]-ARC_LP[0])*open;
  if(N.arc){const o=N.arc.o,lvl=a.on?dbg(o.db+thru):0;N.arc.g.gain.setTargetAtTime(lvl,now,a.on?.015:.05);o.lp.frequency.setTargetAtTime(lpf,now,.1)}
  if(a.on&&!L.arc){const sh=shot('strike',1,L.S.strike.db+thru);if(sh&&L.S.strike.lp)L.S.strike.lp.frequency.value=lpf}
  L.arc=a.on;

@@ -46,9 +46,10 @@ function build(){T=THREE;TORCH=torch();frost();CLAMP=clampTool();STICK=stick();b
 let clampT=null;
 function clampUp(){CLAMP.visible=true;for(const m of FROST.meshes)m.visible=true;
  const J=window.NEXTJ;if(J&&J.parent){J.getWorldPosition(_a);_a.z+=.028;J.parent.updateMatrixWorld(true);J.position.copy(J.parent.worldToLocal(_a.clone()))}
- PLAY.job.clamp=true;PLAY.say("Griff: Clamp's on, gap's good. Grab the torch, bring her up to 120. All the way round.",7)}
+ PLAY.job.clamp=true;const ln="Griff: Clamp's on, gap's good. Grab the torch, bring her up to 120. All the way round.";
+ if(window.CREW_JOBS&&CREW_JOBS.clampUp)CREW_JOBS.clampUp(ln);else PLAY.say(ln,7)}// the crew's spacer gets his word in first (play/crew_jobs.js)
 // ---------- the job
-PLAY.ACTS.unshift({label:()=>'Preheat the joint',can:()=>built&&!!PLAY.job.clamp&&!PLAY.job.preheat&&!PLAY.tool&&!S.busy&&S.x>.2&&S.x<1.5&&S.z>-1.3&&S.z<1.2,run:()=>enter()});
+PLAY.ACTS.unshift({label:()=>'Preheat the joint',can:()=>built&&!!PLAY.job.clamp&&!PLAY.job.preheat&&!PLAY.tool&&!S.busy&&S.x>.2&&S.x<2.6&&S.z>-1.3&&S.z<1.6,run:()=>enter()});// anywhere on your side of the joint, including where you stood to signal (2.1, 1.0)
 const STANCE={x:.6,z:-.5};// you kneel past the gap on the near side; the camera looks past you at the flame
 const LO=new THREE.PerspectiveCamera(),g0={p:new THREE.Vector3(),q:new THREE.Quaternion()},g1={p:new THREE.Vector3(),q:new THREE.Quaternion()};
 const portrait=()=>innerWidth/innerHeight<1;
@@ -127,7 +128,7 @@ function stepPreheat(dt,t){if(!built)return;
  // the steel warms under the flame (both sides of the gap get it as the flame sweeps)
  if(lit){const k0=binOf(G.ph),w=Math.ceil(SPREAD/(2*Math.PI)*NB);let hot=0;
   for(let j=-w;j<=w;j++){const k=((k0+j)%NB+NB)%NB,wg=Math.exp(-Math.pow(j/(w*.6),2));G.heat[k]=Math.min(1.8,G.heat[k]+dt*HEAT*wg);hot=Math.max(hot,G.heat[k])}
-  G.warnT-=dt;if(hot>HOT&&G.warnT<=0){G.overs++;G.warnT=6;PLAY.say(`Griff: Too hot at ${clockOf(G.ph)}! Keep that torch moving.`,3)}}
+  G.warnT-=dt;if(hot>HOT&&G.warnT<=0){G.overs++;G.warnT=6;PLAY.say(`Griff: Too hot at ${clockOf(G.ph)}! Keep that torch moving.`,3);window.DYLAN&&DYLAN.strike('overheat')}}
  if(window.SITE_SOUND&&SITE_SOUND.tool)SITE_SOUND.tool('wind.mp3',lit,1.9,lit?88:80,aim);
  // the ring and the read-out; Temp stick shows once it's green all the way round
  if(live&&pctx){drawPanel();let lo=9,k0=0,n=0;for(let k=0;k<NB;k++){if(G.heat[k]<lo){lo=G.heat[k];k0=k}if(G.heat[k]>=GOOD)n++}
@@ -137,5 +138,5 @@ function stepPreheat(dt,t){if(!built)return;
 // ---------- a stand-in helper for the tests: circles steadily, and taps the temp stick once it's up to temp
 function bot(dt){G.target=G.ph+1.1*dt*6;if(G.pct>=1&&!G.stick&&!G.result)tempStick()}
 const st0=PLAY.start;PLAY.start=function(){build();st0();STEPS.push(stepPreheat)};
-window.__H={G,enter,leave,finish,tempStick,clampUp,bot:m=>{G.bot=m},TEMP,GOOD,NB};
+window.__H={G,enter,leave,finish,tempStick,clampUp,clamp:()=>CLAMP,bot:m=>{G.bot=m},TEMP,GOOD,NB};
 })();

@@ -9,6 +9,10 @@ const T=THREE,QS=new URLSearchParams(location.search),CAP=QS.has('cap');
 // 'high' is the full look. ?gfx=low|high overrides; the play page's Settings saves the choice (wh-settings.gfx).
 const GFX=window.GFX=window.GFX||(()=>{const q=QS.get('gfx');if(q)return q;if(!window.PLAY)return'high';try{const s=JSON.parse(localStorage.getItem('wh-settings')||'{}');if(s.gfx)return s.gfx}catch(e){}
  return matchMedia('(pointer:coarse)').matches?'low':'high'})(),LOW=window.LOW_GFX=GFX==='low';
+// day or night shift: the play page sets window.SHIFT from its title card (saved) before anything builds; the stills page is night unless ?shift=day.
+// Both shifts build the very same lights (the sun is there at night at zero, the lamps are there by day at zero), so nothing rebuilds shaders later.
+const DAY=(window.SHIFT=window.SHIFT||(QS.get('shift')==='day'?'day':'night'))==='day';
+const dayOff=o=>{if(DAY&&o)o.visible=false;return o};// lamp glows, light cones and pools on the snow: switched off by day
 T.Cache.enabled=true;// the same picture asked for twice is downloaded once
 T.ColorManagement.legacyMode=false;
 if(CAP)document.body.classList.add('cap');
@@ -29,7 +33,7 @@ function canvasTex(w,h,draw,srgb=true){const c=document.createElement('canvas');
 function softSprite(inner,outer,mid){return canvasTex(64,64,(g)=>{const gr=g.createRadialGradient(32,32,0,32,32,32);gr.addColorStop(0,inner);if(mid)gr.addColorStop(.25,mid);gr.addColorStop(1,outer);g.fillStyle=gr;g.fillRect(0,0,64,64)},false)}
 const GLOW=softSprite('rgba(255,255,255,1)','rgba(255,255,255,0)','rgba(255,255,255,.35)');
 const HALO=canvasTex(128,128,(g)=>{const gr=g.createRadialGradient(64,64,0,64,64,64);for(const[t,a]of[[0,1],[.06,.55],[.15,.25],[.3,.09],[.5,.03],[.75,.008],[1,0]])gr.addColorStop(t,`rgba(255,255,255,${a})`);g.fillStyle=gr;g.fillRect(0,0,128,128)},false);
-function glowSprite(rgb,scale,pos,fog=false){const s=new T.Sprite(new T.SpriteMaterial({map:scale>=2.5?HALO:GLOW,color:new T.Color(...rgb),depthWrite:false,blending:T.AdditiveBlending,fog}));s.scale.setScalar(scale);s.position.copy(pos);scene.add(s);return s}
+function glowSprite(rgb,scale,pos,fog=false){/* (by day, a part hides its lamp glows with dayOff) */const s=new T.Sprite(new T.SpriteMaterial({map:scale>=2.5?HALO:GLOW,color:new T.Color(...rgb),depthWrite:false,blending:T.AdditiveBlending,fog}));s.scale.setScalar(scale);s.position.copy(pos);scene.add(s);return s}
 const V=(x,y,z)=>new T.Vector3(x,y,z);
 const M={};// shared materials, made in boot()
 // ---------- kit: build an object from many parts, merged into one mesh per material (few draw calls on phones)
@@ -300,22 +304,22 @@ function lightTower(){const g=new T.Group(),k=new Kit();
  k.box('snow',-.53,.53,1.5,1.55,-.73,.73);k.build(g);
  g.position.set(-6.4,0,-5);g.lookAt(V(0,0,-2.5));g.rotateY(Math.PI);scene.add(g);g.updateMatrixWorld(true);TOWER=g;
  const lw=lamps.map(p=>p.clone().applyMatrix4(g.matrixWorld));
- for(const p of lw){glowSprite([7,6.6,5.8],.85,p);glowSprite([1.2,1.1,.95],3.2,p)}
- const c=lw.reduce((a,b)=>a.add(b),V(0,0,0)).multiplyScalar(.25);glowSprite([.3,.29,.27],9,c);glowSprite([.12,.115,.11],24,c);
- const sp=new T.SpotLight(0xfff0dc,+(QS.get('tower')||2000),50,.62,.55,2);sp.position.copy(c);sp.target.position.set(1.2,0,-1.5);sp.castShadow=true;sp.shadow.mapSize.set(1024,1024);sp.shadow.bias=-.0004;sp.shadow.camera.near=2;sp.shadow.camera.far=40;sp.shadow.radius=2;scene.add(sp,sp.target);
- for(const p of lw)beam(p,p.clone().lerp(V(1.2,0,-1.5),1.15),.14,3.0,[.085,.08,.075])}
+ for(const p of lw){dayOff(glowSprite([7,6.6,5.8],.85,p));dayOff(glowSprite([1.2,1.1,.95],3.2,p))}
+ const c=lw.reduce((a,b)=>a.add(b),V(0,0,0)).multiplyScalar(.25);dayOff(glowSprite([.3,.29,.27],9,c));dayOff(glowSprite([.12,.115,.11],24,c));
+ const sp=new T.SpotLight(0xfff0dc,DAY?0:+(QS.get('tower')||2000),50,.62,.55,2);sp.position.copy(c);sp.target.position.set(1.2,0,-1.5);sp.castShadow=!DAY;/* by day the sun throws the shadows */sp.shadow.mapSize.set(1024,1024);sp.shadow.bias=-.0004;sp.shadow.camera.near=2;sp.shadow.camera.far=40;sp.shadow.radius=2;scene.add(sp,sp.target);
+ for(const p of lw)dayOff(beam(p,p.clone().lerp(V(1.2,0,-1.5),1.15),.14,3.0,[.085,.08,.075]))}
 // ---------- the rest of the spread down the line: other crews' shacks, light towers and trucks glowing through the fog
 const POOL=canvasTex(128,128,(g)=>{const gr=g.createRadialGradient(64,64,0,64,64,64);gr.addColorStop(0,'rgba(255,255,255,1)');gr.addColorStop(.35,'rgba(255,255,255,.55)');gr.addColorStop(.7,'rgba(255,255,255,.15)');gr.addColorStop(1,'rgba(255,255,255,0)');g.fillStyle=gr;g.fillRect(0,0,128,128)},false);
 function pool(x,z,r,rgb,len){const m=new T.Mesh(new T.PlaneGeometry(r*2,len||r*2),new T.MeshBasicMaterial({map:POOL,color:new T.Color(...rgb),blending:T.AdditiveBlending,transparent:true,depthWrite:false,fog:false}));m.rotation.x=-Math.PI/2;m.position.set(x,.02,z);scene.add(m);return m}
-function farCrews(){
+function farCrews(){const G=(...a)=>dayOff(glowSprite(...a)),pool_=(...a)=>dayOff(pool(...a));
  {const k=new Kit(),z=-31;k.cylY('mast',.06,6.4,-5.5,3.2,z,8).box('tower',-6.1,-4.9,.4,1.4,z-.6,z+.6).box('dark',-6.5,-4.5,7.1,7.5,z-.1,z+.1);k.build(scene);
-  for(const dx of[-.6,-.2,.2,.6])glowSprite([5,4.7,4],.7,V(-5.5+dx,7.2,z+.15));glowSprite([.5,.47,.42],6,V(-5.5,7.2,z));pool(-1.5,z,10,[.3,.28,.25]);pool(-.5,-26,4.5,[.16,.15,.14],34)}for(const[z,s]of[[-64,1],[-118,.75]]){
-  const sh=new T.Mesh(new T.BoxGeometry(2.8,2.3,3.2),new T.MeshBasicMaterial({color:new T.Color(3*s,1.1*s,.3*s)}));sh.position.set(0,1.15,z);scene.add(sh);
-  glowSprite([2.2*s,.8*s,.22*s],9,V(0,1.2,z));pool(-1,z+3,7,[.2*s,.19*s,.17*s],34);pool(0,z,5,[.22*s,.09*s,.03*s]);
-  for(const[x,y]of[[-6,7.5],[-5.5,7.5],[-6,7.9],[-5.5,7.9]])glowSprite([5*s,4.7*s,4*s],1.0,V(x,y,z+5));glowSprite([.7*s,.65*s,.55*s],14,V(-5.8,7.6,z+5));
-  glowSprite([3*s,1.4*s,.25*s],1.1,V(5,2.2,z+3));glowSprite([2.4*s,2.4*s,2.6*s],1.4,V(4.4,1.0,z-2));glowSprite([2.4*s,2.4*s,2.6*s],1.4,V(5.9,1.0,z-2))}
+  for(const dx of[-.6,-.2,.2,.6])G([5,4.7,4],.7,V(-5.5+dx,7.2,z+.15));G([.5,.47,.42],6,V(-5.5,7.2,z));pool_(-1.5,z,10,[.3,.28,.25]);pool_(-.5,-26,4.5,[.16,.15,.14],34)}for(const[z,s]of[[-64,1],[-118,.75]]){
+  const sh=new T.Mesh(new T.BoxGeometry(2.8,2.3,3.2),DAY?new T.MeshStandardMaterial({color:0xb8460f,roughness:.8}):new T.MeshBasicMaterial({color:new T.Color(3*s,1.1*s,.3*s)}));/* lit from inside at night, plain orange tarp by day */sh.position.set(0,1.15,z);scene.add(sh);
+  G([2.2*s,.8*s,.22*s],9,V(0,1.2,z));pool_(-1,z+3,7,[.2*s,.19*s,.17*s],34);pool_(0,z,5,[.22*s,.09*s,.03*s]);
+  for(const[x,y]of[[-6,7.5],[-5.5,7.5],[-6,7.9],[-5.5,7.9]])G([5*s,4.7*s,4*s],1.0,V(x,y,z+5));G([.7*s,.65*s,.55*s],14,V(-5.8,7.6,z+5));
+  G([3*s,1.4*s,.25*s],1.1,V(5,2.2,z+3));G([2.4*s,2.4*s,2.6*s],1.4,V(4.4,1.0,z-2));G([2.4*s,2.4*s,2.6*s],1.4,V(5.9,1.0,z-2))}
  // a sideboom work light and a pickup idling part way down
- glowSprite([2,1.9,1.7],1.0,V(-3.5,3,-34));glowSprite([1.2,.12,.08],.7,V(4.6,1.0,-28));glowSprite([1.2,.12,.08],.7,V(5.9,1.0,-28))}
+ G([2,1.9,1.7],1.0,V(-3.5,3,-34));G([1.2,.12,.08],.7,V(4.6,1.0,-28));G([1.2,.12,.08],.7,V(5.9,1.0,-28))}
 // ---------- crew: CC0 bodies in FR coveralls with reflective tape, hard hats
 const CREW=[];
 function dress(src,c){src.traverse(o=>{if(!o.isSkinnedMesh)return;o.geometry=o.geometry.clone();const g=o.geometry,P=g.attributes.position,SI=g.attributes.skinIndex,SW=g.attributes.skinWeight,BN=o.skeleton.bones;
@@ -356,19 +360,19 @@ function snow(){const N=2600,g=new T.BufferGeometry(),p=new Float32Array(N*3);fo
  g.setAttribute('position',new T.BufferAttribute(p,3));SNOW=new T.Points(g,new T.PointsMaterial({map:softSprite('rgba(255,255,255,1)','rgba(255,255,255,0)'),size:.05,transparent:true,depthWrite:false,color:0xdfe6f2,opacity:.6}));scene.add(SNOW)}
 function stepSnow(dt,t){const p=SNOW.geometry.attributes.position.array;for(let i=0;i<p.length;i+=3){p[i+1]-=dt*(.5+(i%7)*.05);p[i]+=dt*(.25+Math.sin(t*.7+i)*.15);if(p[i+1]<0){p[i+1]=rnd(7,9);p[i]=rnd(-14,14)}if(p[i]>14)p[i]-=28}SNOW.geometry.attributes.position.needsUpdate=true}
 // ---------- post: bloom, ACES film curve, cold shadows, grain, vignette (same as the first-person concept)
-let comp,bloom,fin;
+let comp,bloom,fin;const DAYX=DAY?+(QS.get('dx')||1.2):1;// by day the film is stopped down a touch so the snow keeps its detail
 function post(){
  if(LOW){// straight to the screen: the same film curve, done by the renderer; 'fin' keeps the exposure the eyes-adjusting code drives
   R.toneMapping=T.ACESFilmicToneMapping;R.outputEncoding=T.sRGBEncoding;comp=null;bloom=null;fin={uniforms:{exp:{value:+(QS.get('exp')||1)},time:{value:0}}};return}
  const rt=new T.WebGLRenderTarget(1,1,{type:T.HalfFloatType});comp=new T.EffectComposer(R,rt);comp.addPass(new T.RenderPass(scene,cam));
- bloom=new T.UnrealBloomPass(new T.Vector2(256,256),+(QS.get('bloom')||.8),.6,.9);comp.addPass(bloom);
+ bloom=new T.UnrealBloomPass(new T.Vector2(256,256),+(QS.get('bloom')||(DAY?.22:.8)),.6,DAY?1.6:.9);/* by day only the sun-glint and the arc glow, not the whole snowfield */comp.addPass(bloom);
  fin=new T.ShaderPass({uniforms:{tDiffuse:{value:null},exp:{value:+(QS.get('exp')||1)},time:{value:0}},vertexShader:'varying vec2 vUv;void main(){vUv=uv;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',
   fragmentShader:`uniform sampler2D tDiffuse;uniform float exp,time;varying vec2 vUv;
   vec3 fit(vec3 v){vec3 a=v*(v+.0245786)-.000090537;vec3 b=v*(.983729*v+.4329510)+.238081;return a/b;}
   vec3 aces(vec3 c){const mat3 I=mat3(vec3(.59719,.07600,.02840),vec3(.35458,.90834,.13383),vec3(.04823,.01566,.83777));const mat3 O=mat3(vec3(1.60475,-.10208,-.00327),vec3(-.53108,1.10813,-.07276),vec3(-.07367,-.00605,1.07602));return clamp(O*fit(I*c),0.,1.);}
   vec3 srgb(vec3 c){return mix(c*12.92,1.055*pow(c,vec3(1./2.4))-.055,step(.0031308,c));}
   float h(vec2 p){return fract(sin(dot(p,vec2(12.9898,78.233)))*43758.5453);}
-  void main(){vec3 c=texture2D(tDiffuse,vUv).rgb*exp;
+  void main(){vec3 c=texture2D(tDiffuse,vUv).rgb*exp*${DAYX.toFixed(3)};
    float l=dot(c,vec3(.2126,.7152,.0722));c=mix(c,c*vec3(.86,.95,1.12),clamp(1.-l*3.,0.,1.)*.5);
    c=aces(c);c=srgb(c);vec2 d=vUv-.5;c*=1.-dot(d,d)*.85;c+=(h(vUv*vec2(1731.,977.)+fract(time*7.1))-.5)*.035;gl_FragColor=vec4(c,1.);}`});comp.addPass(fin)}
 // ---------- views (standing, eye height 1.65 m)
@@ -380,10 +384,10 @@ let simT=0;
 function step(dt,draw=true){simT+=dt;const t=simT;if(PLAY)PLAY.cam(dt,t);else camFor(t);P_('stepSnow')(dt,t);P_('stepCrew')(dt);for(const f of STEPS)f(dt,t);
  const fl=.75+.25*Math.sin(t*37)*Math.sin(t*13.1)+(Math.random()-.5)*.35,arcOn=!window.ARC_OFF&&(t%9)<7.2;
  const k=arcOn?fl:0;for(const m of TARPS){if(m.emissiveMap){m.emissive.setRGB(2.4+k*2,1.9+k*1.9,1.6+k*2.1);m.emissiveIntensity=1}}
- HOARD_L.color.setRGB(1,.6+k*.3,.32+k*.62);HOARD_L.intensity=16+k*46;ARC_SPR[0].material.color.setRGB(30*k,30*k,36*k);ARC_SPR[1].material.color.setRGB(2.2*k,2.6*k,4*k);
- const on=(t*1.6)%1<.18,bo=Math.max(0,Math.sin(t*5.2));BEACON.material.color.setRGB(5*bo+.3,2.2*bo+.12,.3*bo);STROBE_S.material.color.setRGB(...(on?[9,4.2,.6]:[.6,.25,.04]));STROBE_L.intensity=on?60:0;
+ if(!HOARD_L.userData.flood){HOARD_L.color.setRGB(1,.6+k*.3,.32+k*.62);HOARD_L.intensity=DAY?0:16+k*46}/* (open air: it's the work light on the stand, set once in parts/hoarding.js) */ARC_SPR[0].material.color.setRGB(30*k,30*k,36*k);ARC_SPR[1].material.color.setRGB(2.2*k,2.6*k,4*k);
+ const on=!DAY&&(t*1.6)%1<.18,bo=DAY?0:Math.max(0,Math.sin(t*5.2));BEACON.material.color.setRGB(5*bo+.3,2.2*bo+.12,.3*bo);STROBE_S.material.color.setRGB(...(DAY?[.25,.12,.02]:on?[9,4.2,.6]:[.6,.25,.04]));STROBE_L.intensity=on?60:0;// strobes and beacons off by day
  for(const s of VAPOUR){const u=s.userData;u.l+=dt;if(u.l>3.5)u.l-=3.5;const f=u.l/3.5;s.position.copy(RIG_STACK).add(V(f*1.2+Math.sin(u.l*2)*.08,f*1.3,f*.5));s.scale.setScalar(.15+f*1.5);s.material.opacity=.42*Math.sin(f*Math.PI)*(1-f*.3)}
- fin.uniforms.time.value=t;if(draw){if(comp)comp.render();else{R.toneMappingExposure=fin.uniforms.exp.value*.6*(window.GRADE_EXP||1);R.render(scene,cam)}}}
+ fin.uniforms.time.value=t;if(draw){if(comp)comp.render();else{R.toneMappingExposure=fin.uniforms.exp.value*.6*DAYX*(window.GRADE_EXP||1);R.render(scene,cam)}}}
 window.renderAt=t=>{while(simT<t-1/30)step(1/30,false);step(1/30,true);return simT};
 function setView(v){VIEW=v;document.querySelectorAll('#views button').forEach(b=>b.classList.toggle('on',b.dataset.v===v))}
 // ---------- boot
@@ -398,6 +402,11 @@ function oldSky(){
  {const g=new T.SphereGeometry(300,32,16),P=g.attributes.position,col=new Float32Array(P.count*3),c=new T.Color();
   for(let i=0;i<P.count;i++){const y=Math.max(0,P.getY(i)/300);c.copy(FOG).multiplyScalar(1.5).lerp(new T.Color(.012,.013,.017),Math.pow(y,.5));col.set([c.r,c.g,c.b],i*3)}
   g.setAttribute('color',new T.BufferAttribute(col,3));scene.add(new T.Mesh(g,new T.MeshBasicMaterial({vertexColors:true,side:T.BackSide,fog:false,depthWrite:false})))}}
+// the sun: low winter sun from the south-east (12 degrees up), warm; it shares the soft-shadow setup of high graphics. At night it's built at zero.
+let SUN;const SUN_D=new T.Vector3(.72,Math.tan(12*Math.PI/180),-.6).normalize();
+function sun(){SUN=new T.DirectionalLight(0xffdcb0,DAY?+(QS.get('sun')||15):0);const c=V(2,0,-4);SUN.target.position.copy(c);SUN.position.copy(c).addScaledVector(SUN_D,80);
+ if(DAY&&!LOW){SUN.castShadow=true;const s=SUN.shadow;s.mapSize.set(2048,2048);Object.assign(s.camera,{left:-24,right:24,top:14,bottom:-10,near:20,far:150});s.camera.updateProjectionMatrix();s.bias=-.0004;s.normalBias=.03}
+ scene.add(SUN,SUN.target);window.SUN=SUN}
 // Each piece can be replaced by a file in parts/ that sets PARTS.<name> (same name as the built-in function); STEPS gets per-frame functions (dt,t).
 const P_=n=>PARTS[n]||{oldSky,ground,snowFence,theLine,hoarding,rig,sideboom,lightTower,farCrews,snow,crew,stepCrew,stepSnow}[n];
 async function boot(){
@@ -419,7 +428,7 @@ async function boot(){
  M.glass=new T.MeshStandardMaterial({color:0x05070a,roughness:.04,metalness:.6,side:T.DoubleSide});M.tire=new T.MeshStandardMaterial({color:0x121212,roughness:.85});
  M.head=new T.MeshBasicMaterial({color:new T.Color(6,6,6.4)});M.amber=new T.MeshBasicMaterial({color:new T.Color(3,1.3,.1)});M.tail=new T.MeshBasicMaterial({color:new T.Color(2.4,.08,.05)});
  M.snow=new T.MeshStandardMaterial({color:0xdfe5ee,roughness:.9});M.mesh=new T.MeshStandardMaterial({color:0x3a3e43,roughness:.6,metalness:.5,transparent:true,opacity:.55});
- M.lamp=new T.MeshBasicMaterial({color:new T.Color(8,7.6,6.8),side:T.DoubleSide});M.strobe=new T.MeshBasicMaterial({color:new T.Color(3,1.4,.15)});
+ M.lamp=new T.MeshBasicMaterial({color:DAY?new T.Color(.5,.52,.55):new T.Color(8,7.6,6.8),side:T.DoubleSide});M.strobe=new T.MeshBasicMaterial({color:DAY?new T.Color(.45,.2,.03):new T.Color(3,1.4,.15)});// lamp lenses: lit at night, dark glass by day
  M.welder=new T.MeshStandardMaterial({color:0xc4231a,roughness:.55,metalness:.3});
  M.louvre=new T.MeshStandardMaterial({color:0x2a0a08,roughness:.8});M.panel=new T.MeshStandardMaterial({color:0x2c3035,roughness:.6});M.gauge=new T.MeshStandardMaterial({color:0xe8e8e0,roughness:.3});M.pilot=new T.MeshBasicMaterial({color:new T.Color(.6,3,.8)});
  M.reel=new T.MeshStandardMaterial({color:0x8e1a18,roughness:.5,metalness:.4});M.lead=new T.MeshStandardMaterial({color:0x0e0e0e,roughness:.45});
@@ -431,7 +440,8 @@ async function boot(){
  for(const m of[M.paint,M.yellow,M.welder,M.cw2,M.tower])grime(m);
  for(const n of['ground','snowFence','theLine','hoarding','rig','sideboom','lightTower','farCrews','snow'])P_(n)();
  if(PARTS.night)PARTS.night();
- scene.add(new T.HemisphereLight(0x3a4660,0x1c1a18,.08));
+ scene.add(DAY?new T.HemisphereLight(0xc4d6f2,0xe8ecf2,+(QS.get('hemi')||.6)):new T.HemisphereLight(0x3a4660,0x1c1a18,.08));// by day: blue sky above, light thrown back off the snow below
+ sun();
  try{await P_('crew')()}catch(e){console.error('crew',e)}
  scene.traverse(o=>{if(o.isMesh&&o.material){for(const m of[].concat(o.material))if(m.isMeshStandardMaterial)m.envMapIntensity=m===M.paint||m===M.chrome||m===M.glass?1.2:m.userData.knit?.15:.5}});
  post();resize();setView(VIEW);

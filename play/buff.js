@@ -11,7 +11,7 @@ window.ARC_OFF=true;window.NEXT_DZ=-1.8;window.OPEN_END=true;window.GRIFF_WAIT={
 PLAY.expIn=.7;
 const WT=.00635,LAND=.0016,BEV=(WT-LAND)*Math.tan(30*Math.PI/180),CUT=.11;
 const EW=1024,EH=256,ROW={bore:[0,.30],face:[.30,.40],cut:[.40,1]},NB=180;
-const RATE=3.2,W_MAX=12,HW=10;// clean per second under the disc; fastest the grinder follows your thumb (rad/s); disc half-width in bins
+const RATE=3.2,W_MAX=22,HW=10;// clean per second under the disc; fastest the grinder follows your thumb (rad/s); disc half-width in bins
 const G={on:false,ph:.6,target:.6,c:0,w:0,touch:false,pid:null,sx:0,sy:0,clean:new Float32Array(NB),heat:new Float32Array(NB),flats:[],warned:false,
  t:0,glide:0,dir:1,done:false,result:null,spin:0,lastComp:0,dirtyAt:0};
 let T=THREE,endMesh,GR,SLR,SLL,SPARKS,SPARKL,FILL,ARROW,PCT=null,ready=false;
@@ -151,7 +151,7 @@ let nagT=14;function guide(dt,t){FILL.intensity=G.on?3.5:0;
  const showP=G.on&&G.dir>0&&G.glide>=1&&!(window.UI&&UI.on);// the job card's bar shows it otherwise
 PCT.style.display=showP?'block':'none';if(showP){const v=Math.floor((G.pct||0)*100);if(PCT._v!==v){PCT._v=v;PCT.textContent=`Bright steel: ${v}%`;PCT.style.color=v>=98?'#7cf29a':'#f2efe8'}}
 const first=!PLAY.job.buff&&!PLAY.tool;ARROW.visible=first&&!G.on;if(ARROW.visible){ARROW.position.y=PY+.5+.05*Math.sin(t*3);ARROW.rotation.y+=dt*1.5}
- if(first&&PLAY._bl!=='Buff the bevel'){nagT-=dt;if(nagT<=0){nagT=20;PLAY.say(S.x>-.5&&S.x<1.5&&S.z>-1.6&&S.z<1.6?"Griff: Round to the open end of the pipe, by the orange arrow. Stand there and grab the grinder.":"Griff: In the hoarding, buddy. Door's on this side. The open end's past the pipe, by the orange arrow.",6)}}else nagT=Math.max(nagT,8)}
+ if(first&&PLAY._bl!=='Buff the bevel'){nagT-=dt;if(nagT<=0){nagT=20;PLAY.say(S.x>-.5&&S.x<1.5&&S.z>-1.6&&S.z<1.6?"Griff: Round to the open end of the pipe, by the orange arrow. Stand there and grab the grinder.":"Griff: Over here, buddy. The open end of the pipe, by the orange arrow.",6)}}else nagT=Math.max(nagT,8)}
 const st0=PLAY.start;PLAY.start=function(){build();fadeMats(PLAY.me);st0();setTimeout(()=>PLAY.say('Griff: Buff that end before the joint comes in. Bright steel, an inch back.',7),900)};
 // ---------- the job: walk up, buff, Griff looks it over
 const $=id=>document.getElementById(id);
@@ -165,7 +165,7 @@ function enter(){if(G.result){if(G.result.misses.length||G.result.flats.length)t
  const o=new THREE.PerspectiveCamera();o.position.copy(TC);o.lookAt(TL);g1.q.copy(o.quaternion);// a camera looks down its -z
  PLAY.tool=TOOL;G.side=1;G.bz=STANCE.z;G.bx=STANCE.x;S.x=STANCE.x;S.z=STANCE.z;S.yaw=STANCE.yaw;S.pitch=-.5;G.eye=null;
  GR.visible=true;SLR.visible=SLL.visible=!!Q.has('sleeves');$('camb').style.display='none';$('tdone').style.display='none';$('tback').style.display='block';
- const h=$('hint');if(h){h.textContent=matchMedia('(pointer:fine)').matches?'Drag the mouse round the pipe end':'Circle your thumb round the pipe end';h.style.opacity=1;setTimeout(()=>h.style.opacity=0,4000)}}
+ const h=$('hint');if(h){h.textContent=matchMedia('(pointer:fine)').matches?'Drag the mouse round the pipe end':'Put your finger on the pipe end and slide it round the rim';h.style.opacity=1;setTimeout(()=>h.style.opacity=0,4000)}}
 function leave(){G.dir=-1;G.glide=1;G.touch=false;G.pid=null;$('tdone').style.display='none';$('tback').style.display='none';cue.style.display='none'}
 function finish(){leave();const r=judge();G.result=r;PLAY.job.buff=r;setTimeout(()=>PLAY.say(r.line,8),900)}
 function reset(){G.clean.fill(0);G.heat.fill(0);G.flats=[];G.warned=false;G.toldLift=false;G.result=null;G.t=0;paintEnd()}
@@ -210,8 +210,8 @@ function circleStep(){const dx=G.sx-G.rx,dy=G.ry-G.sy;if(Math.hypot(dx,dy)<6)ret
  if(G.rh!=null){const dh=wrapA(h-G.rh);if(Math.abs(dh)<1.3)G.target=wrapA(G.ph+clamp(wrapA(G.target-G.ph)+dh,-1.5,1.5))}G.rh=h}
 const TOOL={
  ptr(type,e){if(type==='lost'){G.pid=null;G.touch=false;return}if(type==='down'){G.touched=true;if(G.pid!=null||G.dir<0)return;G.pid=e.pointerId;G.sx=e.clientX;G.sy=e.clientY;G.touch=true;
-   G.rx=G.sx;G.ry=G.sy;G.rh=null;G.target=G.ph;if(nearEnd()){const a=thumbAngle();if(a!=null){G.ph=G.target=a}}return}
-  if(e.pointerId!==G.pid)return;G.sx=e.clientX;G.sy=e.clientY;if(type==='up'){G.pid=null;G.touch=false}else if(!nearEnd())circleStep();else{G.rh=null;G.rx=G.sx;G.ry=G.sy}},
+   G.rx=G.sx;G.ry=G.sy;G.rh=null;G.target=G.ph;{const a=thumbAngle();if(a!=null){G.ph=G.target=a}}return}
+  if(e.pointerId!==G.pid)return;G.sx=e.clientX;G.sy=e.clientY;if(type==='up'){G.pid=null;G.touch=false}},
  body:true,
  cam(dt){G.glide=clamp(G.glide+G.dir*dt/.7,0,1);const f=ease(G.glide);
   // your eyes, crouched at the end: steady (smoothed head bob), looking at the pipe end; your body shifts a little toward the far side when you reach
@@ -227,7 +227,9 @@ const TOOL={
 function stepBuff(dt,t){if(SPARKS)stepSparks(dt);if(!G.on)return;
  if(G.dir>0&&G.glide>=1)G.t+=dt;
  // the grinder chases your thumb round the rim, with weight
- if(G.touch&&nearEnd()){const a=thumbAngle();if(a!=null)G.target=a}
+ // Shad 10 Dec: "it doesn't follow my finger so well": he chose the disc right under his finger. Wherever your finger is, the disc sits
+ // on the rim at that angle from the pipe's middle, and slides round with it (the circling-anywhere mode is gone).
+ if(G.touch){const a=thumbAngle();if(a!=null)G.target=a}
  const d=wrapA(G.target-G.ph),mx=W_MAX*dt,stepA=G.touch?clamp(d,-mx,mx):0;G.ph=wrapA(G.ph+stepA);G.w+=(Math.abs(stepA)/Math.max(dt,1e-4)-G.w)*(1-Math.exp(-dt*8));
  G.c+=((G.touch&&G.dir>0?1:0)-G.c)*(1-Math.exp(-dt*(G.touch?9:6)));G.spin+=((G.touch?1:0)-G.spin)*(1-Math.exp(-dt*(G.touch?6:1.5)));
  const on=G.c>.6;

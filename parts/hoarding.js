@@ -10,10 +10,28 @@ PARTS.hoarding=function(){
  const ld=(n,rep,srgb)=>{const t=TL.load(RT+n+'.jpg');t.wrapS=t.wrapT=T.RepeatWrapping;t.repeat.set(rep[0],rep[1]);t.anisotropy=(window.LOW_GFX?1:4);if(srgb)t.encoding=T.sRGBEncoding;return t};
  let sd=11;const r=(a,b)=>{sd=(sd*16807)%2147483647;return a+(sd/2147483647)*(b-a)};
  const fr=x=>x-Math.floor(x),sm=(a,b,x)=>{const t=clamp((x-a)/(b-a),0,1);return t*t*(3-2*t)},UP=V(0,1,0);
- HOARD_L=new T.PointLight(0xff9a50,30,14,2);HOARD_L.position.set(.5,.9,.2);scene.add(HOARD_L);// made first so step() never trips if anything below fails
+ // Shad 10 Dec: most joints are welded out in the open, no shack. The shack is only built with ?shack=1 (play/play.js sets window.SHACK);
+ // in the open the same light (HOARD_L) becomes the work light on a stand beside the joint, so both builds have the same number of lights.
+ if(window.SHACK){HOARD_L=new T.PointLight(0xff9a50,30,14,2);HOARD_L.position.set(.5,.9,.2);scene.add(HOARD_L)}// made first so step() never trips if anything below fails
+ else HOARD_L=stand();
  ARC_SPR=[glowSprite([20,20,24],.1,V(-.04,PY+.16,0)),glowSprite([1.6,1.9,3],1.3,V(-.04,PY+.16,0))];
  M.hsnow=M.snowcap||new T.MeshStandardMaterial({color:0xaab2bd,roughness:.95,map:tex('snow_soft',[2,2],true)});
- try{build()}catch(e){console.error('hoarding',e)}
+ if(window.SHACK){try{build()}catch(e){console.error('hoarding',e)}}
+ else{// in the open: just the propane bottle, the rod can and the bucket of stubs beside the joint
+  const pk=new Kit();pk.cylY('bottle',.19,1.0,1.85,.5,-.9,16).cylY('valve',.09,.14,1.85,1.06,-.9,10).cylY('rodcan',.05,.5,1.0,.25,2.05,10).cylY('bucket',.15,.36,1.25,.18,2.15,14,.17);pk.build(scene)}
+ // ---------- the work light on a stand: a tripod with a telescoping mast and two LED heads, aimed down at the joint (+x side, clear of the
+ // work at the joint and of the sideboom on -x). Its one spot light is on at night and built at zero by day (scene.js DAY), never added later.
+ function stand(){const P=V(3.1,0,-2.1),top=2.75,k=new Kit(),aim=V(0,PY,0);
+  for(let i=0;i<3;i++){const a=i*2.094+.4;k.rod('dark',V(P.x+Math.cos(a)*.48,.0,P.z+Math.sin(a)*.48),V(P.x,1.15,P.z),.018,5);k.rod('dark',V(P.x+Math.cos(a)*.2,.62,P.z+Math.sin(a)*.2),V(P.x,.9,P.z),.01,4)}
+  k.cylY('mast',.03,1.2,P.x,.9+.6,P.z,8).cylY('mast',.022,top-2.0+.15,P.x,2.0+(top-2.0)/2,P.z,8).cylY('dark',.045,.12,P.x,2.05,P.z,8);// two mast sections and the clamp
+  const dir=aim.clone().sub(V(P.x,top,P.z)).normalize(),yaw=Math.atan2(dir.x,dir.z),pitch=Math.asin(-dir.y),side=V(Math.cos(yaw),0,-Math.sin(yaw));
+  k.rod('dark',V(P.x,top,P.z).addScaledVector(side,-.34),V(P.x,top,P.z).addScaledVector(side,.34),.016,5);// crossbar
+  const heads=[];for(const s of[-.24,.24]){const c=V(P.x,top+.02,P.z).addScaledVector(side,s);heads.push(c.clone().addScaledVector(dir,.07));
+   const rot=[pitch,yaw,0,'YXZ'];k.add('yellow',new T.BoxGeometry(.3,.22,.08),c,rot).add('dark',new T.BoxGeometry(.26,.04,.12),c.clone().addScaledVector(dir,-.06),rot).add('lamp',new T.PlaneGeometry(.26,.18),c.clone().addScaledVector(dir,.041),rot)}// head, cooling fins, lens
+  k.build(scene);
+  for(const h of heads){dayOff(glowSprite([3.2,3.0,2.7],.45,h));dayOff(glowSprite([.5,.48,.44],2.6,h))}
+  const L=new T.SpotLight(0xfff2e0,DAY?0:+(QS.get('flood')||110),18,.72,.65,2);L.position.copy(V(P.x,top,P.z).addScaledVector(dir,.1));L.target.position.copy(aim);scene.add(L,L.target);
+  L.userData.flood=true;return L}
  function build(){
  const U={time:{value:0},grA:{value:V(-.5,.6,-.1)},grB:{value:V(-.36,.98,-.08)}};
 

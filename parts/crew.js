@@ -25,8 +25,20 @@ const WHO_=[
   loop:[[4.45,1.5],[4.6,-4],[4.55,-9.3],[5.3,-10.4],[6.25,-9.4],[6.4,-4],[6.2,1.3],[5.35,2.35]]},
  {id:'talk1',clip:'Idle_Talking_Loop',t0:.6,scale:.97,at:[2.7,-12.6],ry:2.6,cov:0xb84a10,hat:0xf1efe6,head:'toque',toque:0x2b2b2b,knit:0x2a2c30,glove:0x353535,look:'talk1'},
  {id:'talk2',clip:'Idle_Loop',t0:1.4,scale:.95,at:[2.25,-13.5],ry:.45,cov:0x1a2233,vest:0xff6a12,hat:0xe8c21a,head:'liner',liner:0x15161a,knit:0x33373e,glove:0xb48a50,look:'talk2'}];
-// the play page can stand Griff aside (no arc yet): GRIFF_WAIT={at:[x,z],ry}
-const WHO=WHO_.filter(w=>!(window.LOW_GFX&&/^(walker|talk1|talk2)$/.test(w.id))).map(w=>w.id==='griff'&&window.GRIFF_WAIT?Object.assign({},w,{pose:null,clip:'Idle_Loop',t0:.9,at:GRIFF_WAIT.at,ry:GRIFF_WAIT.ry,look:'helper'}):w);
+// the line-up crew on the play page (play/crew_jobs.js moves them through each job): mixed hat colours, FR coveralls, hi-vis vests,
+// a leather bib on the hot-pass welder. Where they start here is only for the first frame.
+const JOB_=[
+ {id:'moose',job:1,scale:1.03,at:[-1.5,-3],ry:1.57,cov:0x7a6446,vest:0xff6a12,hat:0xf1efe6,head:'toque',toque:0x2b2b2b,knit:0x2a2c30,glove:0xb48a50},// the stabber
+ {id:'kurt',job:1,scale:.96,at:[-1.55,3],ry:2.6,cov:0x22324f,vest:0xb6ef12,hat:0xe8c21a,head:'liner',liner:0x15161a,knit:0x33373e,glove:0x9c8668},// the spacer
+ {id:'smitty',job:1,scale:.95,at:[-1.45,2.05],ry:-2.2,cov:0x5a3e24,hat:0xd8241c,head:'toque',toque:0x6a6f78,knit:0x45403a,glove:0x353535,cuff:0x2a4f9a},// the preheater
+ {id:'dylan',job:1,scale:.98,at:[-2.4,-6.2],ry:0,cov:0x1b1c20,vest:0xc8f020,hat:0xf6f6f2,head:'liner',liner:0x22252b,knit:0x2e2e31,glove:0x8a6a3a},// the foreman
+ {id:'shayne',job:1,mode:'sit',scale:.95,at:[-3.9,-11.2],ry:0,cov:0x3d4a5c,hat:0xf1efe6,head:'toque',toque:0x9e2020,knit:0x232428,glove:0x2a2a2a},// the sideboom operator
+ {id:'rusty',job:1,mode:'talk',scale:.97,at:[-.85,12.5],ry:-2.4,cov:0x2b2f38,lth:0x6a4628,hat:0x1d1d1d,head:'liner',liner:0x18191d,knit:0x3c4048,glove:0x86683f,gauntlet:1},// hot pass
+ {id:'tanner',job:1,scale:.94,at:[-1.4,11.75],ry:.7,cov:0x1d2b45,vest:0xff5a0a,hat:0x2a5bb8,head:'liner',liner:0x15161a,knit:0x33373e,glove:0xb48a50}];// his helper
+// the play page can stand Griff aside (no arc yet): GRIFF_WAIT={at:[x,z],ry}. There you signal the sideboom yourself, so the stills'
+// spotter stays home; phones skip the far-off people (each one is about 20 draw calls)
+const WHO=WHO_.concat(window.PLAY?JOB_:[]).filter(w=>!(window.PLAY&&w.id==='spotter')&&!(window.LOW_GFX&&/^(walker|talk1|talk2|rusty|tanner)$/.test(w.id)))
+ .map(w=>w.id==='griff'&&window.GRIFF_WAIT?Object.assign({},w,{pose:null,clip:'Idle_Loop',t0:.9,at:GRIFF_WAIT.at,ry:GRIFF_WAIT.ry,look:'helper',job:1}):w);
 
 // the eye slot of the balaclava, in head-socket metres (x his left, y up, z forward; origin at the head bone in the bind pose)
 const SLOT={y:.1,w:.061,h:.027};
@@ -324,6 +336,14 @@ function pipelinerHood(P,w,hg){
  const lm=new T.MeshStandardMaterial({color:0x6a4a2c,map:S.tex.leaD,normalMap:S.tex.leaN,roughness:.75,side:T.DoubleSide});
  const bib=new T.Mesh(patch(-1,1,0,1,0,24,6,(s,v)=>bibPt(s,v)),lm);bib.castShadow=true;hg.add(bib)}
 
+// fewer draw calls: pieces in one group that share a material become one mesh (a phone pays per mesh, not per triangle; a crew is
+// a dozen people). Hard-hat shell, brim and peak; glasses frame and arms; liner flaps and crown.
+function mergeByMat(g){const by=new Map();for(const o of g.children)if(o.isMesh&&!o.material.transparent&&!o.children.length){const a=by.get(o.material)||[];a.push(o);by.set(o.material,a)}
+ for(const[m,a]of by){if(a.length<2)continue;try{
+  const gs=a.map(o=>{o.updateMatrix();let q=o.geometry.index?o.geometry.toNonIndexed():o.geometry.clone();for(const k of Object.keys(q.attributes))if(!/^(position|normal|uv)$/.test(k))q.deleteAttribute(k);q.applyMatrix4(o.matrix);return q});
+  const mg=T.BufferGeometryUtils.mergeBufferGeometries(gs);if(!mg)continue;const mm=new T.Mesh(mg,m);mm.castShadow=a.some(o=>o.castShadow);mm.receiveShadow=a.some(o=>o.receiveShadow);
+  for(const o of a){g.remove(o);o.geometry.dispose()}g.add(mm)}catch(e){}}}
+
 // ---------- maths on bones
 const Q=()=>new T.Quaternion(),wq=o=>o.getWorldQuaternion(Q()),wp=o=>o.getWorldPosition(new T.Vector3());
 function setWorldQ(b,q){b.quaternion.copy(wq(b.parent).invert().multiply(q));b.updateMatrixWorld(true)}
@@ -361,10 +381,10 @@ async function makePerson(gltf,w,i){
  root.traverse(o=>{if(o.isBone)P.bones[o.name]=o});root.updateMatrixWorld(true);
  for(const n of['Head','hand_r','hand_l','lowerarm_r','lowerarm_l']){const b=P.bones[n],s=new T.Object3D();s.quaternion.copy(wq(b).invert());b.add(s);P.sock[n]=s}
  root.updateMatrixWorld(true);
- dress(root,w,P);headgear(P,w);cuffs(P,w);
+ dress(root,w,P);headgear(P,w);cuffs(P,w);mergeByMat(P.hg);for(const c of P.hg.children)if(c.isGroup)mergeByMat(c);
  root.scale.setScalar(w.scale||.96);scene.add(root);
  const pose=w.pose&&S.poses[w.pose];P.pose=pose;
- const clipName=pose?pose.clip:w.clip;P.act=sampler(P,S.clips[clipName]);P.t0=pose?pose.t:(w.t0||0);P.dur=S.clips[clipName].duration;
+ const clipName=pose?pose.clip:(w.clip||'Idle_Loop');P.act=sampler(P,S.clips[clipName]);P.t0=pose?pose.t:(w.t0||0);P.dur=S.clips[clipName].duration;
  if(pose){// offsets copied from the pose library: clip at its time, then per-bone turns
   P.off=Object.entries(pose.offsets).map(([n,q])=>[P.bones[n],new T.Quaternion(...q)]).filter(e=>e[0]);P.pel=new T.Vector3(...pose.pelvisLocal)}
  else{// gloved hands at rest: half the curled grip from the pose library, so fingers and thumb sit loosely closed
@@ -374,10 +394,11 @@ async function makePerson(gltf,w,i){
  else if(w.loop){P.idleAct=sampler(P,S.clips.Idle_Loop);P.ws=rr(0,5);P.sp=walkSpeed(P)*(w.scale||.96);
   const pts=(DBG().includes('lineup')?[[2.4,0],[3,-.7],[3.6,0],[3,.7]].map(q=>[q[0],q[1]-3.6+i*1.45]):w.loop).map(q=>new T.Vector3(q[0],0,q[1]));P.path=new T.CatmullRomCurve3(pts,true,'centripetal');P.plen=P.path.getLength()}
  else{root.position.set(w.at[0],0,w.at[1]);root.rotation.y=w.ry}
+ if(w.job&&window.PLAY)setupJob(P);
  if(DBG().includes('lineup')&&!w.loop){const z=-3.6+i*1.45;root.position.set(3,0,z);root.rotation.y=Math.PI/2+(i%2?.6:-.6)}
  root.updateMatrixWorld(true);
  // settle the base pose once, then pin the feet where they landed
- baseFrame(P,0);P.feet=['l','r'].map(s=>({th:P.bones['thigh_'+s],ca:P.bones['calf_'+s],ft:P.bones['foot_'+s]})).map(f=>Object.assign(f,{p:wp(f.ft),q:wq(f.ft)}));
+ if(P.drv)jobFrame(P,0);else baseFrame(P,0);P.feet=['l','r'].map(s=>({th:P.bones['thigh_'+s],ca:P.bones['calf_'+s],ft:P.bones['foot_'+s]})).map(f=>Object.assign(f,{p:wp(f.ft),q:wq(f.ft)}));
  P.lookRest=new T.Vector3(0,0,1).applyQuaternion(wq(P.sock.Head)).applyQuaternion(P.root.quaternion.clone().invert());P.look.copy(P.lookRest);P.lookW.copy(P.lookRest);
  tools(P,w);
  return P}
@@ -433,6 +454,46 @@ function baseFrame(P,t){const w=P.w;
  if(P.curl)for(const[b,q]of P.curl)b.quaternion.multiply(q);
  P.root.updateMatrixWorld(true)}
 
+// ---------- the line-up crew (play page): play/crew_jobs.js steers them with P.go / P.place / P.setMode / P.reach / P.lookAt.
+// Walking plays the walk clip at its own stride (so the feet plant), easing in and out; standing, crouching or talking, the feet pin
+// where they landed. Sitting (the sideboom cab) parks the head at a point and lets the legs hang.
+const wrapA=a=>{while(a>Math.PI)a-=2*Math.PI;while(a<-Math.PI)a+=2*Math.PI;return a},clampN=(v,a,b)=>Math.max(a,Math.min(b,v));
+function setupJob(P){const c=S.clips,hand=()=>({t:new T.Vector3(),on:0,w:0});
+ P.A={idle:sampler(P,c.Idle_Loop),walk:sampler(P,c.Walk_Loop),crouch:sampler(P,c.Crouch_Idle_Loop),talk:sampler(P,c.Idle_Talking_Loop)};P.A.sit=P.A.crouch;
+ P.cd={idle:c.Idle_Loop.duration,walk:c.Walk_Loop.duration,crouch:c.Crouch_Idle_Loop.duration,talk:c.Idle_Talking_Loop.duration};P.cd.sit=P.cd.crouch;
+ P.wsp=walkSpeed(P)*(P.w.scale||.96);
+ const D=P.drv={path:[],ry:P.root.rotation.y,mode:P.w.mode||'idle',old:null,fade:1,wg:0,wt:rr(0,1),bt:{},moving:false,hands:{r:hand(),l:hand()},look:null,sitAt:null,sitFix:false,repin:false,spd:0};
+ P.go=(pts,ry,o)=>{D.path=pts.map(q=>new T.Vector3(q[0],0,q[1]));if(ry!=null)D.ry=ry;D.strafe=!!(o&&o.strafe)};// strafe: short steps sideways, still facing ry
+ P.place=(x,z,ry)=>{P.root.position.set(x,0,z);P.root.rotation.y=ry;D.ry=ry;D.path=[];D.wg=0;D.repin=true;D.sitFix=false};
+ P.setMode=m=>{if(m!==D.mode){D.old=D.mode;D.mode=m;D.fade=0;D.sitFix=false}};
+ P.reach=(sd,v)=>{const h=D.hands[sd];if(v){h.t.copy(v);h.on=1}else h.on=0};
+ P.lookAt=v=>{D.look=v?v.clone():null;P.nextLook=0};
+ P.sitAt=v=>{D.sitAt=v.clone();D.sitFix=false};
+ P.lean=a=>{D.leanT=a};D.lean=0;D.leanT=0;// bend forward at the waist (pushing on a pipe)
+ P.busy=()=>D.path.length>0||D.wg>.05}
+function jobFrame(P,dt){const D=P.drv,r=P.root;let tw=0,moved=0;
+ if(D.path.length){const tg=D.path[0],dx=tg.x-r.position.x,dz=tg.z-r.position.z,d=Math.hypot(dx,dz),last=D.path.length===1;
+  if(d<.03){D.path.shift()}
+  else{const e=wrapA((D.strafe?D.ry:Math.atan2(dx,dz))-r.rotation.y),sharp=!D.strafe&&Math.abs(e)>1.1;r.rotation.y+=clampN(e,-dt*3.2,dt*3.2);
+   tw=last?clampN(d/.35+.25,.3,1):1;if(sharp)tw=Math.min(tw,.45);if(D.strafe)tw*=.6;
+   const st=Math.min(d,P.wsp*D.wg*(sharp?.25:1)*dt);r.position.x+=dx/d*st;r.position.z+=dz/d*st;moved=st}}// eases into the stride, slows into the last spot
+ if(!D.path.length){const e=wrapA(D.ry-r.rotation.y);if(Math.abs(e)>.015){r.rotation.y+=clampN(e,-dt*2.2,dt*2.2);if(Math.abs(e)>.12)tw=Math.max(tw,.3)}}// turning on the spot shuffles the feet
+ D.wg+=(tw-D.wg)*(1-Math.exp(-dt*(tw>D.wg?4:6)));if(!tw&&D.wg<.01)D.wg=0;
+ // base stance (cross-faded when it changes), the walk on top by how much he's walking
+ const md=D.mode,A=P.A;for(const k of[md,D.old])if(k)D.bt[k]=((D.bt[k]??rr(0,2))+dt)%P.cd[k];
+ if(D.fade<1&&D.old){sample(A[D.old],D.bt[D.old],1);D.fade=Math.min(1,D.fade+dt/.6);sample(A[md],D.bt[md],sm(D.fade))}else sample(A[md],D.bt[md],1);
+ if(D.wg>0){D.wt=(D.wt+(moved>0?moved/P.wsp:dt*.7))%P.cd.walk;sample(A.walk,D.wt,D.wg)}
+ if(P.curl)for(const[b,q]of P.curl)b.quaternion.multiply(q);
+ r.updateMatrixWorld(true);
+ if(md==='sit'&&D.sitAt&&!D.sitFix&&D.fade>=1){r.position.add(D.sitAt.clone().sub(wp(P.sock.Head)));r.updateMatrixWorld(true);D.sitFix=true}
+ // stopped (and settled into the stance): pin the feet where they are now
+ const mv=D.wg>.01||D.fade<1||D.path.length>0;if((D.moving&&!mv)||D.repin){D.repin=false;for(const f of P.feet||[]){f.p=wp(f.ft);f.q=wq(f.ft)}}D.moving=mv}
+// a hand to a point (eased on and off): the pipe, a clamp, a lever, the torch wand
+function handsFrame(P){const D=P.drv,B=P.bones,k=1-Math.exp(-(P.dtl||.033)*5);
+ D.lean+=(D.leanT-D.lean)*k;if(Math.abs(D.lean)>.005){const ax=charAxis(P,1,0,0);rotW(B.spine_01,ax,D.lean*.55);rotW(B.spine_02,ax,D.lean*.45)}
+ for(const sd of['r','l']){const h=D.hands[sd];h.w+=((h.on?1:0)-h.w)*k;if(h.w<.01)continue;
+  ik2(B['upperarm_'+sd],B['lowerarm_'+sd],B['hand_'+sd],wp(B['hand_'+sd]).lerp(h.t,sm(h.w)))}}
+
 // ---------- the walker: walks a long loop up the lane and back (no turning on the spot), at the clip's own stride so his feet plant
 function walkFrame(P,dt,t){P.ws+=dt*P.sp;const u=(P.ws/P.plen)%1,pos=P.path.getPointAt(u),tg=P.path.getTangentAt(u);
  P.root.position.copy(pos);P.root.rotation.y=Math.atan2(tg.x,tg.z);
@@ -444,7 +505,8 @@ function walkFrame(P,dt,t){P.ws+=dt*P.sp;const u=(P.ws/P.plen)%1,pos=P.path.getP
 // ---------- life on top of the base: weight shift with the feet pinned, breathing, cold shoulders, signals, head turns
 function lifeFrame(P,t){const DB=DBG();if(DB.includes('nolife'))return;const B=P.bones,w=P.w,crouch=P.pose&&/crouch|brace/.test(P.w.pose);
  const ax=charAxis(P,1,0,0),az=charAxis(P,0,0,1);
- if(!w.loop&&!DB.includes('nosway')){
+ const still=!w.loop&&!(P.drv&&(P.drv.moving||P.drv.mode==='sit'));
+ if(still&&!DB.includes('nosway')){
   // weight shift: pelvis slides over one foot and back, hips tip, the spine leans back over the feet
   const s=Math.sin(t*2*Math.PI/P.sw+P.ph),s2=Math.sin(t*2*Math.PI/(P.sw*1.7)+P.ph*2);
   const amp=crouch?.012:.028,pel=B.pelvis,wpel=wp(pel).addScaledVector(ax,s*amp).addScaledVector(az,(crouch?.012:.006)*s2).add(new T.Vector3(0,-Math.abs(s)*(crouch?0:.008),0));
@@ -458,7 +520,8 @@ function lifeFrame(P,t){const DB=DBG();if(DB.includes('nolife'))return;const B=P
  rotW(B.clavicle_l,az,-(.05+.015*b));rotW(B.clavicle_r,az,.05+.015*b);
  if(w.signal)signal(P,t);
  if(!DB.includes('nolook'))look(P,t);
- if(!w.loop&&!DB.includes('noik'))for(const f of P.feet){ik2(f.th,f.ca,f.ft,f.p);setWorldQ(f.ft,f.q)}
+ if(still&&!DB.includes('noik'))for(const f of P.feet){ik2(f.th,f.ca,f.ft,f.p);setWorldQ(f.ft,f.q)}
+ if(P.drv)handsFrame(P);
  if(P.stinger&&!DB.includes('noarc'))onTheArc(P)}
 
 // spotter: right arm out, forearm up, finger circling (hoist), then arm down, look, repeat
@@ -471,6 +534,8 @@ function signal(P,t){const B=P.bones,ph=(t+3)%9,wgt=ph<5.5?sm(ph/.6)*sm((5.5-ph)
 
 // head: drifts between things worth looking at; split between neck and head
 function lookTargets(P){const w=P.w,cp=cam.position.clone(),j=new T.Vector3(0,.8,0),sb=new T.Vector3(-3.5,3,SZ),pr=S.byId;
+ if(P.drv&&P.drv.look)return[[P.drv.look,1]];
+ if(P.drv&&!w.look)return[[new T.Vector3(0,PY,0),3],[cp,.5],[new T.Vector3(0,1.2,-6),1],[new T.Vector3(-3.9,2.6,SZ),.5]];
  switch(w.look){case'helper':return[[j,4],[cp,1.2],[new T.Vector3(6,1.4,-2),1],[new T.Vector3(0,1,-8),.8]];
   case'spotter':return[[sb,4],[new T.Vector3(0,1,SZ),2],[cp,.6],[new T.Vector3(0,1,0),.8]];
   case'talk1':return[[wp(pr.talk2.bones.Head),5],[new T.Vector3(0,1.5,0),1],[sb,.6]];
@@ -542,7 +607,7 @@ function meFrame(P,dt){const m=PLAY.state;P.root.position.set(m.x,m.y,m.z);P.roo
 let simT=0;
 PARTS.stepCrew=function(dt){simT+=dt;const t=simT;cam.updateMatrixWorld();
  const arcK=typeof ARC_SPR!=='undefined'&&ARC_SPR[1]?ARC_SPR[1].material.color.b/4:0;
- for(const P of S.people){P.dtl=dt;if(P.me){meFrame(P,dt);lightAt(P);continue}if(P.w.loop)walkFrame(P,dt,t);else baseFrame(P,t);lifeFrame(P,t);lightAt(P);
+ for(const P of S.people){P.dtl=dt;if(P.me){meFrame(P,dt);lightAt(P);continue}if(P.w.loop)walkFrame(P,dt,t);else if(P.drv)jobFrame(P,dt);else baseFrame(P,t);lifeFrame(P,t);lightAt(P);
   if(P.lens)P.lens.emissiveIntensity=arcK*.3;
   if(P.lead&&!P.leadDone){P.layLead();P.leadDone=true}
   const bp=P.breath;if(P.lastB!=null&&P.lastB<.5&&bp>=.5){P.puffN=3;P.puffT=0}// exhale starts as the chest falls
