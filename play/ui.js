@@ -109,9 +109,15 @@ function howTo(box,done){card(box,[div('How to play','uiH'),(()=>{const p=div(`<
  <div><h4>Phone</h4><b>Left thumb</b>: walk<br><b>Right thumb</b>: look around<br><b>Orange button</b>: do the job in front of you<br><b>Eye button</b>: first or third person</div>
  <div><h4>Computer</h4><b>W A S D</b> or arrows: walk<br><b>Drag the mouse</b>: look<br><b>E</b> or <b>Space</b>: do the job<br><b>C</b>: camera &nbsp; <b>Esc</b>: back / pause</div></div>
  <div style="margin-top:14px;font-size:14px;line-height:1.5;color:#d7dde2"><h4 style="margin:0 0 6px;font-size:13px;letter-spacing:.08em;text-transform:uppercase;color:#b9c0c7">The jobs</h4>
- <b style="color:#ffb070">1. Buff the bevel.</b> Walk to the open pipe end (the orange arrow), tap the orange button, then put your finger on the pipe end and slide it round the rim (or drag the mouse): the grinder follows your finger. Slow and steady cleans best. Get it all bright, keep it moving so you don't round the land.<br>
- <b style="color:#ffb070">2. Signal the joint in.</b> Hold the signal pad's arrows to talk the sideboom operator in: <b>up</b> hoist, <b>down</b> lower, <b>left / right</b> swing, the middle <b>stops</b> it. On a computer: W A S D or the arrows, Space stops. The panel shows how far off it is. Stop early, let it settle.<br>
- <b style="color:#ffb070">3. Preheat the joint.</b> Once Griff's clamp is on, take the torch and circle your thumb (or drag the mouse) to sweep the flame round. The ring shows the heat: get it green all the way round, keep moving so nothing goes red, then tap Temp stick.<br>
+ Each job happens at the joint: walk there, tap the orange button, and the view drops to your hands. The card at the top says what's next.<br>
+ <b style="color:#ffb070">1. Dry the frost off.</b> Finger on the pipe end, slide it round: the torch follows. Frost goes wet, then dry.<br>
+ <b style="color:#ffb070">2. Buff the bevel.</b> 4.5" grinder with a knotted cup: slide your finger round the rim till it's bright an inch back.<br>
+ <b style="color:#ffb070">3. Put the land on.</b> Grind flat on the end till there's a penny land all round, then swipe the file over each burr inside.<br>
+ <b style="color:#ffb070">4. Hang the clamp.</b> Pick it up off the skid, hang it halfway over the end, crank it hand-tight.<br>
+ <b style="color:#ffb070">5. Signal the joint in.</b> Hold the arrows to talk the sideboom in: up, down, swing left or right, the middle stops it. Stop early, let it settle.<br>
+ <b style="color:#ffb070">6. Crank it shut.</b> Close the clamp, then run the screw down over the high side till the hi-lo's out.<br>
+ <b style="color:#ffb070">7. Wedge the gap.</b> Set the wedge at the tight spot and hammer it to a penny gap; check all round with a rod stub.<br>
+ <b style="color:#ffb070">8. Preheat.</b> Sweep the torch round both sides till the ring is green all round (no red), then tap Temp stick.<br>
  <span style="color:#ff9a8a">Never stand under the hanging joint.</span></div>`,'uiPanel');return p})(),btn('Back',done)])}
 function settings(box,done){const rows=div('','uiPanel');
  const tog=(label,key,after)=>{const r=div(`<span>${label}</span>`,'uiRow'),b=document.createElement('button');b.className='uiTog';const paint=()=>{b.classList.toggle('on',!!SET[key]);b.textContent=SET[key]?'On':'Off'};paint();
@@ -125,31 +131,42 @@ function settings(box,done){const rows=div('','uiPanel');
   const hi=window.GFX!=='low';b.classList.toggle('on',hi);b.textContent=hi?'On':'Off';
   b.addEventListener('click',e=>{e.stopPropagation();SET.gfx=hi?'low':'high';save();location.reload()});r.appendChild(b);rows.appendChild(r)}
  card(box,[div('Settings','uiH'),rows,btn('Back',done)])}
-// ---------- the job tracker: what to do next, from where the game is
-function tracker(){const b=PLAY.job.buff,l=PLAY.job.lineup,h=PLAY.job.preheat,B=window.__B&&__B.G,L=window.__L&&__L.G,H=window.__H&&__H.G,cur=PLAY._bl;
- let k,t,s,bar=null,done=false;
- if(h){k='Shift done';t='Joint preheated';s='The root with Griff is coming next.';done=true}
- else if(l){k='Job 3 of 3';t='Preheat the joint';
-  if(!PLAY.job.clamp)s='Griff\'s putting the clamp on…';
-  else if(H&&H.on){s=(TOUCH?'Circle your thumb to sweep the flame round. ':'Drag the mouse round. ')+'Get it green all the way round.';bar=H.pct||0}
-  else s=cur==='Preheat the joint'?(TOUCH?'Tap the orange button.':'Press E.'):'Back to the joint.'}
- else if(b&&!b.misses.length&&!b.flats.length){k='Job 2 of 3';t='Signal the joint in';
-  s=L&&L.on?(TOUCH?'Hold the arrows to signal. Stop early, let it settle.':'W A S D or arrows to signal, Space stops. Stop early, let it settle.')
-   :cur==='Signal the joint in'?(TOUCH?'Tap the orange button.':'Press E.'):'Stand by the joint, out of the boom\'s way.'}
- else{k='Job 1 of 3';t=b?'Touch up the bevel':'Buff the bevel';
-  if(B&&B.on){s=(TOUCH?'Slide your finger round the rim. ':'Drag the mouse round. ')+'Slow and steady.'+(B.pct>.9?' Tap Done when it\'s bright.':'');bar=B.pct||0}
-  else if(cur&&/Buff|Touch/.test(cur))s=TOUCH?'Tap the orange button.':'Press E.';
-  else s=b?'Griff found spots. Back to the open pipe end.':'Walk to the open pipe end. Follow the orange arrow.'}
+// ---------- the job tracker: what to do next, from where the game is. The order is PLAY.JOBS (play/play.js); a job only counts
+// once its file is loaded (has:), so the card says "Job N of M" for what's actually playable today.
+const TAP=()=>TOUCH?'Tap the orange button.':'Press E.',RIM=()=>TOUCH?'Slide your finger round the rim. ':'Drag the mouse round. ';
+const st_=(o,k)=>o&&o.G&&o.G[k];
+const JOBDEF={
+ thaw:{t:'Dry the frost off',has:()=>!!window.__T,on:()=>st_(window.__T,'on'),s:()=>RIM()+'Torch it till it\'s dry all round.',bar:()=>__T.G.pct,walk:'Walk to the open pipe end with the torch. Follow the orange arrow.',ban:r=>`${r.time??''}${r.time!=null?' s · ':''}dry all round`},
+ buff:{t:'Buff the bevel',has:()=>!!window.__B,on:()=>st_(window.__B,'on'),s:()=>RIM()+'Slow and steady.'+(__B.G.pct>.9?' Tap Done when it\'s bright.':''),bar:()=>__B.G.pct,walk:'Walk to the open pipe end. Follow the orange arrow.',
+  ban:r=>r.misses&&(r.misses.length||r.flats.length)?null:`${r.clean}% bright · ${r.time} s`,redo:r=>r.misses&&(r.misses.length||r.flats.length)?'Touch up the bevel':null},
+ land:{t:'Put the land on',has:()=>!!window.__LD,on:()=>st_(window.__LD,'on'),s:()=>__LD.G.phase==='file'||__LD.G.file?(TOUCH?'Swipe along the inside edge over each burr.':'Drag along the inside edge over each burr.'):RIM()+'Grind it flat to a penny land all round.',bar:()=>__LD.G.pct,walk:'Back to the open pipe end.',ban:r=>`${r.thin&&r.thin.length?'thin at '+r.thin.join(', '):'penny land all round'}`},
+ hang:{t:'Hang the clamp',has:()=>!!window.__F,on:()=>__F.status&&__F.status().job==='hang',s:()=>__F.status().hint,bar:()=>__F.status().bar,walk:'The clamp\'s on the skid by the joint.',ban:r=>'clamp hung, hand-tight'},
+ lineup:{t:'Signal the joint in',has:()=>!!window.__L,on:()=>st_(window.__L,'on'),s:()=>TOUCH?'Hold the arrows to signal. Stop early, let it settle.':'W A S D or arrows to signal, Space stops. Stop early, let it settle.',walk:'Stand by the joint, out of the boom\'s way.',
+  ban:r=>`${r.time} s · ${r.bumps?r.bumps+' bang'+(r.bumps>1?'s':''):'no bangs'}`},
+ fit:{t:'Crank it shut, take out the hi-lo',has:()=>!!window.__F,on:()=>__F.status&&__F.status().job==='fit',s:()=>__F.status().hint,bar:()=>__F.status().bar,walk:'Back to the clamp.',ban:r=>`worst hi-lo ${r.worst!=null?(+r.worst).toFixed(1)+' mm':'ok'}`},
+ gap:{t:'Wedge the gap',has:()=>!!window.__F,on:()=>__F.status&&__F.status().job==='gap',s:()=>__F.status().hint,bar:()=>__F.status().bar,walk:'Back to the clamp.',ban:r=>'penny gap all round'},
+ preheat:{t:'Preheat the joint',has:()=>!!window.__H,on:()=>st_(window.__H,'on'),s:()=>RIM()+'Get it green all the way round.',bar:()=>__H.G.pct,walk:'Back to the joint.',
+  ban:r=>`${r.time} s · ${r.overheats?r.overheats+' hot spot'+(r.overheats>1?'s':''):'nice and even'}`}};
+for(const n of['amps','root','rootgrind','hot','brush1','fill','brush2','cap','buffcap','mark'])JOBDEF[n]={t:n,has:()=>!!(window.__W&&__W.jobs&&__W.jobs[n]),on:()=>__W.jobs[n].on(),s:()=>__W.jobs[n].hint(),bar:()=>__W.jobs[n].bar&&__W.jobs[n].bar(),walk:'',ban:r=>r.line?'':''};
+// the welding jobs describe themselves (play/weld.js: __W.jobs[name]={title,on(),hint(),bar(),walk}); fill in titles as they load
+function jdef(n){const d=JOBDEF[n];if(window.__W&&__W.jobs&&__W.jobs[n]){const w=__W.jobs[n];d.t=w.title||d.t;d.walk=w.walk||d.walk}return d}
+function tracker(){const list=(PLAY.JOBS||[]).filter(n=>JOBDEF[n]&&JOBDEF[n].has()),cur=PLAY._bl;
+ let k,t,s,bar=null,done=false;const idx=list.findIndex(n=>!PLAY.job[n]);
+ if(idx<0){k='Shift done';t='That\'s the joint so far';s='The next step of the weld is being built. More soon.';done=true}
+ else{const n=list[idx],d=jdef(n);k=`Job ${idx+1} of ${list.length}`;t=d.t;
+  let on=false;try{on=!!d.on()}catch(e){}
+  if(on){try{s=d.s()}catch(e){s=''}try{const b=d.bar&&d.bar();bar=b==null||isNaN(b)?null:b}catch(e){}}
+  else s=cur&&cur.replace(/ again$/,'')===t?TAP():d.walk;
+  const prev=list[idx-1]&&PLAY.job[list[idx-1]],redo=list[idx-1]&&JOBDEF[list[idx-1]].redo;// a job Griff wants touched up still shows first
+  if(prev&&redo&&redo(prev)&&!on){t=redo(prev);k=`Job ${idx} of ${list.length}`;s=cur&&/Touch|Buff/.test(cur)?TAP():'Griff found spots. Back to the open pipe end.'}}
  if(job._k!==k+t+s){job._k=k+t+s;job.querySelector('.k').textContent=k;job.querySelector('.t').textContent=t;job.querySelector('.s').textContent=s;job.classList.toggle('done',done)}
- const bb=job.querySelector('.bar');bb.style.display=bar==null?'none':'block';if(bar!=null)bb.firstChild.style.width=Math.round(bar*100)+'%'}
+ const bb=job.querySelector('.bar');bb.style.display=bar==null?'none':'block';if(bar!=null)bb.firstChild.style.width=Math.round(Math.min(1,bar)*100)+'%'}
 // ---------- "job complete" banners
-let seenB=null,seenL=null,banT=null;
+let banT=null;const seen={};
 function bannerShow(t,s){banner.innerHTML=`<div class="k">${I.check} JOB COMPLETE</div><div class="t">${t}</div><div class="s">${s}</div>`;banner.classList.add('show');clearTimeout(banT);banT=setTimeout(()=>banner.classList.remove('show'),3200)}
-let seenH=null;
-function watchJobs(){const b=PLAY.job.buff,l=PLAY.job.lineup,h=PLAY.job.preheat;
- if(h&&h!==seenH){seenH=h;bannerShow('Joint preheated',`${h.time} s · ${h.overheats?h.overheats+' hot spot'+(h.overheats>1?'s':''):'nice and even'}`)}
- if(b&&b!==seenB){seenB=b;if(!b.misses.length&&!b.flats.length)bannerShow('Bevel buffed',`${b.clean}% bright · ${b.time} s`)}
- if(l&&l!==seenL){seenL=l;bannerShow('Joint lined up',`${l.time} s · ${l.bumps?l.bumps+' bang'+(l.bumps>1?'s':''):'no bangs'}`)}}
+const DONE_T={thaw:'Frost off',buff:'Bevel buffed',land:'Land on',hang:'Clamp hung',lineup:'Joint lined up',fit:'Clamp shut',gap:'Gap set',preheat:'Joint preheated'};
+function watchJobs(){for(const n of PLAY.JOBS||[]){const r=PLAY.job[n];if(!r||r===seen[n])continue;seen[n]=r;if(r.skipped||!JOBDEF[n])continue;
+ let sub=null;try{sub=JOBDEF[n].ban(r)}catch(e){}if(sub===null)continue;bannerShow(DONE_T[n]||(window.__W&&__W.jobs&&__W.jobs[n]&&__W.jobs[n].done)||jdef(n).t,sub||'')}}
 // ---------- Griff's captions get a name tag
 const say0=PLAY.say;
 PLAY.say=function(text,secs=4){if(UI.screen==='title'&&!PLAY._started){(UI.held=UI.held||[]).push([text,secs]);return}

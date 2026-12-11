@@ -13,7 +13,13 @@
  addEventListener('gesturestart',e=>e.preventDefault());// no pinch zoom on iPhone
  // the phone's own late click is dropped, wherever it lands: a menu that changed under the finger would otherwise get a second press
  addEventListener('click',e=>{if(e.isTrusted&&performance.now()-tapT<700){e.stopPropagation();e.preventDefault()}},true)})();
-const PLAY=window.PLAY={tool:null,job:{},expIn:.45};// tool: a job in your hands takes the camera and the right thumb (play/buff.js)
+const PLAY=window.PLAY={tool:null,job:{},expIn:.45};
+// The job order (Shad, 10 Dec: torch the frost, buff, land, clamp, preheat). Each job sets PLAY.job[name] when it's done and only offers
+// itself once the one before it is done. ?at=<name> starts the game at that job: every job before it marks itself done (skipped) at start.
+PLAY.JOBS=['thaw','buff','land','hang','lineup','fit','gap','preheat','amps','root','rootgrind','hot','brush1','fill','brush2','cap','buffcap','mark'];// welding from 'amps' on (Part B)
+PLAY.at=new URLSearchParams(location.search).get('at');
+PLAY.before=n=>!!PLAY.at&&PLAY.JOBS.indexOf(n)>=0&&PLAY.JOBS.indexOf(n)<PLAY.JOBS.indexOf(PLAY.at);// skip this job (done before the start point)
+PLAY.ready=n=>{const i=PLAY.JOBS.indexOf(n);return i<=0||!!PLAY.job[PLAY.JOBS[i-1]]};// the job before n is done// tool: a job in your hands takes the camera and the right thumb (play/buff.js)
 const Q=new URLSearchParams(location.search);
 const S={x:5.4,y:0,z:3.4,yaw:1.0,pitch:-.06,speed:0,vx:0,vz:0,fp:!Q.has('tp'),dist:0,headHidden:true,busy:null,exp:1};// yaw 0 looks down -z
 const IN={mx:0,my:0,keys:{}};
@@ -121,5 +127,5 @@ window.__P={S,IN,ACTS,act:doAct,flip:flipCam,put:(x,z,yaw)=>{S.x=x;S.z=z;if(yaw!
 // iPhone: holding a thumb on a signal button or on the 3D view brought up Safari's magnifier bubble (Shad's screenshot, 10 Dec).
 // Stopping the touch's default there stops the magnifier, text selection and the callout; pointer events still arrive.
 // Menu buttons are left alone so their taps still click.
-for(const ev of['touchstart','touchmove'])document.addEventListener(ev,e=>{const t=e.target;if(t&&t.closest&&t.closest('canvas,#sigpad,#hpanel,#lpanel,#cue'))e.preventDefault()},{passive:false});
+for(const ev of['touchstart','touchmove'])document.addEventListener(ev,e=>{const t=e.target;if(t&&t.closest&&t.closest('canvas,#sigpad,#hpanel,#lpanel,#ldpanel,#fpanel,#cue'))e.preventDefault()},{passive:false});
 document.addEventListener('selectstart',e=>e.preventDefault());

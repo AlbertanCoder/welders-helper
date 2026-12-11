@@ -15,8 +15,10 @@ const G={on:false,dir:1,glide:0,sig:null,hist:[],t:0,bumps:0,overs:0,hold:0,done
 const $=id=>document.getElementById(id),S=PLAY.state;
 const st0=PLAY.start;PLAY.start=function(){if(window.SB_LOAD)SB_LOAD.set(L.x,L.y,0);st0();
  if(Q.get('step')==='3'){PLAY.job.buff={clean:100,misses:[],flats:[],skipped:true};S.x=.85;S.z=-.5;S.yaw=Math.PI*.5}
+ if(Q.get('step')==='3')for(const n of['thaw','land','hang'])PLAY.job[n]=PLAY.job[n]||{skipped:true,line:''};// the old test start: straight to signalling
+ if(PLAY.before('lineup')){Object.assign(L,{x:0,y:0,vx:0,vy:0,th:0,om:0});G.done=true;G.result=PLAY.job.lineup={time:0,bumps:0,overshoots:0,skipped:true,line:''};if(window.SB_LOAD)SB_LOAD.set(0,0,0)}// ?at= a later job: the joint's already in
  STEPS.push(stepLineup)};
-PLAY.ACTS.unshift({label:()=>G.result?'Signal it again':'Signal the joint in',can:()=>{const b=PLAY.job.buff;return!PLAY.job.clamp&&!!b&&!b.misses.length&&!b.flats.length&&!PLAY.tool&&!S.busy&&S.x>.25&&S.x<2.6&&S.z>-1.5&&S.z<1.6},run:()=>enter()});// your side of the joint, including the signalling spot (2.1, 1.0) you're left at after Back
+PLAY.ACTS.unshift({label:()=>G.result?'Signal it again':'Signal the joint in',can:()=>{return PLAY.ready('lineup')&&!PLAY.job.fit&&!PLAY.job.clamp&&!PLAY.tool&&!S.busy&&S.x>.25&&S.x<2.6&&S.z>-1.5&&S.z<1.6},run:()=>enter()});// your side of the joint, including the signalling spot (2.1, 1.0) you're left at after Back
 // ---------- where you stand and where the camera is: beside the end, out in the open; the camera up behind your right shoulder, off the +x side,
 // looking down the line past you so the crew on the far side (Kurt at the clamp, Moose on the joint) are in view, not in the way
 // (with the shack gone the camera can stand back; each phone direction gets its own framing)

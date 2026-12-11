@@ -1,6 +1,6 @@
 'use strict';
 // play/buff.js: Step 2, buffing the bevel. The welded string's end sits open inside the hoarding; you walk up, tap "Buff the bevel",
-// and your view drops to your hands on a 7" grinder with a flap disc. Your right thumb is the tool: circle it round the pipe end and
+// and your view drops to your hands on a 4.5" grinder with a knotted cup brush. Your right thumb is the tool: circle it round the pipe end and
 // the disc rides the rim after it (with some weight, so flicks lag). Where the disc has been, rust, mill scale and frost come off to
 // bright steel. Stay on one clean spot and it heats up, turns straw then blue, and rounds the land: Griff will notice.
 // The pipe end, its paint and the grinder come from concepts/fp/index.html (paintEnd, composeEnd, scrub, grinder, gauntlet, sparks).
@@ -11,7 +11,7 @@ window.ARC_OFF=true;window.NEXT_DZ=-1.8;window.OPEN_END=true;window.GRIFF_WAIT={
 PLAY.expIn=.7;
 const WT=.00635,LAND=.0016,BEV=(WT-LAND)*Math.tan(30*Math.PI/180),CUT=.11;
 const EW=1024,EH=256,ROW={bore:[0,.30],face:[.30,.40],cut:[.40,1]},NB=180;
-const RATE=3.2,W_MAX=22,HW=10;// clean per second under the disc; fastest the grinder follows your thumb (rad/s); disc half-width in bins
+const RATE=5.2,W_MAX=22,HW=6;// clean per second under the cup; fastest the grinder follows your thumb (rad/s); disc half-width in bins
 const G={on:false,ph:.6,target:.6,c:0,w:0,touch:false,pid:null,sx:0,sy:0,clean:new Float32Array(NB),heat:new Float32Array(NB),flats:[],warned:false,
  t:0,glide:0,dir:1,done:false,result:null,spin:0,lastComp:0,dirtyAt:0};
 let T=THREE,endMesh,GR,SLR,SLL,SPARKS,SPARKL,FILL,ARROW,PCT=null,ready=false;
@@ -35,8 +35,8 @@ function paintEnd(){const d=C.dirty.getContext('2d');d.globalCompositeOperation=
  // dark mill scale on the cutback, rust bleeding on the bevel, a black bore
  d.globalCompositeOperation='multiply';const gm=d.createLinearGradient(0,rowPx(ROW.cut[0]),0,EH);gm.addColorStop(0,'#9a6e48');gm.addColorStop(.25,'#4a4d52');gm.addColorStop(1,'#3b3e43');d.fillStyle=gm;d.fillRect(0,rowPx(ROW.cut[0]),EW,EH);
  d.fillStyle='#2a1f18';d.fillRect(0,0,EW,rowPx(ROW.bore[1])+2);d.globalCompositeOperation='source-over';
- // frost blotches: fog off the hoarding froze on the steel
- for(let i=0;i<140;i++){const x=rnd(0,EW),y=rnd(rowPx(ROW.face[0])-8,rowPx(.62)),r=rnd(3,13);const gr=d.createRadialGradient(x,y,0,x,y,r);gr.addColorStop(0,'rgba(236,242,248,.7)');gr.addColorStop(.6,'rgba(220,230,240,.35)');gr.addColorStop(1,'rgba(220,230,240,0)');d.fillStyle=gr;d.beginPath();d.ellipse(x,y,r*1.6,r*.7,0,0,7);d.fill()}
+ // frost blotches: gone (the frost is torched off first now, play/thaw.js)
+ if(!window.__T)for(let i=0;i<140;i++){const x=rnd(0,EW),y=rnd(rowPx(ROW.face[0])-8,rowPx(.62)),r=rnd(3,13);const gr=d.createRadialGradient(x,y,0,x,y,r);gr.addColorStop(0,'rgba(236,242,248,.7)');gr.addColorStop(.6,'rgba(220,230,240,.35)');gr.addColorStop(1,'rgba(220,230,240,0)');d.fillStyle=gr;d.beginPath();d.ellipse(x,y,r*1.6,r*.7,0,0,7);d.fill()}
  // clean layer: freshly ground steel, fine scratches round the pipe; the buffed band only reaches about 25 mm onto the cutback
  const c=C.clean.getContext('2d');c.globalCompositeOperation='source-over';c.clearRect(0,0,EW,EH);c.drawImage(C.dirty,0,0);c.fillStyle='#d2d6da';c.fillRect(0,rowPx(ROW.face[0]),EW,EH-rowPx(ROW.face[0]));
  for(let i=0;i<5200;i++){const y=rnd(rowPx(ROW.face[0]),EH),x=rnd(0,EW),l=rnd(8,46),v=rnd(150,236)|0;c.strokeStyle=`rgba(${v},${v+3},${v+8},${rnd(.25,.7)})`;c.lineWidth=rnd(.5,1.4);c.beginPath();c.moveTo(x,y);c.lineTo(x+l,y+rnd(-1.5,1.5));c.stroke()}
@@ -76,7 +76,7 @@ function stepSparks(dt){for(let i=0;i<SN;i++){const s=SPK[i],o=i*6;if(s.life>=s.
   const k=1-s.life/s.max,sp=s.v.length()||1,len=.025+sp*.02;SP[o]=s.p.x;SP[o+1]=s.p.y;SP[o+2]=s.p.z;SP[o+3]=s.p.x-s.v.x/sp*len;SP[o+4]=s.p.y-s.v.y/sp*len;SP[o+5]=s.p.z-s.v.z/sp*len;
   const h=s.hot*k*1.6;SC[o]=7*h;SC[o+1]=(2.2+3*k)*h;SC[o+2]=(.5+2.2*k*k)*h;SC[o+3]=2.2*h;SC[o+4]=.6*h;SC[o+5]=.08*h}
  SPARKS.geometry.attributes.position.needsUpdate=true;SPARKS.geometry.attributes.color.needsUpdate=true}
-// ---------- your hands: tan leather gauntlets on a 7" grinder, navy coverall sleeves with reflective tape
+// ---------- your hands: tan leather gauntlets on the 4.5" grinder, navy coverall sleeves with reflective tape
 let LEATHER,SLEEVE,TAPE;
 function gauntlet(s){const g=new T.Group();
  const cuff=new T.Mesh(new T.LatheGeometry([[.05,0],[.054,.04],[.062,.09],[.068,.14],[.069,.145]].map(p=>new T.Vector2(p[0],p[1])),24),LEATHER);cuff.rotation.z=Math.PI/2*s;cuff.position.x=-.04*s;g.add(cuff);
@@ -138,7 +138,9 @@ function build(){T=THREE;TC.set(.12+Math.sin(G.ph)*.36,PY+.3+Math.cos(G.ph)*.45,
  const bore=new T.Mesh(bg,new T.MeshStandardMaterial({map:bt,color:0x6a6a6a,roughness:.95,side:T.BackSide}));bore.position.set(0,PY,0);scene.add(bore);
  const cap=new T.Mesh(new T.CircleGeometry(PR-WT,32),new T.MeshBasicMaterial({color:0}));cap.position.set(0,PY,3.2);cap.rotation.y=Math.PI;scene.add(cap);
  LEATHER=pbr('brown_leather',[1.5,1.5],{color:0xe2c08a,roughness:1});SLEEVE=pbr('denim_fabric_03',[2,3],{color:0x34466a,roughness:1});TAPE=new T.MeshStandardMaterial({color:0xd8dde2,roughness:.3,metalness:.55});
- GR=grinder();SLR=sleeve();SLL=sleeve();scene.add(GR,SLR,SLL);GR.visible=SLR.visible=SLL.visible=false;
+ // Shad 10 Dec: the helper buffs with a 4.5" grinder and a knotted cup brush (the shared model in parts/tools.js), not a 7" flap disc
+ GR=window.TOOLS?TOOLS.grinder({size:4.5,disc:'cup',side:'left'}):grinder();if(window.TOOLS){const u=GR.userData;u.gripR=u.grips.rear.c.clone();u.gripL=u.grips.side.c.clone();u.reach=.08}
+ SLR=sleeve();SLL=sleeve();scene.add(GR,SLR,SLL);GR.visible=SLR.visible=SLL.visible=false;
  SPARKL=new T.PointLight(0xffa050,0,2.5,2);if(!window.LOW_GFX)scene.add(SPARKL);sparks();
  FILL=new T.PointLight(0xfff0dc,0,2.2,2);FILL.position.set(.3,PY+.25,-.75);scene.add(FILL);// a work light on the bevel while you buff, so bright steel reads as bright
  ARROW=new T.Mesh(new T.ConeGeometry(.07,.16,16),new T.MeshBasicMaterial({color:0xff8a2a,fog:false}));ARROW.rotation.x=Math.PI;ARROW.position.set(0,PY+.5,-.2);scene.add(ARROW);// 'the job is here' until you start it
@@ -152,11 +154,13 @@ let nagT=14;function guide(dt,t){FILL.intensity=G.on?3.5:0;
 PCT.style.display=showP?'block':'none';if(showP){const v=Math.floor((G.pct||0)*100);if(PCT._v!==v){PCT._v=v;PCT.textContent=`Bright steel: ${v}%`;PCT.style.color=v>=98?'#7cf29a':'#f2efe8'}}
 const first=!PLAY.job.buff&&!PLAY.tool;ARROW.visible=first&&!G.on;if(ARROW.visible){ARROW.position.y=PY+.5+.05*Math.sin(t*3);ARROW.rotation.y+=dt*1.5}
  if(first&&PLAY._bl!=='Buff the bevel'){nagT-=dt;if(nagT<=0){nagT=20;PLAY.say(S.x>-.5&&S.x<1.5&&S.z>-1.6&&S.z<1.6?"Griff: Round to the open end of the pipe, by the orange arrow. Stand there and grab the grinder.":"Griff: Over here, buddy. The open end of the pipe, by the orange arrow.",6)}}else nagT=Math.max(nagT,8)}
-const st0=PLAY.start;PLAY.start=function(){build();fadeMats(PLAY.me);st0();setTimeout(()=>PLAY.say('Griff: Buff that end before the joint comes in. Bright steel, an inch back.',7),900)};
+const st0=PLAY.start;PLAY.start=function(){build();fadeMats(PLAY.me);st0();
+ if(PLAY.before('buff')){G.clean.fill(1);try{composeEnd()}catch(e){}G.result=PLAY.job.buff={clean:100,misses:[],flats:[],skipped:true,line:''};return}// ?at= a later job: already bright
+ if(!window.__T)setTimeout(()=>PLAY.say('Griff: Buff that end before the joint comes in. Bright steel, an inch back.',7),900)};// (with the frost job in, the thaw gives the first line)
 // ---------- the job: walk up, buff, Griff looks it over
 const $=id=>document.getElementById(id);
 const S=PLAY.state;
-PLAY.ACTS.push({label:()=>G.result?(G.result.misses.length||G.result.flats.length?'Touch it up':'Buff it again'):'Buff the bevel',can:()=>ready&&!PLAY.tool&&!S.busy&&S.x>.25&&S.x<1.4&&S.z>-1.5&&S.z<.6,run:()=>enter()});
+PLAY.ACTS.push({label:()=>G.result?(G.result.misses.length||G.result.flats.length?'Touch it up':'Buff it again'):'Buff the bevel',can:()=>ready&&PLAY.ready('buff')&&!(PLAY.job.land&&!PLAY.job.land.skipped&&!G.result)&&!PLAY.tool&&!S.busy&&S.x>.25&&S.x<1.4&&S.z>-1.5&&S.z<.6,run:()=>enter()});
 // where your eyes go when you're on the tool: crouched at the end, a little above and to the right of the pipe
 // where you crouch: off the +x side of the end, facing it, a little back so your hands reach right round
 const STANCE={x:.55,z:-.42,yaw:Math.atan2(-.55,.42)-Math.PI};
@@ -242,7 +246,7 @@ function stepBuff(dt,t){if(SPARKS)stepSparks(dt);if(!G.on)return;
  const P=PLAY.me;_s.copy(P?PLAY.bodyFx.wp(P.bones.spine_03):cam.position).sub(rp);const t1=_p.set(Math.cos(G.ph),-Math.sin(G.ph),0),k=clamp(t1.dot(_s)/.12,-1,1);
  _h.copy(t1).multiplyScalar(k).addScaledVector(rad,.6).add(_f.set(0,0,-.15));
  _h.addScaledVector(_n,-_h.dot(_n)).normalize();_z.crossVectors(_h,_n).normalize();
- _m.makeBasis(_h,_n,_z);GR.quaternion.setFromRotationMatrix(_m);GR.position.copy(_c).addScaledVector(_n,.09);
+ _m.makeBasis(_h,_n,_z);GR.quaternion.setFromRotationMatrix(_m);GR.position.copy(_c).addScaledVector(_n,GR.userData.reach||.09);// the cup's knot tips (or the flap disc face) on the steel
  if(on)GR.position.add(_p.set(rnd(-1,1),rnd(-1,1),rnd(-1,1)).multiplyScalar(.0012));
  GR.userData.disc.rotation.y+=dt*60*G.spin;
  GR.updateMatrixWorld(true);

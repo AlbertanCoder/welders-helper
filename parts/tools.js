@@ -97,9 +97,11 @@ function grinder(o={}){const T=THREE,g=new T.Group();g.name='grinder';
   for(let i=0;i<n;i++){const a=i/n*2*PI;q.setFromUnitVectors(V(0,-1,0),V(Math.cos(a)*.18,-1,Math.sin(a)*.18).normalize());m4.compose(V(Math.cos(a)*.042,-.03,Math.sin(a)*.042),q,V(1,1,1));km.setMatrixAt(i,m4)}
   km.castShadow=true;d.add(km);discs.cup=d}
  for(const k in discs){discs[k].visible=false;disc.add(discs[k])}
- const setDisc=k=>{for(const n in discs)discs[n].visible=n===k;g.userData.discKind=k;g.userData.discR=k==='wire'?.051:k==='cup'?.05:.089};
+ const setDisc=k=>{for(const n in discs)discs[n].visible=n===k;g.userData.discKind=k;g.userData.discR=(k==='wire'?.051:k==='cup'?.05:.089)*(g.userData.k||1)};
  g.userData={disc,discs,guard,paddle:pad,squeeze,setDisc,setSide,cord,
   grips:{rear:{c:V(.392,0,0),ax:V(1,0,0),up:V(0,1,0),r:.021}}};
+ // size 4.5: the small grinder (115 mm guard, ~300 mm long) the helper buffs with; the same build at 0.68 scale, so the cup is ~70 mm
+ g.userData.k=o.size===4.5?.68:1;g.scale.setScalar(g.userData.k);g.userData.size=o.size||7;
  setDisc(o.disc||'flap');setSide(o.side||'left');
  return g}
 return{grinder,M,latheX}})();

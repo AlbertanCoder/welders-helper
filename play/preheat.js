@@ -3,36 +3,58 @@
 // you take the tiger torch and bring the joint up to temperature: circle your thumb (or drag the mouse round) to sweep the flame round
 // the pipe. Frost on the coating melts back where the steel warms. The ring on screen shows the heat at every clock position: blue cold,
 // amber getting there, green at temperature, red too hot (sitting in one spot). When it's green all the way round, tap Temp stick:
-// the stick is touched at 12, 3, 6 and 9 and melts where the steel is hot enough. All four melt and the joint is ready for the root.
+// the 250 °F stick is touched at 12, 3, 6 and 9 and melts where the steel is hot enough (chalky where it isn't). All four melt and the
+// joint is ready for the root. The sweat (Shad 10 Dec): below about 50 °C the flame's own water condenses on the cold steel, a dark wet
+// patch a hand-width round the flame on both pipes; as the steel passes 50 °C it dries back from the flame outward.
+// The torch, its flame and the heat bins are shared with the frost dry-off (play/torch.js).
 (function(){
 const PLAY=window.PLAY,S=PLAY.state,$=id=>document.getElementById(id);
-const NB=48,GOOD=.8,HOT=1.4,HEAT=.42,COOL=.02,SPREAD=.55,W_MAX=6,TEMP=h=>Math.round(12+h*135);// heat 0.8 ≈ 120 °C
-const G={on:false,dir:1,glide:0,ph:0,target:0,touch:false,pid:null,sx:0,sy:0,heat:new Float32Array(NB),t:0,overs:0,warnT:0,result:null,ready:false,stick:null,touched:false};
-let T=THREE,TORCH=null,FLAME=[],FLL=null,FROST=null,CLAMP=null,STICK=null,panel=null,pctx=null,ptxt=null,built=false,doneLabel='Done';
+const NB=48,GOOD=.8,HOT=1.4,HEAT=.42,COOL=.02,SPREAD=.55,W_MAX=6,TEMP=h=>Math.round(12+h*136.25);// heat 0.8 ≈ 121 °C (250 °F)
+// past heat 1.0 (148 °C) the flame only adds 0.4 of its heat: a steady sweep levels out about 121–160 °C, and only parking on one spot
+// for a few seconds gets it to HOT (1.4, about 203 °C: CNRL's never-over-200 rule). The crew's heat is held to GOOD+0.1 (CREW_CAP).
+const HB=TORCH.bins({NB,HEAT,COOL,SPREAD,HOT,MAX:1.8,rate:h=>h>=1?HEAT*.4:HEAT}),CREW_CAP=GOOD+.1;
+const G={on:false,dir:1,glide:0,ph:0,target:0,touch:false,pid:null,sx:0,sy:0,heat:HB.heat,t:0,overs:0,warnT:0,result:null,ready:false,stick:null,touched:false};
+let T=THREE,FROST=null,CLAMP=null,STICK=null,panel=null,pctx=null,ptxt=null,built=false,doneLabel='Done';
 const _a=new THREE.Vector3(),_b=new THREE.Vector3(),_p=new THREE.Vector3(),_h=new THREE.Vector3(),_cr=new THREE.Vector3(),_cu=new THREE.Vector3();
 const wrapA=a=>{while(a>Math.PI)a-=2*Math.PI;while(a<-Math.PI)a+=2*Math.PI;return a};
 const binOf=ph=>((Math.floor(((ph/(2*Math.PI))%1+1)%1*NB))%NB+NB)%NB;// ph: 0 = top (12 o'clock), turning toward +x (3 o'clock seen from +z)
 const phOfBin=k=>(k+.5)/NB*2*Math.PI;
 const clockOf=ph=>{const c=Math.round(((ph/(2*Math.PI))*12%12+12)%12);return c===0?12:c};
-// ---------- the pieces: torch, flame, frost, clamp, temp stick
-function torch(){const g=new T.Group(),st=new T.MeshStandardMaterial({color:0x9ea3a8,roughness:.4,metalness:.9});
- const wand=new T.Mesh(new T.CylinderGeometry(.011,.011,.9,12),st);wand.rotation.z=Math.PI/2;wand.position.x=.45;g.add(wand);
- const bell=new T.Mesh(new T.CylinderGeometry(.04,.03,.16,20,1,true),new T.MeshStandardMaterial({color:0x4b3a2c,roughness:.5,metalness:.8,side:T.DoubleSide}));bell.rotation.z=Math.PI/2;bell.position.x=-.05;g.add(bell);
- const valve=new T.Mesh(new T.CylinderGeometry(.022,.022,.08,12),new T.MeshStandardMaterial({color:0xb08a30,roughness:.4,metalness:.9}));valve.rotation.z=Math.PI/2;valve.position.x=.86;g.add(valve);
- const hose=new T.Mesh(new T.TubeGeometry(new T.CatmullRomCurve3([new T.Vector3(.9,0,0),new T.Vector3(1.05,-.2,.05),new T.Vector3(1.15,-.6,.2),new T.Vector3(1.25,-1.3,.3)]),20,.01,8),new T.MeshStandardMaterial({color:0x1a1a1a,roughness:.6}));g.add(hose);
- const fm=softSprite('rgba(255,255,255,1)','rgba(255,255,255,0)');
- for(let i=0;i<(window.LOW_GFX?22:44);i++){const s=new T.Sprite(new T.SpriteMaterial({map:fm,depthWrite:false,blending:T.AdditiveBlending,fog:false,transparent:true}));s.userData={l:Math.random()};g.add(s);FLAME.push(s)}
- if(!window.LOW_GFX){FLL=new T.PointLight(0xff9a40,0,4,2);FLL.position.x=-.3;g.add(FLL)}// a light changes every shader, so it's made now and only its brightness changes
- g.visible=false;scene.add(g);return g}
+// ---------- the pieces: frost, the sweat, clamp, temp stick (the torch is play/torch.js)
 function frost(){const c=document.createElement('canvas');c.width=512;c.height=128;FROST={c,g:c.getContext('2d'),t:new T.CanvasTexture(c),last:-1};
  FROST.t.encoding=T.sRGBEncoding;FROST.t.wrapS=T.RepeatWrapping;FROST.meshes=[];
  for(const s of[-1,1]){const m=new T.Mesh(new T.CylinderGeometry(PR+.0025,PR+.0025,.3,64,1,true),new T.MeshStandardMaterial({map:FROST.t,transparent:true,roughness:.9,depthWrite:false}));
-  m.rotation.x=Math.PI/2;m.position.set(0,PY,s*(.02+.15));m.visible=false;scene.add(m);FROST.meshes.push(m)}paintFrost()}
+  m.rotation.x=Math.PI/2;if(s<0)m.scale.y=-1;m.position.set(0,PY,s*(.02+.15));m.visible=false;scene.add(m);FROST.meshes.push(m)}paintFrost()}// the far one mirrored: canvas bottom is at the gap on both
 // white rime on the coating; each clock position melts back as it warms (round the tipped cylinder, u=0 sits at 6 o'clock: ph = pi - 2 pi u)
 function paintFrost(){const{g,c}=FROST;g.clearRect(0,0,c.width,c.height);const n=window.LOW_GFX?2200:5000;
- for(let i=0;i<n;i++){const x=Math.random()*512,y=Math.random()*128;const ph=Math.PI-(x/512)*2*Math.PI,h=G.heat[binOf(ph)];if(Math.random()<clamp(h/GOOD,0,1))continue;
+ for(let i=0;i<n;i++){const x=Math.random()*512,y=Math.random()*128;const ph=Math.PI-(x/512)*2*Math.PI,k=binOf(ph),h=G.heat[k];if(Math.random()<clamp(h/GOOD,0,1))continue;
+  if(.02+(1-y/128)*.3<SW.m[k]*.15+.012)continue;// gone where the flame's wet patch has been
   g.fillStyle=`rgba(${225+Math.random()*25|0},${235+Math.random()*17|0},255,${(.3+Math.random()*.45)*(1-clamp(h/GOOD,0,1)*.7)})`;g.fillRect(x,y,1+Math.random()*2.5,1+Math.random()*2.5)}
  FROST.t.needsUpdate=true}
+// the sweat: per bin, how far the wet patch reaches back from the gap (w, 0..1 of a hand-width) and how far it has dried back from the
+// flame (d). One canvas wraps both pipes, each mesh with its v running away from the gap (the far one is mirrored along its length).
+const H50=(50-12)/136.25,SWL=.16,SWW=256,SWH=48,WET=3,DRYR=1.6;
+const SW={w:new Float32Array(NB),d:new Float32Array(NB),m:new Float32Array(NB),meshes:[],last:-1,any:false,jit:null};
+function sweat(){const c=document.createElement('canvas');c.width=SWW;c.height=SWH;SW.c=c;SW.g=c.getContext('2d');SW.img=SW.g.createImageData(SWW,SWH);
+ SW.t=new T.CanvasTexture(c);SW.t.encoding=T.sRGBEncoding;SW.t.wrapS=T.RepeatWrapping;
+ SW.jit=new Float32Array(SWW*SWH);for(let i=0;i<SW.jit.length;i++)SW.jit[i]=(Math.random()-.5)*.12+.05*Math.sin(i%SWW*.21+((i/SWW)|0)*.9);// a ragged edge, not a ruler line
+ SW.bead=new Uint8Array(SWW*SWH);for(let i=0;i<SW.bead.length;i++)SW.bead[i]=Math.random()<.035?1:0;// beads of water that catch the light
+ const mat=new T.MeshStandardMaterial({map:SW.t,transparent:true,roughness:.3,metalness:0,envMapIntensity:.25,depthWrite:false});// dark and glossy: water on steel (the sheen is painted in, so the sky doesn't wash it out)
+ for(const s of[-1,1]){const m=new T.Mesh(new T.CylinderGeometry(PR+.0032,PR+.0032,SWL,64,1,true),mat);m.rotation.x=Math.PI/2;if(s<0)m.scale.y=-1;
+  m.position.set(0,PY,s*(.004+SWL/2));m.renderOrder=2;m.visible=false;scene.add(m);SW.meshes.push(m)}paintSweat()}
+// the wet is drawn dark with a sky sheen along the top of the pipe and bright beads, so it reads as wet even where no light hits it
+function paintSweat(){const d=SW.img.data,W=SWW,H=SWH,bw=SW.w,bd=SW.d;
+ for(let x=0;x<W;x++){const ph=Math.PI-(x+.5)/W*2*Math.PI,sh=Math.pow(clamp(Math.cos(ph)*1.3-.3,0,1),2)*.55,f=((ph/(2*Math.PI))%1+1)%1*NB-.5,k=Math.floor(f),a=f-k,k0=(k+NB)%NB,k1=(k+1)%NB,w=bw[k0]*(1-a)+bw[k1]*a,dd=bd[k0]*(1-a)+bd[k1]*a;
+  for(let y=0;y<H;y++){const i=y*W+x,zn=(1-(y+.5)/H)*SWL/.15+SW.jit[i],o=i*4;// zn: distance back from the gap, 1 = 15 cm (the flame sweeps 7 cm either side)
+   const al=w<=0?0:clamp((w-zn)/.12,0,1)*clamp((zn-dd*1.15)/.08+(dd<=0?1:0),0,1);
+   if(SW.bead[i]){d[o]=150;d[o+1]=160;d[o+2]=176;d[o+3]=al*230}else{d[o]=lerp(12,110,sh);d[o+1]=lerp(14,122,sh);d[o+2]=lerp(17,140,sh);d[o+3]=al*200}}}
+ SW.g.putImageData(SW.img,0,0);SW.t.needsUpdate=true}
+// as the steel passes 50 °C its patch dries back from the flame outward; once dry the bin is clean until it's below 50 under the flame again
+function stepSweat(dt,t){let any=false;
+ for(let k=0;k<NB;k++){if(SW.w[k]<=0)continue;any=true;if(SW.w[k]>SW.m[k])SW.m[k]=SW.w[k];
+  if(G.heat[k]>=H50){SW.d[k]+=dt*DRYR*(.45+clamp((G.heat[k]-H50)/.15,0,1));if(SW.d[k]>=SW.w[k]+.2){SW.w[k]=0;SW.d[k]=0}}}
+ if(any!==SW.any){SW.any=any;for(const m of SW.meshes)m.visible=any;if(!any)paintSweat()}
+ if(any&&t-SW.last>.12){SW.last=t;paintSweat()}}
 function clampTool(){const g=new T.Group(),m=new T.MeshStandardMaterial({color:0x3b3f44,roughness:.55,metalness:.7}),red=new T.MeshStandardMaterial({color:0xa3271c,roughness:.6,metalness:.3});
  for(const z of[-.1,.1]){const r=new T.Mesh(new T.TorusGeometry(PR+.03,.012,8,48),red);r.position.z=z;g.add(r)}
  for(let i=0;i<8;i++){const a=i/8*2*Math.PI+.2,b=new T.Mesh(new T.BoxGeometry(.018,.014,.24),m);b.position.set(Math.sin(a)*(PR+.035),Math.cos(a)*(PR+.035),0);b.rotation.z=-a;g.add(b)}
@@ -41,12 +63,13 @@ function clampTool(){const g=new T.Group(),m=new T.MeshStandardMaterial({color:0
  g.position.set(0,PY,0);g.visible=false;scene.add(g);return g}
 function stick(){const g=new T.Group();const c=new T.Mesh(new T.CylinderGeometry(.007,.007,.13,8),new T.MeshStandardMaterial({color:0xe9e4d2,roughness:.8}));c.position.y=.065;g.add(c);
  const tip=new T.Mesh(new T.SphereGeometry(.008,8,6),new T.MeshStandardMaterial({color:0x3a8f4a,roughness:.3,emissive:0x000000}));g.add(tip);g.userData.tip=tip;g.visible=false;scene.add(g);return g}
-function build(){T=THREE;TORCH=torch();frost();CLAMP=clampTool();STICK=stick();built=true}
+function build(){T=THREE;TORCH.build();frost();sweat();CLAMP=clampTool();STICK=stick();built=true}
 // ---------- clamp-up: a few seconds after the joint's lined up, the clamp goes on and the gap closes
 let clampT=null;
-function clampUp(){CLAMP.visible=true;for(const m of FROST.meshes)m.visible=true;
- const J=window.NEXTJ;if(J&&J.parent){J.getWorldPosition(_a);_a.z+=.028;J.parent.updateMatrixWorld(true);J.position.copy(J.parent.worldToLocal(_a.clone()))}
- PLAY.job.clamp=true;const ln="Griff: Clamp's on, gap's good. Grab the torch, bring her up to 120. All the way round.";
+// You hang, crank and gap the clamp yourself now (play/fitup.js, its own clamp model): it calls this once the gap's checked and the wedge
+// is out. Until then the timed call below just waits; the joint already sits where your hi-lo and gap put it.
+function clampUp(){if(PLAY.job.clamp||(PLAY.JOBS&&PLAY.JOBS.includes('gap')&&!PLAY.job.gap))return;for(const m of FROST.meshes)m.visible=true;
+ PLAY.job.clamp=true;const ln="Griff: Clamp's on, gap's good. Grab the torch, bring her up to 250. All the way round.";
  if(window.CREW_JOBS&&CREW_JOBS.clampUp)CREW_JOBS.clampUp(ln);else PLAY.say(ln,7)}// the crew's spacer gets his word in first (play/crew_jobs.js)
 // ---------- the job
 PLAY.ACTS.unshift({label:()=>'Preheat the joint',can:()=>built&&!!PLAY.job.clamp&&!PLAY.job.preheat&&!PLAY.tool&&!S.busy&&S.x>.2&&S.x<2.6&&S.z>-1.3&&S.z<1.6,run:()=>enter()});// anywhere on your side of the joint, including where you stood to signal (2.1, 1.0)
@@ -55,19 +78,21 @@ const LO=new THREE.PerspectiveCamera(),g0={p:new THREE.Vector3(),q:new THREE.Qua
 const portrait=()=>innerWidth/innerHeight<1;
 function frame(){const P=portrait();g1.p.set(P?1.0:.95,P?1.3:1.1,P?1.1:.85);LO.position.copy(g1.p);LO.lookAt(0,PY-.02,0);g1.q.copy(LO.quaternion)}
 function enter(){G.on=true;G.dir=1;G.glide=0;G.touched=false;g0.p.copy(cam.position);g0.q.copy(cam.quaternion);frame();
- PLAY.tool=TOOL;S.x=STANCE.x;S.z=STANCE.z;S.yaw=Math.atan2(STANCE.x,STANCE.z);S.pitch=-.3;TORCH.visible=true;
+ PLAY.tool=TOOL;S.x=STANCE.x;S.z=STANCE.z;S.yaw=Math.atan2(STANCE.x,STANCE.z);S.pitch=-.3;TORCH.show(true);
  $('camb').style.display='none';$('tback').style.display='block';const d=$('tdone');doneLabel=d.textContent;d.textContent='Temp stick';d.style.display='none';
  if(!G.t)PLAY.say('Griff: Keep it moving. Both sides of the gap, a hand-width back.',4)}
 function leave(){G.dir=-1;G.glide=1;G.touch=false;G.pid=null;$('tback').style.display='none';const d=$('tdone');d.style.display='none';d.textContent=doneLabel;showPanel(false)}
-function finish(){const r={time:Math.round(G.t),overheats:G.overs};r.line=r.overheats?`Griff: She's up to temp. You cooked it in ${r.overheats>1?'a couple of spots':'one spot'}, though. Keep that flame moving.`:"Griff: That's 120 all the way round. Nice and even. Hand me a rod.";
+function finish(){const r={time:Math.round(G.t),overheats:G.overs};r.line=r.overheats?`Griff: She's up to temp. You cooked it in ${r.overheats>1?'a couple of spots':'one spot'}, though. Keep that flame moving.`:"Griff: Stick melted at all four. That's 250 all the way round. Hand me a rod.";
  G.result=r;PLAY.job.preheat=r;leave();setTimeout(()=>PLAY.say(r.line,7),700);G.endT=6}
-// the temp stick: touched at 12, 3, 6 and 9; it melts (tip goes shiny green) where the steel is hot enough
-function tempStick(){if(G.stick)return;G.stick={i:0,t:0,cold:[]};$('tdone').style.display='none'}
+// the 250 °F temp stick: touched at 12, 3, 6 and 9; it melts (tip goes shiny green) where the steel is hot enough, and only leaves a
+// dry chalky mark where it isn't. The read-out under the ring says which, spot by spot.
+function tempStick(){if(G.stick)return;G.stick={i:0,t:0,cold:[],said:[]};$('tdone').style.display='none'}
 function stepStick(dt){const s=G.stick;if(!s)return;s.t+=dt;const spots=[0,Math.PI/2,Math.PI,Math.PI*1.5],ph=spots[s.i];
  const rad=_a.set(Math.sin(ph),Math.cos(ph),0);STICK.visible=true;STICK.position.set(rad.x*(PR+.002),PY+rad.y*(PR+.002),.06);STICK.quaternion.setFromUnitVectors(_b.set(0,1,0),rad);
  const h=G.heat[binOf(ph)],melt=h>=GOOD;STICK.userData.tip.material.emissive.setHex(melt&&s.t>.35?0x1d6b2a:0x000000);
  if(s.t>.8){if(!melt)s.cold.push(clockOf(ph));s.i++;s.t=0;
-  if(s.i>=4){STICK.visible=false;G.stick=null;
+  if(s.said.length<s.i)s.said.push(`${clockOf(ph)} o'clock: ${melt?'250 °F stick melts':'chalky'}`);
+  if(s.i>=4){STICK.visible=false;G.stick=null;G.stickSaid=s.said;
    if(s.cold.length){const l=s.cold.map(c=>c+" o'clock").join(' and ');PLAY.say(`Griff: Stick won't melt at ${l}. More heat there.`,5)}else finish()}}}
 // the heat ring: each clock position, as seen from where you stand
 function showPanel(on){if(panel&&panel._on!==on){panel._on=on;panel.style.display=on?'flex':'none'}}
@@ -98,11 +123,11 @@ const TOOL={body:true,
   if(e.pointerId!==G.pid)return;G.sx=e.clientX;G.sy=e.clientY;if(type==='up'){G.pid=null;G.touch=false}else circleStep()},
  cam(dt){G.glide=clamp(G.glide+G.dir*dt/.7,0,1);const f=ease(G.glide);if(G.dir>0)frame();cam.position.lerpVectors(g0.p,g1.p,f);cam.quaternion.copy(g0.q).slerp(g1.q,f);
   const P=portrait(),fb=P?78:62,fz=lerp(fb,P?64:46,f);if(Math.abs(cam.fov-fz)>.01){cam.fov=fz;cam.updateProjectionMatrix()}
-  if(G.dir<0&&G.glide<=0){PLAY.tool=null;G.on=false;TORCH.visible=false;if(FLL)FLL.intensity=0;$('camb').style.display='';window.SITE_SOUND&&SITE_SOUND.tool&&SITE_SOUND.tool('wind.mp3',false)}}};
+  if(G.dir<0&&G.glide<=0){PLAY.tool=null;G.on=false;TORCH.show(false);$('camb').style.display=''}}};
 // ---------- every frame
 function stepPreheat(dt,t){if(!built)return;
  if(!PLAY.job.clamp&&PLAY.job.lineup&&!PLAY.job.runOff){clampT=(clampT??4)-dt;if(clampT<=0)clampUp()}
- for(let k=0;k<NB;k++)if(G.heat[k]>0)G.heat[k]=Math.max(0,G.heat[k]-dt*COOL*(G.heat[k]>HOT?2:1));
+ HB.cool(dt);stepSweat(dt,t);
  if(FROST.meshes[0].visible&&t-FROST.last>.25){FROST.last=t;paintFrost()}
  if(G.endT>0){G.endT-=dt;if(G.endT<=0&&PLAY.endCard)PLAY.endCard()}
  if(!G.on){return}
@@ -112,31 +137,22 @@ function stepPreheat(dt,t){if(!built)return;
  const lit=live;
  // where the flame hits: the pipe at angle ph, swept a hand-width either side of the gap
  const rad=_a.set(Math.sin(G.ph),Math.cos(G.ph),0).clone(),zs=.07*Math.sin(t*1.7),aim=new THREE.Vector3(rad.x*PR,PY+rad.y*PR,zs);
- // the torch stands off the steel along the outward line, tipped toward where you are, and your hands slide along the wand
- const P=PLAY.me,F=PLAY.bodyFx,body=P&&F?F.wp(P.bones.spine_03).clone():cam.position.clone();
- const toBody=_b.copy(body).sub(aim).normalize(),dirX=rad.clone().multiplyScalar(1.2).add(toBody).normalize();
- const bell=aim.clone().addScaledVector(dirX,.24);TORCH.position.copy(bell);TORCH.quaternion.setFromUnitVectors(_p.set(1,0,0),dirX);TORCH.updateMatrixWorld(true);
- // flame: blue cone at the bell, orange roar licking the pipe
- for(const s of FLAME){const u=s.userData;u.l+=dt*(2.2+Math.random());if(u.l>1)u.l-=1;const k=u.l,sp=k>.55?(k-.55)*.5:0;
-  s.visible=lit;s.position.set(-.07-Math.min(k,.75)*.24,(Math.random()-.5)*.02*(1+k*5)+(Math.random()-.5)*sp*.6,(Math.random()-.5)*.02*(1+k*5)+(Math.random()-.5)*sp*2);
-  const blue=clamp(1-k*3,0,1);s.material.color.setRGB(lerp(7,1.5,blue)*(1-k*.6),lerp(2.6,2.4,blue)*(1-k*.7),lerp(.4,7,blue)*(1-k*.8));s.scale.setScalar(.04+k*.2);s.material.opacity=(1-k)*.85}
- if(FLL)FLL.intensity=lit?5+Math.random()*2:0;
- // your hands on the wand: right hand at the valve end of your reach, left hand further down
- if(P&&F){const B=P.bones,reach=clamp(body.distanceTo(bell)-.3,.3,.84);
-  const hr=bell.clone().addScaledVector(dirX,reach),hl=bell.clone().addScaledVector(dirX,Math.max(.12,reach-.32));
-  F.ik2(B.upperarm_r,B.lowerarm_r,B.hand_r,hr);F.ik2(B.upperarm_l,B.lowerarm_l,B.hand_l,hl);P.root.updateMatrixWorld(true)}
- // the steel warms under the flame (both sides of the gap get it as the flame sweeps)
- if(lit){const k0=binOf(G.ph),w=Math.ceil(SPREAD/(2*Math.PI)*NB);let hot=0;
-  for(let j=-w;j<=w;j++){const k=((k0+j)%NB+NB)%NB,wg=Math.exp(-Math.pow(j/(w*.6),2));G.heat[k]=Math.min(1.8,G.heat[k]+dt*HEAT*wg);hot=Math.max(hot,G.heat[k])}
+ // the torch stands off the steel along the outward line, tipped toward where you are, and your hands slide along the wand (play/torch.js)
+ TORCH.pose(aim,rad,lit,dt);
+ // the steel warms under the flame (both sides of the gap get it as the flame sweeps); where it's still under 50 °C the flame's water
+ // condenses on it: the wet patch grows a hand-width round the flame
+ if(lit){const hot=HB.warm(dt,G.ph,(k,wg)=>{if(G.heat[k]<H50){SW.w[k]=Math.min(1,SW.w[k]+dt*WET*wg);SW.d[k]=Math.max(0,SW.d[k]-dt*WET*wg)}});
   G.warnT-=dt;if(hot>HOT&&G.warnT<=0){G.overs++;G.warnT=6;PLAY.say(`Griff: Too hot at ${clockOf(G.ph)}! Keep that torch moving.`,3);window.DYLAN&&DYLAN.strike('overheat')}}
- if(window.SITE_SOUND&&SITE_SOUND.tool)SITE_SOUND.tool('wind.mp3',lit,1.9,lit?88:80,aim);
+ TORCH.sound(lit,aim);
  // the ring and the read-out; Temp stick shows once it's green all the way round
  if(live&&pctx){drawPanel();let lo=9,k0=0,n=0;for(let k=0;k<NB;k++){if(G.heat[k]<lo){lo=G.heat[k];k0=k}if(G.heat[k]>=GOOD)n++}
-  const all=n===NB,txt=all?'Up to temp all round. Tap Temp stick.':`Coldest: ${clockOf(phOfBin(k0))} o'clock, ${TEMP(lo)}°`;if(ptxt._t!==txt){ptxt._t=txt;ptxt.textContent=txt}
+  const all=n===NB,sk=G.stick,txt=sk?(sk.said.length?sk.said[sk.said.length-1]:'250 °F stick at 12…'):all?'Up to temp all round. Tap Temp stick.':`Coldest: ${clockOf(phOfBin(k0))} o'clock, ${TEMP(lo)}°`;if(ptxt._t!==txt){ptxt._t=txt;ptxt.textContent=txt}
   G.pct=n/NB;$('tdone').style.display=all&&!G.stick?'block':'none';if(all&&!G.toldReady){G.toldReady=true;PLAY.say("Griff: Looks about there. Stick it.",3)}}
  stepStick(dt)}
 // ---------- a stand-in helper for the tests: circles steadily, and taps the temp stick once it's up to temp
 function bot(dt){G.target=G.ph+1.1*dt*6;if(G.pct>=1&&!G.stick&&!G.result)tempStick()}
-const st0=PLAY.start;PLAY.start=function(){build();st0();STEPS.push(stepPreheat)};
-window.__H={G,enter,leave,finish,tempStick,clampUp,clamp:()=>CLAMP,bot:m=>{G.bot=m},TEMP,GOOD,NB};
+// heat the crew wrote into the bins since our last frame is held to CREW_CAP before we step, then we note where we left it
+const st0=PLAY.start;PLAY.start=function(){build();st0();STEPS.push((dt,t)=>{HB.guard(CREW_CAP);stepPreheat(dt,t);HB.mark()})};
+window.__H={G,enter,leave,finish,tempStick,clampUp,clamp:()=>CLAMP,bot:m=>{G.bot=m},TEMP,GOOD,NB,HOT,CREW_CAP,sweat:SW,
+ addHeat:(k,amt,cap)=>HB.add(k,amt,Math.min(cap??CREW_CAP,CREW_CAP))};// for the crew: add heat to bin k, never past GOOD+0.1
 })();
