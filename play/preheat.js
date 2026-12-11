@@ -129,7 +129,7 @@ function stepPreheat(dt,t){if(!built)return;
  if(!PLAY.job.clamp&&PLAY.job.lineup&&!PLAY.job.runOff){clampT=(clampT??4)-dt;if(clampT<=0)clampUp()}
  HB.cool(dt);stepSweat(dt,t);
  if(FROST.meshes[0].visible&&t-FROST.last>.25){FROST.last=t;paintFrost()}
- if(G.endT>0){G.endT-=dt;if(G.endT<=0&&PLAY.endCard)PLAY.endCard()}
+ if(G.endT>0){G.endT-=dt;if(G.endT<=0&&PLAY.endCard&&!window.__W)PLAY.endCard()}// with the welding loaded the shift carries on
  if(!G.on){return}
  const live=G.dir>0&&G.glide>=1;if(live)G.t+=dt;showPanel(live);if(G.bot&&live)bot(dt);
  // the flame chases your thumb round the pipe
@@ -152,7 +152,9 @@ function stepPreheat(dt,t){if(!built)return;
 // ---------- a stand-in helper for the tests: circles steadily, and taps the temp stick once it's up to temp
 function bot(dt){G.target=G.ph+1.1*dt*6;if(G.pct>=1&&!G.stick&&!G.result)tempStick()}
 // heat the crew wrote into the bins since our last frame is held to CREW_CAP before we step, then we note where we left it
-const st0=PLAY.start;PLAY.start=function(){build();st0();STEPS.push((dt,t)=>{HB.guard(CREW_CAP);stepPreheat(dt,t);HB.mark()})};
+const st0=PLAY.start;PLAY.start=function(){build();st0();
+ if(PLAY.before('preheat')){PLAY.job.clamp=true;G.result=PLAY.job.preheat={time:0,overheats:0,skipped:true,line:''}}// ?at= a later job: it's up to temp
+STEPS.push((dt,t)=>{HB.guard(CREW_CAP);stepPreheat(dt,t);HB.mark()})};
 window.__H={G,enter,leave,finish,tempStick,clampUp,clamp:()=>CLAMP,bot:m=>{G.bot=m},TEMP,GOOD,NB,HOT,CREW_CAP,sweat:SW,
  addHeat:(k,amt,cap)=>HB.add(k,amt,Math.min(cap??CREW_CAP,CREW_CAP))};// for the crew: add heat to bin k, never past GOOD+0.1
 })();

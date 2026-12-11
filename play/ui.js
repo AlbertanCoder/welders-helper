@@ -147,7 +147,11 @@ const JOBDEF={
  gap:{t:'Wedge the gap',has:()=>!!window.__F,on:()=>__F.status&&__F.status().job==='gap',s:()=>__F.status().hint,bar:()=>__F.status().bar,walk:'Back to the clamp.',ban:r=>'penny gap all round'},
  preheat:{t:'Preheat the joint',has:()=>!!window.__H,on:()=>st_(window.__H,'on'),s:()=>RIM()+'Get it green all the way round.',bar:()=>__H.G.pct,walk:'Back to the joint.',
   ban:r=>`${r.time} s · ${r.overheats?r.overheats+' hot spot'+(r.overheats>1?'s':''):'nice and even'}`}};
-for(const n of['amps','root','rootgrind','hot','brush1','fill','brush2','cap','buffcap','mark'])JOBDEF[n]={t:n,has:()=>!!(window.__W&&__W.jobs&&__W.jobs[n]),on:()=>__W.jobs[n].on(),s:()=>__W.jobs[n].hint(),bar:()=>__W.jobs[n].bar&&__W.jobs[n].bar(),walk:'',ban:r=>r.line?'':''};
+JOBDEF.amps={t:'Set Griff\'s amps',has:()=>!!window.AMPS,on:()=>AMPS.on(),s:()=>(TOUCH?'Drag the dial':'Drag the dial or use the arrows')+' to Griff\'s number.',walk:'Walk to the welder on Griff\'s truck.',ban:r=>`set at ${r.set} amps`};
+JOBDEF.root={t:'Help Griff on the root',has:()=>!!window.__W,on:()=>{const p=__W.G.ph;return p!=='idle'&&p!=='done'},
+ s:()=>({rod:'Catch his stub, then hand him a rod, butt first.',feather:(TOUCH?'Circle your finger':'Drag round')+' on the stop to feather it.',clamp:'Halfway: knock the clamp off. Tap it.',switch:'Over to the other side.'})[__W.G.ph]||'Watch the puddle. Be ready when he calls "Rod!"',
+ walk:'Back to the joint. Griff\'s ready to strike.',ban:r=>r.faults&&r.faults.length?`${r.faults.length} spot${r.faults.length>1?'s':''} for the X-ray to find`:'clean root, both sides'};
+for(const n of['rootgrind','hot','brush1','fill','brush2','cap','buffcap','mark'])JOBDEF[n]={t:n,has:()=>!!(window.__W&&__W.jobs&&__W.jobs[n]),on:()=>__W.jobs[n].on(),s:()=>__W.jobs[n].hint(),bar:()=>__W.jobs[n].bar&&__W.jobs[n].bar(),walk:'',ban:r=>r.line?'':''};
 // the welding jobs describe themselves (play/weld.js: __W.jobs[name]={title,on(),hint(),bar(),walk}); fill in titles as they load
 function jdef(n){const d=JOBDEF[n];if(window.__W&&__W.jobs&&__W.jobs[n]){const w=__W.jobs[n];d.t=w.title||d.t;d.walk=w.walk||d.walk}return d}
 function tracker(){const list=(PLAY.JOBS||[]).filter(n=>JOBDEF[n]&&JOBDEF[n].has()),cur=PLAY._bl;
@@ -164,7 +168,7 @@ function tracker(){const list=(PLAY.JOBS||[]).filter(n=>JOBDEF[n]&&JOBDEF[n].has
 // ---------- "job complete" banners
 let banT=null;const seen={};
 function bannerShow(t,s){banner.innerHTML=`<div class="k">${I.check} JOB COMPLETE</div><div class="t">${t}</div><div class="s">${s}</div>`;banner.classList.add('show');clearTimeout(banT);banT=setTimeout(()=>banner.classList.remove('show'),3200)}
-const DONE_T={thaw:'Frost off',buff:'Bevel buffed',land:'Land on',hang:'Clamp hung',lineup:'Joint lined up',fit:'Clamp shut',gap:'Gap set',preheat:'Joint preheated'};
+const DONE_T={amps:'Amps set',root:'Root in',thaw:'Frost off',buff:'Bevel buffed',land:'Land on',hang:'Clamp hung',lineup:'Joint lined up',fit:'Clamp shut',gap:'Gap set',preheat:'Joint preheated'};
 function watchJobs(){for(const n of PLAY.JOBS||[]){const r=PLAY.job[n];if(!r||r===seen[n])continue;seen[n]=r;if(r.skipped||!JOBDEF[n])continue;
  let sub=null;try{sub=JOBDEF[n].ban(r)}catch(e){}if(sub===null)continue;bannerShow(DONE_T[n]||(window.__W&&__W.jobs&&__W.jobs[n]&&__W.jobs[n].done)||jdef(n).t,sub||'')}}
 // ---------- Griff's captions get a name tag
