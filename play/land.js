@@ -117,7 +117,7 @@ function build(){T=THREE;for(const k of['base','end','rm','landT'])C[k]=cnv();pa
  END=new T.Mesh(endGeo(),new T.MeshStandardMaterial({side:T.DoubleSide,map:et,roughnessMap:rt,metalnessMap:rt,roughness:1,metalness:1,polygonOffset:true,polygonOffsetFactor:-2,polygonOffsetUnits:-2}));
  END.position.set(0,PY,0);END.receiveShadow=true;END.visible=false;scene.add(END);
  // the 4.5" grinder with a 1/4" grinding wheel (tools.js builds the 7" one; size 4.5 scales it down; older tools.js: scale it here)
- GR=TOOLS.grinder({size:4.5,disc:'wheel',side:'left'});const u=GR.userData;KG=u.size===4.5?(u.k||.68):.64;if(u.size!==4.5)GR.scale.setScalar(KG);
+ GR=TOOLS.grinder({size:4.5,disc:'wheel',side:'right'});const u=GR.userData;KG=u.size===4.5?(u.k||.68):.64;if(u.size!==4.5)GR.scale.setScalar(KG);
  const wm=u.discs.wheel.children[0],ws=(.00635/KG)/.0032;wm.scale.y=ws;WHEEL_Y=.06+.012+.0016*ws;// a 1/4" wheel is twice the 1/8" pipeline wheel
  GR.visible=false;scene.add(GR);FILE=handFile();
  const bm=new T.MeshStandardMaterial({color:0xd8dce0,roughness:.3,metalness:.95});for(let i=0;i<3;i++)BURR.push(burrMesh(bm));
@@ -127,7 +127,7 @@ function build(){T=THREE;for(const k of['base','end','rm','landT'])C[k]=cnv();pa
 const st0=PLAY.start;PLAY.start=function(){build();st0();BUFF=undefined;STEPS.push(stepLand)};// after buff.js's steps, so its work light is ours while we grind
 // ---------- the job
 PLAY.ACTS.unshift({label:()=>G.phase==='file'?'File the burr':'Put the land on',
- can:()=>built&&PLAY.ready('land')&&!PLAY.job.land&&!PLAY.tool&&!S.busy&&S.x>.25&&S.x<1.4&&S.z>-1.5&&S.z<.6,run:()=>enter()});
+ can:()=>built&&PLAY.ready('land')&&!PLAY.job.land&&!(PLAY.job.buff&&PLAY.job.buff.wantTouch)&&!PLAY.tool&&!S.busy&&S.x>.25&&S.x<1.4&&S.z>-1.5&&S.z<.6,run:()=>enter()});
 const LO_CAM=new THREE.PerspectiveCamera(),LK=new THREE.Vector3(),g0={p:new THREE.Vector3(),q:new THREE.Quaternion()},g1={p:new THREE.Vector3(),q:new THREE.Quaternion()};
 const portrait=()=>innerWidth/innerHeight<1;
 function enter(){if(!built||PLAY.tool)return;G.on=true;G.dir=1;G.glide=0;G.touched=false;G.touch=false;G.pid=null;g0.p.copy(cam.position);g0.q.copy(cam.quaternion);G.phc=G.ph;
@@ -159,15 +159,20 @@ function screenDir(dx,dy){_cr.set(1,0,0).applyQuaternion(cam.quaternion);_cu.set
 const RAY=new THREE.Raycaster(),_v2=new THREE.Vector2();
 function ctrlAngle(){_v2.set(G.sx/innerWidth*2-1,1-G.sy/innerHeight*2);RAY.setFromCamera(_v2,cam);const o=RAY.ray.origin,d=RAY.ray.direction;if(Math.abs(d.z)<1e-4)return null;
  const k=-o.z/d.z;if(k<=0)return null;const x=o.x+d.x*k,y=o.y+d.y*k-PY;if(Math.hypot(x,y)<.03)return null;return Math.atan2(x,y)}
-function frame(){const P=portrait(),a=P?.42:.4,D=P?.54:.5,s=Math.sin(G.phc),c=Math.cos(G.phc);LK.set(s*PR*a,PY+c*PR*a,0);
- _e.set(.12+s*.1,.22+c*.1,-1).normalize();g1.p.copy(LK).addScaledVector(_e,D);LO_CAM.position.copy(g1.p);LO_CAM.lookAt(LK);g1.q.copy(LO_CAM.quaternion)}
-const TOOL={body:true,
+// the whole pipe end in view, held still, so your thumb can follow the rim all the way round (audit: the close sliding view put most of the
+// rim off screen and moved under your thumb). The gauge in the corner reads the land.
+function frame(){const P=portrait(),fov=P?54:38,vh=fov*Math.PI/360,hh=Math.atan(Math.tan(vh)*innerWidth/innerHeight),D=PR*1.22/Math.tan(Math.min(vh,hh));LK.set(0,PY,0);
+ _e.set(.1,.2,-1).normalize();g1.p.copy(LK).addScaledVector(_e,D);LO_CAM.position.copy(g1.p);LO_CAM.lookAt(LK);g1.q.copy(LO_CAM.quaternion)}
+const _ba={x:0,z:0,yaw:0};let baSide=1;
+function bodyAt(){const T0=FILE&&FILE.visible?FILE:GR&&GR.visible?GR:null;if(!T0)return null;const gx=T0.position.x;if(Math.abs(gx)>.06)baSide=Math.sign(gx);
+ _ba.x=baSide*(PR+.5);_ba.z=T0.position.z-.42;_ba.yaw=Math.atan2(T0.position.x-_ba.x,T0.position.z-_ba.z);return _ba}
+const TOOL={body:true,bodyAt,
  ptr(type,e){if(type==='lost'){G.pid=null;G.touch=false;return}
   if(type==='down'){G.touched=true;if(G.pid!=null||G.dir<0)return;G.pid=e.pointerId;G.sx=e.clientX;G.sy=e.clientY;G.touch=true;const a=ctrlAngle();if(a!=null){G.target=a;if(G.phase==='grind')G.ph=a}return}
   if(e.pointerId!==G.pid)return;G.sx=e.clientX;G.sy=e.clientY;if(type==='up'){G.pid=null;G.touch=false}},
  cam(dt){G.glide=clamp(G.glide+G.dir*dt/.7,0,1);const f=ease(G.glide);
   if(G.dir>0){S.x=STANCE.x;S.z=STANCE.z;S.yaw=STANCE.yaw}
-  G.phc=wrapA(G.phc+wrapA(G.ph-G.phc)*(1-Math.exp(-dt*3)));frame();cam.position.lerpVectors(g0.p,g1.p,f);cam.quaternion.copy(g0.q).slerp(g1.q,f);
+  frame();cam.position.lerpVectors(g0.p,g1.p,f);cam.quaternion.copy(g0.q).slerp(g1.q,f);
   const P=portrait(),fz=lerp(P?78:62,P?54:38,f);if(Math.abs(cam.fov-fz)>.01){cam.fov=fz;cam.updateProjectionMatrix()}
   if(G.dir<0&&G.glide<=0){PLAY.tool=null;G.on=false;GR.visible=FILE.visible=false;setFade(1);$('camb').style.display='';window.SITE_SOUND&&SITE_SOUND.tool&&SITE_SOUND.tool('grinder.mp3',false)}}};
 // the rasp: a burst of filtered noise chopped by the file's teeth (Web Audio, no file to load)
@@ -187,7 +192,11 @@ function hands(r,l,dt){const P=PLAY.me,F=PLAY.bodyFx;if(!P||!F)return;const B=P.
  P.root.updateMatrixWorld(true);seeThrough(P,B,dt)}
 // your arm between your eyes and the end goes see-through (buff.js made the body's see-through-capable materials; only their opacity changes)
 const _sa=new THREE.Vector3(),_sb=new THREE.Vector3(),_so=new THREE.Vector3();
-function segHits(a,b,c,r){_sa.copy(a).project(cam);_sb.copy(b).project(cam);const asp=innerWidth/innerHeight;_sa.x*=asp;_sb.x*=asp;const dx=_sb.x-_sa.x,dy=_sb.y-_sa.y,l=dx*dx+dy*dy||1e-6,k=clamp(((c.x-_sa.x)*dx+(c.y-_sa.y)*dy)/l,0,1);return Math.hypot(_sa.x+dx*k-c.x,_sa.y+dy*k-c.y)<r}
+const _ci=new THREE.Vector3(),_cj=new THREE.Vector3();
+/* audit 2: only the part of an arm in front of the camera counts (a shoulder behind the camera projects to nonsense) */
+function clipNear(a,b){_ci.copy(a).applyMatrix4(cam.matrixWorldInverse);_cj.copy(b).applyMatrix4(cam.matrixWorldInverse);const n=-.08;
+ if(_ci.z>n&&_cj.z>n)return null;if(_ci.z>n)return[a.clone().lerp(b,(n-_ci.z)/(_cj.z-_ci.z)),b];if(_cj.z>n)return[a,b.clone().lerp(a,(n-_cj.z)/(_ci.z-_cj.z))];return[a,b]}
+function segHits(a,b,c,r){const cl=clipNear(a,b);if(!cl)return false;a=cl[0];b=cl[1];_sa.copy(a).project(cam);_sb.copy(b).project(cam);const asp=innerWidth/innerHeight;_sa.x*=asp;_sb.x*=asp;const dx=_sb.x-_sa.x,dy=_sb.y-_sa.y,l=dx*dx+dy*dy||1e-6,k=clamp(((c.x-_sa.x)*dx+(c.y-_sa.y)*dy)/l,0,1);return Math.hypot(_sa.x+dx*k-c.x,_sa.y+dy*k-c.y)<r}
 function setFade(f){const M=window.__B&&__B.G.mats;if(!M)return;const o=f<.99?f:1;for(const m of M)m.opacity=o}
 function seeThrough(P,B,dt){const F=PLAY.bodyFx;_so.set(0,PY,0).project(cam);const asp=innerWidth/innerHeight;_so.x*=asp;const rr=_sb.set(PR,PY,0).project(cam),r=Math.hypot(rr.x*asp-_so.x,rr.y-_so.y)*.95;
  let hit=false;for(const sd of['r','l']){const u=F.wp(B['upperarm_'+sd]),e=F.wp(B['lowerarm_'+sd]),h=F.wp(B['hand_'+sd]);if(segHits(u,e,_so,r)||segHits(e,h,_so,r)){hit=true;break}}
@@ -199,7 +208,7 @@ function grind(dt,t,live){const PRi=PR-WT,k0=binOf(G.ph),Lmm=G.land[k0],L=Lmm/10
  cp.set(rad.x*(PRi+L/2),PY+rad.y*(PRi+L/2),0);
  const dr=(GR.userData.discR||.06)-.02;_c.set(rad.x*(PR+dr),PY+rad.y*(PR+dr),0);
  // the motor runs back toward you and out from the rim, so it doesn't lie across the face you're watching
- _s.copy(bodyPt()).sub(cp);_s.z=0;_s.normalize();_x.copy(_s).multiplyScalar(.55).addScaledVector(rad,.8).normalize();_z.crossVectors(_x,_n).normalize();
+ _s.copy(bodyPt()).sub(cp);_s.z=0;_s.normalize();_x.copy(_s).multiplyScalar(.3).addScaledVector(rad,1).normalize();/* audit 2: handle out from the rim, your forearm at the edge of view */_z.crossVectors(_x,_n).normalize();
  _m.makeBasis(_x,_n,_z);GR.quaternion.setFromRotationMatrix(_m);GR.position.copy(_c).addScaledVector(_n,WHEEL_Y*KG+.0003+lerp(.012,0,G.c));
  if(G.c>.6)GR.position.add(_p.set(rnd(-1,1),rnd(-1,1),rnd(-1,1)).multiplyScalar(.0008));
  GR.userData.disc.rotation.y+=dt*70*G.spin;if(GR.userData.squeeze)GR.userData.squeeze(G.spin);GR.updateMatrixWorld(true);

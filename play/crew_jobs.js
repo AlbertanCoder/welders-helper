@@ -19,7 +19,8 @@ const NAMES=/^(Kurt|Moose|Smitty|Shayne|Rusty|Tanner):\s*(.*)$/;
 const say0=PLAY.say;
 PLAY.say=function(text,secs=4){say0(text,secs);if(window.UI&&UI.screen==='title'&&!PLAY._started)return;capUntil=clock+secs;
  const e=document.getElementById('say'),m=NAMES.exec(text);if(e&&m&&e.textContent===text){e.textContent='';const w=document.createElement('span');w.className='who';w.textContent=m[1].toUpperCase();e.appendChild(w);e.appendChild(document.createTextNode(m[2]))}};
-function crewSay(text,secs=3.5,o={}){queue.push({text,secs,until:clock+(o.ttl??10),pri:!!o.pri,calm:!!o.calm,then:o.then,ok:o.ok})}// calm: waits until your hands are free of a job; ok: still worth saying?
+function crewSay(text,secs=3.5,o={}){queue.push({text,secs,until:clock+(o.ttl??10),pri:!!o.pri,calm:!!o.calm||/^Dylan:/.test(text),// Dylan's gags wait till your hands are free (audit finding 20)
+ then:o.then,ok:o.ok})}// calm: waits until your hands are free of a job; ok: still worth saying?
 function pump(){queue=queue.filter(q=>q.until>clock&&(!q.ok||q.ok()));if(!queue.length||clock<capUntil+1.2)return;
  const i=queue.findIndex(q=>(q.pri||clock-lastCrew>=6)&&!(q.calm&&PLAY.tool));if(i<0)return;const q=queue.splice(i,1)[0];PLAY.say(q.text,q.secs);lastCrew=clock;if(q.then)q.then()}
 const after=(s,fn)=>timers.push([clock+s,fn]);

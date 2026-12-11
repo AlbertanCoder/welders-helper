@@ -45,7 +45,7 @@ function collide(){for(let k=0;k<2;k++)for(const b of BOX){const cx=Math.max(b[0
  S.x=Math.max(BOUND[0],Math.min(BOUND[1],S.x));S.z=Math.max(BOUND[2],Math.min(BOUND[3],S.z))}
 // ---------- things in reach: the context button shows the nearest one
 const ACTS=[
- {label:'Step over the pipe',can:()=>Math.abs(S.x)<1.3&&(S.z>1.95||S.z<-13)&&!S.busy,run:()=>{// over the welded string or past the hanging joint, never under the load
+ {label:'Step over the pipe',last:true,can:()=>Math.abs(S.x)<1.3&&(S.z>1.95||S.z<-.5)&&!S.busy,run:()=>{// over the welded string or past the hanging joint, never under the load
    const to=S.x>0?-.75:.75,from=S.x;busy(1.3,f=>{S.x=from+(to-from)*ease(f);S.y=Math.sin(f*Math.PI)*.3})}},
 ];
 let curAct=null;
@@ -54,24 +54,31 @@ function busy(dur,fn){S.busy={t:0,dur,fn}}
 // ---------- input
 const $=id=>document.getElementById(id);
 const touch={stick:null,look:null};
+// the tool in your hands listens to one finger: the newest one down (audit finding 6: a resting thumb used to keep the lock and the working
+// thumb did nothing). When the tool changes (a panel opens, a job ends) the old tool is told its finger's gone (finding 5).
+const TP={id:null,tool:null};
+function toolLost(){if(TP.tool&&TP.tool.ptr&&TP.id!=null)try{TP.tool.ptr('lost',{pointerId:TP.id})}catch(e){}TP.id=null;TP.tool=null}
+PLAY.toolFinger=()=>TP.id;
 addEventListener('DOMContentLoaded',()=>{
  const pad=$('touch'),ring=$('ring'),knob=$('knob');
- pad.addEventListener('pointerdown',e=>{e.preventDefault();pad.setPointerCapture(e.pointerId);hideHint();if(PLAY.tool){PLAY.tool.ptr('down',e);return}
+ pad.style.touchAction='none';// iPhone: never treat a hold or a drag on the 3D view as a scroll, a zoom or a long-press
+ pad.addEventListener('pointerdown',e=>{e.preventDefault();try{pad.setPointerCapture(e.pointerId)}catch(_){}hideHint();
+  if(PLAY.tool){if(TP.id!=null&&TP.id!==e.pointerId)toolLost();TP.id=e.pointerId;TP.tool=PLAY.tool;PLAY.tool.ptr('down',e);return}
   if(e.pointerType!=='mouse'&&e.clientX<innerWidth*.45&&!touch.stick){/* a mouse always looks; keys walk */touch.stick={id:e.pointerId,ox:e.clientX,oy:e.clientY};ring.style.left=knob.style.left=e.clientX+'px';ring.style.top=knob.style.top=e.clientY+'px';ring.style.display=knob.style.display='block'}
   else if(!touch.look)touch.look={id:e.pointerId,x:e.clientX,y:e.clientY};
   hideHint()});
- pad.addEventListener('pointermove',e=>{if(PLAY.tool){PLAY.tool.ptr('move',e);return}const s=touch.stick,l=touch.look;
+ pad.addEventListener('pointermove',e=>{if(PLAY.tool){if(e.pointerId===TP.id&&TP.tool===PLAY.tool)PLAY.tool.ptr('move',e);return}const s=touch.stick,l=touch.look;
   if(s&&e.pointerId===s.id){let dx=e.clientX-s.ox,dy=e.clientY-s.oy;const d=Math.hypot(dx,dy);if(d>STICK){dx*=STICK/d;dy*=STICK/d}
    IN.mx=dx/STICK;IN.my=dy/STICK;knob.style.left=(s.ox+dx)+'px';knob.style.top=(s.oy+dy)+'px'}
   else if(l&&e.pointerId===l.id){const lk=LOOK_K*(PLAY.lookMul||1);S.yaw-=(e.clientX-l.x)*lk;S.pitch=Math.max(-1.25,Math.min(.95,S.pitch-(e.clientY-l.y)*lk));l.x=e.clientX;l.y=e.clientY}});
- const up=e=>{if(PLAY.tool)PLAY.tool.ptr('up',e);if(touch.stick&&e.pointerId===touch.stick.id){touch.stick=null;IN.mx=IN.my=0;ring.style.display=knob.style.display='none'}if(touch.look&&e.pointerId===touch.look.id)touch.look=null};
- pad.addEventListener('pointerup',up);pad.addEventListener('pointercancel',up);
+ const up=e=>{if(PLAY.tool&&e.pointerId===TP.id&&TP.tool===PLAY.tool){PLAY.tool.ptr('up',e);TP.id=null;TP.tool=null}if(touch.stick&&e.pointerId===touch.stick.id){touch.stick=null;IN.mx=IN.my=0;ring.style.display=knob.style.display='none'}if(touch.look&&e.pointerId===touch.look.id)touch.look=null};
+ pad.addEventListener('pointerup',up);pad.addEventListener('pointercancel',up);pad.addEventListener('lostpointercapture',up);
  $('camb').addEventListener('click',e=>{e.stopPropagation();flipCam()});
  $('act').addEventListener('click',e=>{e.stopPropagation();doAct()});
  addEventListener('keydown',e=>{IN.keys[e.code]=true;if(e.code==='KeyC')flipCam();if(e.code==='KeyE'||e.code==='Space')doAct();hideHint()});
  addEventListener('keyup',e=>{IN.keys[e.code]=false});
  // the app losing focus (a call, the home bar, a notification) can swallow the finger lifting: let go of everything
- const letGo=()=>{IN.keys={};touch.stick=touch.look=null;IN.mx=IN.my=0;ring.style.display=knob.style.display='none';if(PLAY.tool&&PLAY.tool.ptr)PLAY.tool.ptr('lost',{pointerId:null})};
+ const letGo=()=>{IN.keys={};touch.stick=touch.look=null;IN.mx=IN.my=0;ring.style.display=knob.style.display='none';if(PLAY.tool&&PLAY.tool.ptr)PLAY.tool.ptr('lost',{pointerId:null});TP.id=null;TP.tool=null};
  addEventListener('blur',letGo);document.addEventListener('visibilitychange',()=>{if(document.hidden)letGo()});
 });
 let hintT=null;function hideHint(){if(hintT)return;hintT=setTimeout(()=>{const h=$('hint');if(h)h.style.opacity=0},2500)}
@@ -94,6 +101,7 @@ function move(dt){
 function headPos(out){const P=PLAY.me;if(P&&P.bones.Head){P.bones.Head.getWorldPosition(out);out.y+=.06}else out.set(S.x,S.y+1.6,S.z);return out}
 PLAY.cam=function(dt,t){
  dt=Math.min(dt,.05);
+ if(TP.tool&&TP.tool!==PLAY.tool)toolLost();
  if(PLAY.tool){if(touch.stick){const r=$('ring'),k=$('knob');if(r)r.style.display=k.style.display='none'}IN.mx=IN.my=0;touch.stick=touch.look=null;S.speed=0;S.vx=S.vz=0;S.headHidden=!PLAY.tool.body;S.dist=0;PLAY.tool.cam(dt,t)}else{
  move(dt);
  // third person pulls the camera back over your right shoulder; first person sits at your eyes
@@ -107,7 +115,7 @@ PLAY.cam=function(dt,t){
  // eyes adjusting: stepping into the light at the joint stops you down, back out in the dark opens up again
  const ex=window.SHACK&&inHoard(S.x,S.z)?PLAY.expIn:!window.SHACK&&Math.hypot(S.x,S.z)<1.8?.8:(Math.hypot(S.x-1.45,S.z-.65)<2.2?.75:1);S.exp+=(ex-S.exp)*(1-Math.exp(-dt*1.6));if(typeof fin!=='undefined'&&fin)fin.uniforms.exp.value=S.exp;
  // the context button: the nearest thing you can do
- let best=null;if(!PLAY.tool)for(const a of ACTS)if(a.can()){best=a;break}
+ let best=null;if(!PLAY.tool){for(const a of ACTS)if(!a.last&&a.can()){best=a;break}if(!best)for(const a of ACTS)if(a.last&&a.can()){best=a;break}}// 'last': only when no job wants the button (stepping over the pipe)
  const bl=best&&lbl(best);if(best!==curAct||bl!==PLAY._bl){curAct=best;PLAY._bl=bl;const b=$('act');if(b){b.style.display=best?'block':'none';if(best)b.textContent=bl}}
  // frame rate, and drop the resolution if the phone can't keep up
  fpsN++;fpsT+=dt;if(fpsT>=1){fps=fpsN/fpsT;fpsN=0;fpsT=0;const el=$('fps');if(el)el.textContent=Math.round(fps)+' fps'+(pr?' · '+pr.toFixed(2)+'x':'');

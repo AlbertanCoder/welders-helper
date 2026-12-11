@@ -63,14 +63,27 @@ function build(){T=THREE;TORCH.build();HB=TORCH.bins({NB,SPREAD,MAX:1,rate:h=>HE
 function skip(){G.melt.fill(FULL);G.dry.fill(FULL);G.done=true;OV.m.visible=false;PLAY.job.thaw={skipped:true,time:0,overheats:0,line:''}}
 // ---------- the job
 PLAY.ACTS.unshift({label:'Dry the frost off',can:()=>built&&PLAY.ready('thaw')&&!PLAY.job.thaw&&!PLAY.tool&&!S.busy&&S.x>.25&&S.x<1.4&&S.z>-1.5&&S.z<.6,run:()=>enter()});// where you stand to buff
-const STANCE={x:.55,z:-.42};
+// you stand back from the end, square to it and a step to its right (-x), and the torch comes in at the bevel from the front-right; the
+// torch's length sets how far back (play/torch.js moves you). The camera rides out past your left shoulder: the end in the middle, your
+// arms and the wand coming in from the right.
+const STANCE={x:-.25,z:-1.15};
 const LO=new THREE.PerspectiveCamera(),g0={p:new THREE.Vector3(),q:new THREE.Quaternion()},g1={p:new THREE.Vector3(),q:new THREE.Quaternion()};
 const portrait=()=>innerWidth/innerHeight<1;
-// your own eyes (your head's hidden), kneeling off the +x side of the end: the bevel at an angle, and the frosted band along the top
-// and down your side of the pipe
-function frame(){const P=portrait();g1.p.set(P?.32:.42,P?1.27:1.08,P?-.4:-.4);LO.position.copy(g1.p);LO.lookAt(.02,P?PY+.07:PY+.01,.05);g1.q.copy(LO.quaternion)}// upright: the end sits low, clear of the captions
-function enter(){G.on=true;G.dir=1;G.glide=0;G.touched=false;G.touch=false;G.pid=null;g0.p.copy(cam.position);g0.q.copy(cam.quaternion);frame();
- PLAY.tool=TOOL;S.x=STANCE.x;S.z=STANCE.z;S.yaw=Math.atan2(-STANCE.x,-STANCE.z)-Math.PI;S.pitch=-.5;TORCH.show(true);
+const BODY={root0:new THREE.Vector3(STANCE.x,0,STANCE.z),yaw0:Math.PI,lat:-.1,face:new THREE.Vector3(),// (the end's middle: set on enter, scene.js loads after this)
+ keep:R=>{R.z=Math.min(-.7,R.z);R.x=clamp(R.x,-.9,.9)},// in front of the end, never on it
+ limit:(d,aim,stand)=>{if(d.z>-.45){d.z=-.45;const h=Math.hypot(d.x,d.y)||1,s=Math.sqrt(1-.45*.45)/h;d.x*=s;d.y*=s}if(aim.y+d.y*stand<.12)d.y=(.12-aim.y)/stand;d.normalize()}};// the flame plays on the bevel from the front
+// the camera out past your left shoulder, a little lower than your eyes, so the end's face shows and your arms and the wand come in
+// from the right
+const CAMP={l:{side:.85,back:.1,up:-.25,fov:32},p:{side:.6,back:0,up:-.2,fov:52}};
+const _ce=new THREE.Vector3(),_cl=new THREE.Vector3();
+function frame(dt){const P=portrait();BODY.kneel=kneelOf(G.ph);TORCH.camAt(Object.assign(BODY,CAMP[P?'p':'l']),_ce);
+ _cl.set(.02,PY+(P?.17:.01),.03);// upright: the end sits below the captionsif(G.aim)_cl.lerp(G.aim,.2);
+ if(!G.camI||dt==null){G.camI=true;G.ce=_ce.clone();G.cl=_cl.clone()}else{const f=1-Math.exp(-dt*3);G.ce.lerp(_ce,f);G.cl.lerp(_cl,f)}
+ LO.position.copy(G.ce);LO.lookAt(G.cl);g1.p.copy(G.ce);g1.q.copy(LO.quaternion)}
+// standing for the top and the sides; knees bent into a half squat for the bottom of the end
+const kneelOf=ph=>.5*sm((-Math.cos(ph)-.2)/.8);
+function enter(){G.on=true;G.dir=1;G.glide=0;G.touched=false;G.touch=false;G.pid=null;G.aim=null;G.camI=false;BODY.face.set(0,PY,0);G.s0={x:S.x,z:S.z,yaw:S.yaw,pitch:S.pitch};g0.p.copy(cam.position);g0.q.copy(cam.quaternion);frame();
+ PLAY.tool=TOOL;S.x=STANCE.x;S.z=STANCE.z;S.yaw=BODY.yaw0;S.pitch=-.5;TORCH.show(true);
  $('camb').style.display='none';$('tdone').style.display='none';$('tback').style.display='block';
  const h=$('hint');if(h){h.textContent=matchMedia('(pointer:fine)').matches?'Drag the mouse round the pipe end':'Put your finger on the pipe end and slide it round the rim';h.style.opacity=1;setTimeout(()=>h.style.opacity=0,4000)}
  if(!G.t)PLAY.say("Griff: Just dry it off, don't cook it. Keep that torch moving round the end.",5)}
@@ -102,14 +115,14 @@ function fingerAngle(){_c.set(0,PY,.02).project(cam);const cx=(_c.x+1)/2*innerWi
  const fa=Math.atan2(dy,dx);let best=null,bd=9;for(let i=0;i<72;i++){const ph=i/72*2*Math.PI;_a.set(Math.sin(ph)*PR,PY+Math.cos(ph)*PR,.02).project(cam);
   const d=Math.abs(wrapA(Math.atan2((1-_a.y)/2*innerHeight-cy,(_a.x+1)/2*innerWidth-cx)-fa));if(d<bd){bd=d;best=ph}}return best}
 const ease=f=>f<.5?2*f*f:1-2*(1-f)*(1-f);
-const TOOL={body:false,// your head is hidden (the camera sits just off it); your arms still work the torch
+const TOOL={body:true,crouch:false,// your own body poses itself round the torch (play/torch.js)
 
  ptr(type,e){if(type==='lost'){G.pid=null;G.touch=false;return}
   if(type==='down'){G.touched=true;if(G.pid!=null||G.dir<0)return;G.pid=e.pointerId;G.sx=e.clientX;G.sy=e.clientY;G.touch=true;return}
   if(e.pointerId!==G.pid)return;G.sx=e.clientX;G.sy=e.clientY;if(type==='up'){G.pid=null;G.touch=false}},
- cam(dt){G.glide=clamp(G.glide+G.dir*dt/.7,0,1);const f=ease(G.glide);if(G.dir>0)frame();cam.position.lerpVectors(g0.p,g1.p,f);cam.quaternion.copy(g0.q).slerp(g1.q,f);
-  const P=portrait(),fb=P?78:62,fz=lerp(fb,P?60:47,f);if(Math.abs(cam.fov-fz)>.01){cam.fov=fz;cam.updateProjectionMatrix()}
-  if(G.dir<0&&G.glide<=0){PLAY.tool=null;G.on=false;TORCH.show(false);$('camb').style.display=''}}};
+ cam(dt){G.glide=clamp(G.glide+G.dir*dt/.7,0,1);const f=ease(G.glide);if(G.dir>0)frame(dt);cam.position.lerpVectors(g0.p,g1.p,f);cam.quaternion.copy(g0.q).slerp(g1.q,f);
+  const P=portrait(),fb=P?78:62,fz=lerp(fb,CAMP[P?'p':'l'].fov,f);if(Math.abs(cam.fov-fz)>.01){cam.fov=fz;cam.updateProjectionMatrix()}
+  if(G.dir<0&&G.glide<=0){PLAY.tool=null;G.on=false;TORCH.show(false);$('camb').style.display='';if(G.s0)Object.assign(S,G.s0)}}};// back where you were standing, where the camera's gone back to
 // ---------- every frame
 function stepThaw(dt,t){if(!built)return;
  HB.cool(dt);
@@ -123,8 +136,9 @@ function stepThaw(dt,t){if(!built)return;
  const hold=G.touch||G.bot!=null;if(G.touch){const a=fingerAngle();if(a!=null)G.target=a}
  const d=wrapA(G.target-G.ph),mx=W_MAX*dt,st=hold?clamp(d,-mx,mx):0;G.ph=wrapA(G.ph+st);G.w+=(Math.abs(st)/Math.max(dt,1e-4)-G.w)*(1-Math.exp(-dt*6));
  G.c+=((hold&&live?1:0)-G.c)*(1-Math.exp(-dt*(hold?8:5)));
- const rad=_n.set(Math.sin(G.ph),Math.cos(G.ph),0).clone(),aim=new THREE.Vector3(rad.x*PR,PY+rad.y*PR,.02);
- TORCH.pose(aim,rad,live,dt,{stand:lerp(.42,.24,G.c),dir:_d.copy(rad).multiplyScalar(1.2).add(_e.set(.15,.1,-.6)),flame:.7,light:.3});// out from the rim and toward the front, not up into your face; a lazier flame than preheat's
+ const rad=_n.set(Math.sin(G.ph),Math.cos(G.ph),0).clone(),aim=new THREE.Vector3(rad.x*PR,PY+rad.y*PR,.02);G.aim=aim;
+ BODY.kneel=kneelOf(G.ph);BODY.stand=lerp(.42,.24,G.c);BODY.flame=.7;BODY.light=.3;// a lazier flame than preheat's, further off till you're on it
+ TORCH.pose(aim,rad,live,dt,BODY);
  // the steel under the flame: frost melts at once, the steel warms (never past 50 °C), and once it's warm enough the water dries off
  if(live&&G.c>.05){const dwell=G.w<.3?1:.15;
   HB.warm(dt,G.ph,(k,wg)=>{G.melt[k]=Math.min(FULL,G.melt[k]+dt*MELT*wg);const f=clamp((G.heat[k]-WARM)/.3,0,1);G.dry[k]=Math.min(G.melt[k],G.dry[k]+dt*DRY*wg*f);
@@ -141,5 +155,5 @@ function stepThaw(dt,t){if(!built)return;
 // ---------- a stand-in helper for the tests: bot(1) circles steadily round the rim; bot(0) parks the flame on one spot
 function bot(dt){if(G.bot)G.target=G.ph+3.2*dt*1.5;else G.target=G.ph}
 const st0=PLAY.start;PLAY.start=function(){build();st0();STEPS.push(stepThaw)};
-window.__T={G,enter,leave,finish,bot:m=>{G.bot=m==null||m===false?null:m?1:0},paint,skip,TEMP,NB,FULL};
+window.__T={G,camp:CAMP,enter,leave,finish,bot:m=>{G.bot=m==null||m===false?null:m?1:0},paint,skip,TEMP,NB,FULL};
 })();

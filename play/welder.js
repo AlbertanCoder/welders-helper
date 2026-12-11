@@ -31,14 +31,16 @@ function skip(){A.amps=WANT;setKnob();PLAY.job.amps={skipped:true,set:WANT,want:
 // ---------- the job
 PLAY.ACTS.unshift({label:'Set the amps',can:()=>built&&PLAY.ready('amps')&&!PLAY.job.amps&&!PLAY.tool&&!S.busy&&Math.hypot(S.x-STAND.x,S.z-STAND.z)<1.5,run:()=>open('set')});
 // mode 'set': dial it to Griff's number for the pass. mode 'call': Griff called up or down (ask = +2 / -2); cb gets what you did.
-function open(mode,o={},cb=null){A.mode=mode;A.cb=cb;A.base=A.amps;A.ask=o.ask||0;A.want=o.want??WANT;A.on=true;A.dir=1;A.glide=0;A.t=0;A.acc=0;A.pid=null;A.botT=0;A.clicks=0;
+// a later pass (play/hotpass.js) opens 'set' with {want, pass:'hot pass'} and a cb: the result goes to cb, not PLAY.job.amps
+function open(mode,o={},cb=null){A.mode=mode;A.cb=cb;A.base=A.amps;A.ask=o.ask||0;A.want=o.want??WANT;A.pass=o.pass||'root';A.on=true;A.dir=1;A.glide=0;A.t=0;A.acc=0;A.pid=null;A.botT=0;A.clicks=0;
  A.prev=PLAY.tool;g0.p.copy(cam.position);g0.q.copy(cam.quaternion);frame();PLAY.tool=TOOL;
  if(mode==='set'){S.x=STAND.x;S.z=STAND.z;S.yaw=Math.atan2(STAND.x-KP.x,STAND.z-KP.z);S.pitch=-.1}
  $('camb').style.display='none';draw();showBox(true)}
 function frame(){const P=portrait();g1.p.copy(KP).addScaledVector(KN,P?.95:.78).addScaledVector(KS,P?.1:.28).add(V(0,P?.12:.08,0));
  LO.position.copy(g1.p);LO.lookAt(KP.clone().addScaledVector(KS,P?.1:.27).add(V(0,P?-.12:.02,0)));g1.q.copy(LO.quaternion)}
 function close(){if(!A.on||A.dir<0)return;A.dir=-1;A.glide=1;A.pid=null;showBox(false);
- if(A.mode==='set'){const off=A.amps-A.want,r={set:A.amps,want:A.want,off,time:Math.round(A.t)};
+ if(A.mode==='set'&&A.cb){const cb=A.cb;A.cb=null;cb({set:A.amps,want:A.want,off:A.amps-A.want,time:Math.round(A.t)})}
+ else if(A.mode==='set'){const off=A.amps-A.want,r={set:A.amps,want:A.want,off,time:Math.round(A.t)};
   r.line=Math.abs(off)<=2?`Griff: ${A.amps}? Dialed. Grab the rod can and get over here.`:`Griff: You set me at ${A.amps}? I said ${A.want}. …Fine. Rod can, let's go.`;
   A.result=r;PLAY.job.amps=r;setTimeout(()=>PLAY.say(r.line,6),700)}
  else if(A.cb){const cb=A.cb;A.cb=null;cb({asked:A.ask,turned:A.amps-A.base,amps:A.amps,time:A.t})}}
@@ -47,11 +49,11 @@ const TOOL={body:true,crouch:false,ptr(){},
   const P=portrait(),fb=P?78:62,fz=lerp(fb,P?52:40,f);if(Math.abs(cam.fov-fz)>.01){cam.fov=fz;cam.updateProjectionMatrix()}
   if(A.dir<0&&A.glide<=0){A.on=false;PLAY.tool=A.prev&&A.prev!==TOOL?A.prev:null;A.prev=null;if(!PLAY.tool)$('camb').style.display=''}}};
 // ---------- one amp a click
-function bump(n){if(!n)return;A.amps=clamp(A.amps+n,60,200);A.clicks+=Math.abs(n);setKnob();click();draw()}
+function bump(n){if(!n)return;A.amps=clamp(A.amps+n,60,230);A.clicks+=Math.abs(n);setKnob();click();draw()}
 function click(){const L=window.SITE_SOUND&&SITE_SOUND.live,c=L&&L.ctx;if(!c||c.state!=='running'||!L.master)return;
  const o=c.createOscillator(),g=c.createGain();o.type='square';o.frequency.value=2400;g.gain.setValueAtTime(.025,c.currentTime);g.gain.exponentialRampToValueAtTime(.0001,c.currentTime+.025);o.connect(g);g.connect(L.master);o.start();o.stop(c.currentTime+.03)}
 // the dial: an outer scale (90 to 170 A, the green band where Griff wants it) and the knob itself, which turns 12 degrees an amp
-function draw(){if(!cx)return;const W=cv.width,C=W/2,k=W/240,a0=-.75*Math.PI,span=1.5*Math.PI,lo=90,hi=170,ang=v=>a0+(clamp(v,lo,hi)-lo)/(hi-lo)*span,pt=(a,r)=>[C+Math.sin(a)*r,C-Math.cos(a)*r];
+function draw(){if(!cx)return;const W=cv.width,C=W/2,k=W/240,a0=-.75*Math.PI,span=1.5*Math.PI,lo=Math.round(((A.mode==='set'?A.want:A.base+A.ask)-40)/10)*10,hi=lo+80,ang=v=>a0+(clamp(v,lo,hi)-lo)/(hi-lo)*span,pt=(a,r)=>[C+Math.sin(a)*r,C-Math.cos(a)*r];
  cx.clearRect(0,0,W,W);const tgt=A.mode==='set'?A.want:A.base+A.ask;
  cx.lineCap='round';cx.strokeStyle='rgba(78,226,122,.85)';cx.lineWidth=14*k;cx.beginPath();cx.arc(C,C,108*k,ang(tgt-2)-Math.PI/2,ang(tgt+2)-Math.PI/2);cx.stroke();
  for(let v=lo;v<=hi;v+=2){const a=ang(v),big=v%10===0,[x0,y0]=pt(a,big?96*k:100*k),[x1,y1]=pt(a,110*k);cx.strokeStyle=big?'#f3efe6':'rgba(243,239,230,.55)';cx.lineWidth=(big?3:1.5)*k;cx.beginPath();cx.moveTo(x0,y0);cx.lineTo(x1,y1);cx.stroke();
@@ -64,7 +66,7 @@ function draw(){if(!cx)return;const W=cv.width,C=W/2,k=W/240,a0=-.75*Math.PI,spa
  {const[x0,y0]=pt(ka,kr*.25),[x1,y1]=pt(ka,kr*.9);cx.strokeStyle='#f2d21a';cx.lineWidth=6*k;cx.beginPath();cx.moveTo(x0,y0);cx.lineTo(x1,y1);cx.stroke()}
  // the read-out and what Griff asked for
  const d=A.amps-A.base;rd.innerHTML=`${A.amps}<small> A</small>`+(A.mode==='call'?`<em class="${d===A.ask?'ok':Math.abs(d)>Math.abs(A.ask)?'bad':''}">${d>0?'+':''}${d}</em>`:'');
- const t=A.mode==='set'?`Griff wants <b>${A.want}</b> for the root`:`Griff: <b>${A.ask>0?'UP':'DOWN'} ${Math.abs(A.ask)}</b> · it was ${A.base}`;if(ask._t!==t){ask._t=t;ask.innerHTML=t}}
+ const t=A.mode==='set'?`Griff wants <b>${A.want}</b> for the ${A.pass||'root'}`:`Griff: <b>${A.ask>0?'UP':'DOWN'} ${Math.abs(A.ask)}</b> · it was ${A.base}`;if(ask._t!==t){ask._t=t;ask.innerHTML=t}}
 function showBox(on){if(box)box.style.display=on?'flex':'none'}
 addEventListener('DOMContentLoaded',()=>{
  const css=document.createElement('style');css.textContent=`
@@ -81,11 +83,12 @@ addEventListener('DOMContentLoaded',()=>{
  box=document.createElement('div');box.id='apanel';box.innerHTML='<div class="q"></div><div class="r"></div><canvas width="480" height="480"></canvas><div class="row"><button class="dn" aria-label="Down one amp">−</button><button class="set">Set</button><button class="up" aria-label="Up one amp">+</button></div>';
  document.body.appendChild(box);cv=box.querySelector('canvas');cx=cv.getContext('2d');rd=box.querySelector('.r');ask=box.querySelector('.q');
  for(const ev of['pointerdown','pointerup','touchstart'])box.addEventListener(ev,e=>e.stopPropagation());
- const angAt=e=>{const r=cv.getBoundingClientRect();return Math.atan2(e.clientX-(r.left+r.width/2),(r.top+r.height/2)-e.clientY)};
+ const angAt=e=>{const r=cv.getBoundingClientRect(),x=e.clientX-(r.left+r.width/2),y=(r.top+r.height/2)-e.clientY;return Math.hypot(x,y)<r.width*.12?null:Math.atan2(x,y)};// near the middle the angle jumps about: ignored (audit: dial dead zone)
  cv.addEventListener('pointerdown',e=>{if(!A.on||A.dir<0)return;e.preventDefault();cv.setPointerCapture(e.pointerId);A.pid=e.pointerId;A.la=angAt(e);A.acc=0});
- cv.addEventListener('pointermove',e=>{if(e.pointerId!==A.pid)return;const a=angAt(e);let d=a-A.la;while(d>Math.PI)d-=2*Math.PI;while(d<-Math.PI)d+=2*Math.PI;A.la=a;A.acc+=d;
+ 
+ cv.addEventListener('pointermove',e=>{if(e.pointerId!==A.pid)return;const a=angAt(e);if(a==null)return;if(A.la==null){A.la=a;return}let d=a-A.la;while(d>Math.PI)d-=2*Math.PI;while(d<-Math.PI)d+=2*Math.PI;A.la=a;A.acc+=d;
   const n=Math.trunc(A.acc/STEP);if(n){A.acc-=n*STEP;bump(n)}});
- const up=e=>{if(e.pointerId===A.pid)A.pid=null};cv.addEventListener('pointerup',up);cv.addEventListener('pointercancel',up);
+ const up=e=>{if(e.pointerId===A.pid)A.pid=null};cv.addEventListener('pointerup',up);cv.addEventListener('pointercancel',up);cv.addEventListener('lostpointercapture',up);
  cv.addEventListener('wheel',e=>{if(!A.on)return;e.preventDefault();bump(e.deltaY<0?1:-1)},{passive:false});
  box.querySelector('.dn').addEventListener('click',e=>{e.stopPropagation();bump(-1)});box.querySelector('.up').addEventListener('click',e=>{e.stopPropagation();bump(1)});
  box.querySelector('.set').addEventListener('click',e=>{e.stopPropagation();close()});
@@ -93,7 +96,8 @@ addEventListener('DOMContentLoaded',()=>{
 // ---------- every frame: Griff asks for it, the arrow over the welder until you've been, the bot
 function step(dt,t){if(!built)return;
  const want=PLAY.ready('amps')&&!PLAY.job.amps&&!PLAY.job.runOff;
- ARROW.visible=want&&!A.on;if(ARROW.visible){ARROW.position.y=KP.y+.55+.05*Math.sin(t*3);ARROW.rotation.y+=dt*1.5}
+ ARROW.visible=false;// play/guide.js points the way now (A.need: a later pass wants the amps set, play/hotpass.js)
+ if(ARROW.visible){ARROW.position.y=KP.y+.55+.05*Math.sin(t*3);ARROW.rotation.y+=dt*1.5}
  if(want){A.since+=dt;const card=$('endcard'),cardUp=card&&card.style.display==='flex';
   if(!A.said&&!cardUp&&A.since>(PLAY.job.preheat&&PLAY.job.preheat.skipped?2:8)){A.said=true;A.nagT=30;PLAY.say(`Griff: Set me at ${WANT} for the root. Welder's on the truck.`,6)}
   else if(A.said&&!A.on&&!PLAY.tool&&PLAY._bl!=='Set the amps'){A.nagT-=dt;if(A.nagT<=0){A.nagT=30;PLAY.say(`Griff: The welder, on the truck. ${WANT}. Let's go, I'm getting cold.`,5)}}}
@@ -101,6 +105,6 @@ function step(dt,t){if(!built)return;
 // the stand-in helper: bot(1) turns it straight to the number (or exactly what he asked), bot(0) overshoots and sets it wrong
 function bot(dt){A.botT+=dt;if(A.botT<.25)return;A.botT=0;const good=!!A.bot,tgt=A.mode==='set'?(good?A.want:A.want-8):A.base+(good?A.ask:A.ask*2);
  if(A.amps!==tgt)bump(Math.sign(tgt-A.amps));else close()}
-window.AMPS={open,close,get amps(){return A.amps},set amps(v){A.amps=v;setKnob();draw()},on:()=>A.on,WANT,A,bump,stand:()=>STAND};
+window.AMPS={knob:()=>KP&&KP.clone(),open,close,get amps(){return A.amps},set amps(v){A.amps=v;setKnob();draw()},on:()=>A.on,WANT,A,bump,stand:()=>STAND};
 const st0=PLAY.start;PLAY.start=function(){st0();build()};
 })();

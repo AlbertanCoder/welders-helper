@@ -63,8 +63,11 @@ const css=document.createElement('style');css.textContent=`
 #uiJob .bar{height:6px;border-radius:3px;background:rgba(255,255,255,.12);margin-top:6px;overflow:hidden;display:none}
 #uiJob .bar i{display:block;height:100%;width:0;background:linear-gradient(90deg,var(--hot),#ffe2a8);transition:width .25s}
 #uiJob.done{border-left-color:#4ee27a}#uiJob.done .k{color:#7cf29a}
+/* info panels never take a touch meant for the work under them (audit: the clamp panel swallowed hammer swipes) */
+#fpanel,#fpanel *,#fchip,#lpanel,#lpanel *,#tpanel,#tpanel *,#ldpanel,#ldpanel *,#hpanel,#hpanel *,#rgpanel,#rgpanel *,#rglens,#wtip,#wcue,#hring,#guidePtr,#say,#uiBanner{pointer-events:none!important}
 #uiBanner{position:fixed;z-index:6;left:50%;top:50%;transform:translate(-50%,-50%) scale(.85);opacity:0;pointer-events:none;text-align:center;transition:opacity .35s,transform .35s}
 #uiBanner.show{opacity:1;transform:translate(-50%,-50%) scale(1)}
+#uiBanner.top{top:calc(env(safe-area-inset-top,0px) + 118px)}#uiBanner.top.show{transform:translate(-50%,0) scale(.7)}#uiBanner.top:not(.show){transform:translate(-50%,0) scale(.6)}
 #uiBanner .k{display:inline-flex;align-items:center;gap:8px;font:900 15px var(--ui-font);letter-spacing:.2em;color:#04140a;background:#4ee27a;border-radius:6px;padding:5px 14px;transform:skewX(-8deg)}
 #uiBanner .t{font:900 italic clamp(30px,7vh,48px)/1 var(--ui-font);text-transform:uppercase;margin-top:8px;color:#fff1c9;text-shadow:0 3px 0 #000,0 0 24px rgba(255,140,40,.6)}
 #uiBanner .s{font:800 17px var(--ui-font);letter-spacing:.08em;text-transform:uppercase;color:#ffd9a0;margin-top:6px;text-shadow:0 2px 8px rgba(0,0,0,.9)}
@@ -79,7 +82,7 @@ body.injob #say{bottom:max(16px,calc(env(safe-area-inset-bottom) + 8px));max-wid
 #camb{width:46px;height:46px;padding:0!important;display:grid;place-items:center;border-radius:50%!important;background:rgba(11,18,38,.72)!important;border:2px solid rgba(255,177,59,.35)!important}
 #fps{display:none;top:calc(max(10px,env(safe-area-inset-top)) + 52px)!important}
 body.showfps #fps{display:block}
-@media (orientation:portrait){#uiJob{box-sizing:border-box;max-width:calc(100vw - 196px)}
+@media (orientation:portrait){#uiJob{box-sizing:border-box;max-width:calc(100vw - 204px)}
  #say{bottom:max(124px,calc(env(safe-area-inset-bottom) + 114px))}
  body.injob #say{bottom:auto;top:calc(max(10px,env(safe-area-inset-top)) + 290px);max-width:84vw}
  #tdone{top:calc(max(10px,env(safe-area-inset-top)) + 124px)!important}#act{left:50%!important;right:auto!important;transform:translateX(-50%)}
@@ -115,7 +118,7 @@ function howTo(box,done){card(box,[div('How to play','uiH'),(()=>{const p=div(`<
  <b style="color:#ffb070">3. Put the land on.</b> Grind flat on the end till there's a penny land all round, then swipe the file over each burr inside.<br>
  <b style="color:#ffb070">4. Hang the clamp.</b> Pick it up off the skid, hang it halfway over the end, crank it hand-tight.<br>
  <b style="color:#ffb070">5. Signal the joint in.</b> Hold the arrows to talk the sideboom in: up, down, swing left or right, the middle stops it. Stop early, let it settle.<br>
- <b style="color:#ffb070">6. Crank it shut.</b> Close the clamp, then run the screw down over the high side till the hi-lo's out.<br>
+ <b style="color:#ffb070">6. Lock the clamp.</b> Pull the lever down till it locks, then run the screw down over the high side till the hi-lo's out.<br>
  <b style="color:#ffb070">7. Wedge the gap.</b> Set the wedge at the tight spot and hammer it to a penny gap; check all round with a rod stub.<br>
  <b style="color:#ffb070">8. Preheat.</b> Sweep the torch round both sides till the ring is green all round (no red), then tap Temp stick.<br>
  <span style="color:#ff9a8a">Never stand under the hanging joint.</span></div>`,'uiPanel');return p})(),btn('Back',done)])}
@@ -138,20 +141,25 @@ const st_=(o,k)=>o&&o.G&&o.G[k];
 const JOBDEF={
  thaw:{t:'Dry the frost off',has:()=>!!window.__T,on:()=>st_(window.__T,'on'),s:()=>RIM()+'Torch it till it\'s dry all round.',bar:()=>__T.G.pct,walk:'Walk to the open pipe end with the torch. Follow the orange arrow.',ban:r=>`${r.time??''}${r.time!=null?' s · ':''}dry all round`},
  buff:{t:'Buff the bevel',has:()=>!!window.__B,on:()=>st_(window.__B,'on'),s:()=>RIM()+'Slow and steady.'+(__B.G.pct>.9?' Tap Done when it\'s bright.':''),bar:()=>__B.G.pct,walk:'Walk to the open pipe end. Follow the orange arrow.',
-  ban:r=>r.misses&&(r.misses.length||r.flats.length)?null:`${r.clean}% bright · ${r.time} s`,redo:r=>r.misses&&(r.misses.length||r.flats.length)?'Touch up the bevel':null},
+  ban:r=>r.clean==null||(r.misses&&(r.misses.length||r.flats.length))?null:`${r.clean}% bright · ${r.time} s`,redo:r=>r.wantTouch?'Touch up the bevel':null},
  land:{t:'Put the land on',has:()=>!!window.__LD,on:()=>st_(window.__LD,'on'),s:()=>__LD.G.phase==='file'||__LD.G.file?(TOUCH?'Swipe along the inside edge over each burr.':'Drag along the inside edge over each burr.'):RIM()+'Grind it flat to a penny land all round.',bar:()=>__LD.G.pct,walk:'Back to the open pipe end.',ban:r=>`${r.thin&&r.thin.length?'thin at '+r.thin.join(', '):'penny land all round'}`},
  hang:{t:'Hang the clamp',has:()=>!!window.__F,on:()=>__F.status&&__F.status().job==='hang',s:()=>__F.status().hint,bar:()=>__F.status().bar,walk:'The clamp\'s on the skid by the joint.',ban:r=>'clamp hung, hand-tight'},
  lineup:{t:'Signal the joint in',has:()=>!!window.__L,on:()=>st_(window.__L,'on'),s:()=>TOUCH?'Hold the arrows to signal. Stop early, let it settle.':'W A S D or arrows to signal, Space stops. Stop early, let it settle.',walk:'Stand by the joint, out of the boom\'s way.',
   ban:r=>`${r.time} s · ${r.bumps?r.bumps+' bang'+(r.bumps>1?'s':''):'no bangs'}`},
- fit:{t:'Crank it shut, take out the hi-lo',has:()=>!!window.__F,on:()=>__F.status&&__F.status().job==='fit',s:()=>__F.status().hint,bar:()=>__F.status().bar,walk:'Back to the clamp.',ban:r=>`worst hi-lo ${r.worst!=null?(+r.worst).toFixed(1)+' mm':'ok'}`},
+ fit:{t:'Lock it, take out the hi-lo',has:()=>!!window.__F,on:()=>__F.status&&__F.status().job==='fit',s:()=>__F.status().hint,bar:()=>__F.status().bar,walk:'Back to the clamp.',ban:r=>`worst hi-lo ${r.worst!=null?(+r.worst).toFixed(1)+' mm':'ok'}`},
  gap:{t:'Wedge the gap',has:()=>!!window.__F,on:()=>__F.status&&__F.status().job==='gap',s:()=>__F.status().hint,bar:()=>__F.status().bar,walk:'Back to the clamp.',ban:r=>'penny gap all round'},
- preheat:{t:'Preheat the joint',has:()=>!!window.__H,on:()=>st_(window.__H,'on'),s:()=>RIM()+'Get it green all the way round.',bar:()=>__H.G.pct,walk:'Back to the joint.',
+ preheat:{t:'Preheat the joint',has:()=>!!window.__H,on:()=>st_(window.__H,'on'),s:()=>(TOUCH?'Slide your finger round the clock ring. ':'Drag the mouse round the clock ring. ')+'Get it green all the way round.',bar:()=>__H.G.pct,walk:'Back to the joint.',
   ban:r=>`${r.time} s · ${r.overheats?r.overheats+' hot spot'+(r.overheats>1?'s':''):'nice and even'}`}};
 JOBDEF.amps={t:'Set Griff\'s amps',has:()=>!!window.AMPS,on:()=>AMPS.on(),s:()=>(TOUCH?'Drag the dial':'Drag the dial or use the arrows')+' to Griff\'s number.',walk:'Walk to the welder on Griff\'s truck.',ban:r=>`set at ${r.set} amps`};
 JOBDEF.root={t:'Help Griff on the root',has:()=>!!window.__W,on:()=>{const p=__W.G.ph;return p!=='idle'&&p!=='done'},
- s:()=>({rod:'Catch his stub, then hand him a rod, butt first.',feather:(TOUCH?'Circle your finger':'Drag round')+' on the stop to feather it.',clamp:'Halfway: knock the clamp off. Tap it.',switch:'Over to the other side.'})[__W.G.ph]||'Watch the puddle. Be ready when he calls "Rod!"',
+ s:()=>({stub:'Catch his hot stub when he holds it out. Tap it.',final:'Catch his hot stub when he holds it out. Tap it.',rod:'Hand him a rod, butt first: drag it from the can to his glove.',feather:(TOUCH?'Circle your finger':'Drag round')+' on the stop to feather it.',clamp:'Halfway: knock the clamp off. Tap it.',switch:'Over to the other side.'})[__W.G.ph]||'Watch the puddle. Be ready when he calls "Rod!"',
  walk:'Back to the joint. Griff\'s ready to strike.',ban:r=>r.faults&&r.faults.length?`${r.faults.length} spot${r.faults.length>1?'s':''} for the X-ray to find`:'clean root, both sides'};
 for(const n of['rootgrind','hot','brush1','fill','brush2','cap','buffcap','mark'])JOBDEF[n]={t:n,has:()=>!!(window.__W&&__W.jobs&&__W.jobs[n]),on:()=>__W.jobs[n].on(),s:()=>__W.jobs[n].hint(),bar:()=>__W.jobs[n].bar&&__W.jobs[n].bar(),walk:'',ban:r=>r.line?'':''};
+const SPOTS=(a,ok,bad)=>a&&a.length?`${bad} at ${a.slice(0,4).join(', ')} o'clock`:ok;
+JOBDEF.rootgrind.ban=r=>SPOTS([...(r.tracksLeft||[]),...(r.humpsLeft||[])],(r.thin&&r.thin.length?'ground thin at '+r.thin.join(', '):'tracks open, stops down'),'left');
+JOBDEF.hot.ban=r=>(r.late?'late start · ':'')+SPOTS(r.faults&&r.faults.map(f=>f.clock),'clean hot pass','trouble');
+JOBDEF.brush1.ban=r=>SPOTS(r.slagLeft,'slag off all round','slag left');
+
 // the welding jobs describe themselves (play/weld.js: __W.jobs[name]={title,on(),hint(),bar(),walk}); fill in titles as they load
 function jdef(n){const d=JOBDEF[n];if(window.__W&&__W.jobs&&__W.jobs[n]){const w=__W.jobs[n];d.t=w.title||d.t;d.walk=w.walk||d.walk}return d}
 function tracker(){const list=(PLAY.JOBS||[]).filter(n=>JOBDEF[n]&&JOBDEF[n].has()),cur=PLAY._bl;
@@ -160,21 +168,21 @@ function tracker(){const list=(PLAY.JOBS||[]).filter(n=>JOBDEF[n]&&JOBDEF[n].has
  else{const n=list[idx],d=jdef(n);k=`Job ${idx+1} of ${list.length}`;t=d.t;
   let on=false;try{on=!!d.on()}catch(e){}
   if(on){try{s=d.s()}catch(e){s=''}try{const b=d.bar&&d.bar();bar=b==null||isNaN(b)?null:b}catch(e){}}
-  else s=cur&&cur.replace(/ again$/,'')===t?TAP():d.walk;
+  else s=cur&&cur!=='Step over the pipe'?TAP():((d.walk||'')+(/arrow/i.test(d.walk||'')?'':' Follow the orange arrow.')).trim();
   const prev=list[idx-1]&&PLAY.job[list[idx-1]],redo=list[idx-1]&&JOBDEF[list[idx-1]].redo;// a job Griff wants touched up still shows first
   if(prev&&redo&&redo(prev)&&!on){t=redo(prev);k=`Job ${idx} of ${list.length}`;s=cur&&/Touch|Buff/.test(cur)?TAP():'Griff found spots. Back to the open pipe end.'}}
  if(job._k!==k+t+s){job._k=k+t+s;job.querySelector('.k').textContent=k;job.querySelector('.t').textContent=t;job.querySelector('.s').textContent=s;job.classList.toggle('done',done)}
  const bb=job.querySelector('.bar');bb.style.display=bar==null?'none':'block';if(bar!=null)bb.firstChild.style.width=Math.round(Math.min(1,bar)*100)+'%'}
 // ---------- "job complete" banners
 let banT=null;const seen={};
-function bannerShow(t,s){banner.innerHTML=`<div class="k">${I.check} JOB COMPLETE</div><div class="t">${t}</div><div class="s">${s}</div>`;banner.classList.add('show');clearTimeout(banT);banT=setTimeout(()=>banner.classList.remove('show'),3200)}
-const DONE_T={amps:'Amps set',root:'Root in',thaw:'Frost off',buff:'Bevel buffed',land:'Land on',hang:'Clamp hung',lineup:'Joint lined up',fit:'Clamp shut',gap:'Gap set',preheat:'Joint preheated'};
+function bannerShow(t,s){banner.innerHTML=`<div class="k">${I.check} JOB COMPLETE</div><div class="t">${t}</div><div class="s">${s}</div>`;const busy=(PLAY.JOBS||[]).some(n=>{const d=JOBDEF[n];try{return d&&d.has()&&d.on()}catch(e){return false}});banner.classList.toggle('top',true);banner.classList.add('show');clearTimeout(banT);banT=setTimeout(()=>banner.classList.remove('show'),busy?1800:2400)}
+const DONE_T={amps:'Amps set',root:'Root in',rootgrind:'Root ground',hot:'Hot pass in',brush1:'Slag off',thaw:'Frost off',buff:'Bevel buffed',land:'Land on',hang:'Clamp hung',lineup:'Joint lined up',fit:'Clamp shut',gap:'Gap set',preheat:'Joint preheated'};
 function watchJobs(){for(const n of PLAY.JOBS||[]){const r=PLAY.job[n];if(!r||r===seen[n])continue;seen[n]=r;if(r.skipped||!JOBDEF[n])continue;
  let sub=null;try{sub=JOBDEF[n].ban(r)}catch(e){}if(sub===null)continue;bannerShow(DONE_T[n]||(window.__W&&__W.jobs&&__W.jobs[n]&&__W.jobs[n].done)||jdef(n).t,sub||'')}}
 // ---------- Griff's captions get a name tag
-const say0=PLAY.say;
+let sayAt=0,lastTool=null;const say0=PLAY.say;
 PLAY.say=function(text,secs=4){if(UI.screen==='title'&&!PLAY._started){(UI.held=UI.held||[]).push([text,secs]);return}
- say0(text,secs);const e=document.getElementById('say'),m=/^(.*?)\b(Griff|Dylan|Operator):\s*(.*)$/.exec(text);if(e&&m){e.textContent='';if(m[1])e.appendChild(document.createTextNode(m[1]));
+ say0(text,secs);sayAt=performance.now();const e=document.getElementById('say'),m=/^(.*?)\b(Griff|Dylan|Operator):\s*(.*)$/.exec(text);if(e&&m){e.textContent='';if(m[1])e.appendChild(document.createTextNode(m[1]));
   const w=document.createElement('span');w.className='who';w.textContent=m[2].toUpperCase();e.appendChild(w);e.appendChild(document.createTextNode(m[3]))}};
 // ---------- build, and keep it in step every frame
 addEventListener('DOMContentLoaded',()=>{
@@ -190,7 +198,18 @@ addEventListener('DOMContentLoaded',()=>{
   if(UI.screen==='pause')resume();else if(!UI.screen)showPause()}},true);
  document.addEventListener('visibilitychange',()=>{if(document.hidden&&!UI.screen&&PLAY._started)showPause()});
  apply();showTitle()});
-const st0=PLAY.start;PLAY.start=function(){st0();apply()};
+const st0=PLAY.start;PLAY.start=function(){st0();apply();setTimeout(()=>STEPS.push(placeSay),0)};// placed last in each frame, after every job has shown or hidden its buttons
+// one message strip (audit findings 17-19): the caption always sits just above whatever's at the bottom of the screen (the orange button,
+// Griff's weld button, the signal pad, the amps panel), never over the middle of the work; a caption from before a job opened clears
+const LOW=['act','wbtn','sigpad','apanel','fchip','fpanel','ldpanel','hpanel','rglens','rgpanel','tpanel','tdone','hint'];
+const RIGHT=['fpanel','ldpanel','lpanel','hpanel','rgpanel','tpanel','bpanel','wtip'];
+function placeSay(){if(job&&innerHeight>innerWidth){const jb=job.getBoundingClientRect().bottom;// held upright, the job panels sit just under the card, whatever its height
+  for(const id of RIGHT){const b=document.getElementById(id);if(b&&b.style.display!=='none'&&jb>0)b.style.top=Math.round(jb+10)+'px'}}
+ const e=document.getElementById('say');if(!e)return;let top=innerHeight;const w=Math.min(560,innerWidth*.84),x0=(innerWidth-w)/2,x1=x0+w;
+ for(const id of LOW){const b=document.getElementById(id);if(!b||b.style.display==='none')continue;const cs=getComputedStyle(b);if(cs.display==='none'||cs.visibility==='hidden'||+cs.opacity<.05)continue;
+  const r=b.getBoundingClientRect();if(r.width>2&&r.top>innerHeight*.35&&r.right>x0&&r.left<x1)top=Math.min(top,r.top)}
+ e.style.top='auto';e.style.bottom=top<innerHeight?(innerHeight-top+10)+'px':'max(16px,calc(env(safe-area-inset-bottom) + 8px))';
+ if(PLAY.tool!==lastTool){if(PLAY.tool&&performance.now()-sayAt>600)e.style.opacity=0;lastTool=PLAY.tool}}
 STEPS.push(()=>{if(!job)return;tracker();watchJobs();
  const B=window.__B&&__B.G,L=window.__L&&__L.G,inJob=!!PLAY.tool;document.body.classList.toggle('injob',inJob);job.style.display=UI.screen?'none':'block';pauseB.style.display=UI.screen?'none':'grid';
  ghost.style.display=TOUCH&&!inJob&&!UI.screen&&!(document.getElementById('ring').style.display==='block')?'flex':'none';

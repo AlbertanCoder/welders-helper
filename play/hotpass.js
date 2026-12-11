@@ -1,0 +1,79 @@
+'use strict';
+// play/hotpass.js: Step 13, the hot pass (Lincoln: start it within five minutes of the root, 160 to 200 A). Once the root's ground,
+// Griff calls "Bring me up to 180 for the hot pass": walk to the welder and dial it (play/welder.js's panel). Then he runs it himself
+// through the root's routine (play/weld.js WELD.runPass): hood down, a second, wider bead over the ground root, both sides top down,
+// hotter and faster (about 1.6 rods a side), sparks heavier. You're on rods only: catch his stub, hand him a rod butt first. No feathering.
+// What it costs: wagon tracks left by the grind trap slag (slag inclusion at that clock), spots ground thin blow through, the amps
+// off by 3 or more for a while trap slag (too cold) or blow through (too hot), a slow rod change leaves a cold stop, and a strike past
+// the five-minute clock (play/rootgrind.js keeps it) logs crack risk in the root.
+// The pass comes out under a dark grey slag crust (paint()); play/rootgrind.js's wire-brush job takes it off.
+// PLAY.job.hot = {faults:[{clock,kind,why}], late, startedAt (s after the root), amps, time, line}. kinds: slag, bt, tie, crack.
+// Loaded before play/rootgrind.js (its brush paints these ribbons at start).
+(function(){
+const PLAY=window.PLAY,S=PLAY.state,TAU=Math.PI*2,WANT=180,LIMIT=300;
+const H={ph:'idle',struck:false,hotAt:null,amps:null,bot:null,nag:0,said:0,thin:{},res:null};
+let built=false;const HB=[],HG=[];let SEED=null;
+const pick=a=>a[Math.floor(Math.random()*a.length)];
+const list=a=>[...new Set(a)].slice(0,3).map(c=>c+" o'clock").join(', ').replace(/, ([^,]*)$/,' and $1');
+// ---------- the hot pass bead: one ribbon a side like the root's, wider and fuller, sitting in the ground U
+function build(){const W=window.WELD;if(!W||!W.beadMat())return;const RB=W.RB(),gm=W.GLOW[0].material;
+ for(const s of[1,2]){const B=W.beadGeo(s,{r:PR-.0012,h:.0013,w:.0026});B.mesh=new THREE.Mesh(B.g,W.beadMat());B.mesh.visible=false;scene.add(B.mesh);
+  const L=new THREE.Mesh(B.gg,gm);L.visible=false;L.renderOrder=3;scene.add(L);HB.push(B);HG.push(L)}
+ SEED=new Float32Array(HB[0].g.attributes.position.count);for(let i=0;i<SEED.length;i++)SEED[i]=Math.random();
+ paint(()=>1);
+ if(PLAY.before('hot')){for(const B of HB){B.mesh.visible=true;B.g.setDrawRange(0,W.N*36)}H.ph='done';PLAY.job.hot={skipped:true,faults:[],late:false,line:''}}
+ built=true;STEPS.push(step)}
+// slag(ph) 0..1: the crust left at that angle round the pipe. Crust is dark glassy grey (a little lighter in patches); brushed is bright
+// steel with the pass's ripples, the toes a shade darker.
+function paint(slag){const W=window.WELD,M=7;
+ for(let s=0;s<2;s++){const C=HB[s].g.attributes.color;
+  for(let i=0;i<=W.N;i++){const sl=Math.max(0,Math.min(1,slag(W.phAt(s+1,i/W.N))));
+   for(let k=0;k<M;k++){const o=i*M+k,toe=k<1||k>M-2,cr=.035+.06*SEED[o]+(toe?0:.015),br=toe?.55:.86,v=cr+(br-cr)*(1-sl);
+    C.setXYZ(o,v*(sl>.5?.96:1),v*(sl>.5?.97:.99),v*(sl>.5?1.03:.97))}}C.needsUpdate=true}}
+// ---------- the job: the amps, then Griff runs it
+const near=(x,z,r)=>Math.hypot(S.x-x,S.z-z)<r;
+const atJoint=()=>Math.abs(S.x)>.2&&Math.abs(S.x)<2.6&&S.z>-2.1&&S.z<1.6;
+PLAY.ACTS.unshift({label:`Set the amps: ${WANT}`,can:()=>built&&H.ph==='amps'&&!PLAY.tool&&!S.busy&&window.AMPS&&near(AMPS.stand().x,AMPS.stand().z,1.5),run:()=>amps()});
+PLAY.ACTS.unshift({label:'Help Griff on the hot pass',can:()=>built&&H.ph==='ready'&&!PLAY.tool&&!S.busy&&atJoint(),run:()=>start()});
+function amps(){if(!window.AMPS||AMPS.on())return;AMPS.open('set',{want:WANT,pass:'hot pass'},r=>{H.amps=r;AMPS.A.need=false;H.ph='ready';H.nag=12;
+ setTimeout(()=>PLAY.say(Math.abs(r.off)<=2?`Griff: ${r.set}. Dialed. Rod can, let's go.`:`Griff: ${r.set}? I said ${WANT}. …Whatever. Rod can, let's go.`,5),700)})}
+function start(){if(H.ph!=='ready')return;H.ph='weld';H.thin={};const W=window.WELD;
+ W.runPass({name:'hot',beads:HB,glows:HG,rods:1.6,heat:1.7,want:WANT,done:end});if(H.bot!=null)W.G.bot=H.bot;
+ PLAY.say(pick(["Griff: Hot pass. Hood's down. Rod.","Griff: Let's burn 'er in. Rod, butt first."]),4)}
+function end(r){const RG=PLAY.job.rootgrind||{},f=[];
+ for(const c of RG.tracksLeft||[])f.push({clock:c,kind:'slag',why:'wagon tracks left'});
+ for(const c of RG.thin||[])f.push({clock:c,kind:'bt',why:'ground thin'});
+ for(const x of r.faults)f.push({clock:x.clock,kind:x.kind==='lof'?'slag':x.kind,why:x.kind==='lof'?'too cold: '+x.why:x.why});
+ const late=H.hotAt!=null&&H.hotAt>LIMIT;if(late)f.push({clock:6,kind:'crack',why:'hot pass late'});// the bottom carries the most strain
+ const of=k=>f.filter(x=>x.kind===k).map(x=>x.clock),bits=[];
+ if(of('slag').length)bits.push(`slag's trapped at ${list(of('slag'))}`);if(of('bt').length)bits.push(`blew through at ${list(of('bt'))}`);
+ if(of('tie').length)bits.push(`stops went cold at ${list(of('tie'))}`);if(late)bits.push('and that root sat too long, it can crack');
+ const line=bits.length?`Griff: Hot pass is in. ${bits.join(', ').replace(/^./,c=>c.toUpperCase())}. Brush it.`:pick(["Griff: Hot pass is in. Burned 'er in clean. Brush it.","Griff: That's in. Fucking dialed. Wire wheel, brush it."]);
+ const res={faults:f,late,startedAt:H.hotAt!=null?Math.round(H.hotAt):null,amps:H.amps?H.amps.set:null,rods:r.stops.length,time:r.time,line};H.res=res;H.ph='done';
+ PLAY.job.hot=res;PLAY.say(line,7)}
+// ---------- every frame: Griff calls for the amps and nags; once he strikes, the clock stops; the arc over a thin spot blows through
+function step(dt){if(!built||H.ph==='done')return;const W=window.WELD,RG=window.__RG;
+ if(H.ph==='idle'){if(!(PLAY.job.root&&PLAY.job.rootgrind))return;H.ph='amps';H.nag=2.5;H.said=0;if(window.AMPS)AMPS.A.need=true}
+ if(H.ph==='amps'&&!(window.AMPS&&AMPS.on())&&!PLAY.tool){H.nag-=dt;if(H.nag<=0){H.nag=24;PLAY.say(H.said++?`Griff: The welder. ${WANT}. Hot pass, let's go.`:`Griff: Bring me up to ${WANT} for the hot pass.`,5)}}
+ if(H.ph==='ready'&&!PLAY.tool){H.nag-=dt;if(H.nag<=0){H.nag=20;PLAY.say("Griff: I'm hooded up. Get over here with a rod.",4)}}
+ // the stand-in helper (tests): sets the amps, then helps on the pass (weld.js's own bot does the rods)
+ if(H.bot!=null&&!PLAY.tool){if(H.ph==='amps'&&window.AMPS){AMPS.A.bot=H.bot;amps()}else if(H.ph==='ready')start()}
+ if(H.ph!=='weld')return;const G=W.G;
+ if(!H.struck&&G.ph==='weld'){H.struck=true;H.hotAt=RG?RG.clock():0;
+  if(H.hotAt>LIMIT){PLAY.say("Griff: That's way past five minutes. Root's sat there cooling. Fuck.",4);window.DYLAN&&DYLAN.strike('slow')}}
+ // a spot ground paper thin: the hot pass blows through it (Griff hollers, a burst out the back)
+ if(G.ph==='weld'&&RG&&RG.thinAt){const ph=W.phAt(G.side,G.u),c=RG.thinAt(ph);if(c&&!H.thin[c]){H.thin[c]=1;PLAY.say(`Griff: Fuck! It's thin at ${c}, I'm blowing through!`,3);
+  const p=W.arcPoint(new THREE.Vector3());W.emit(p,new THREE.Vector3(Math.sin(ph),Math.cos(ph),-.3),1,3,40)}}}
+const st0=PLAY.start;PLAY.start=function(){st0();try{build()}catch(e){console.error('hot pass',e)}};
+// the job card (play/ui.js) and the test hooks
+const fmt=s=>{const a=Math.abs(Math.round(s));return Math.floor(a/60)+':'+String(a%60).padStart(2,'0')};
+const W_=window.__W=window.__W||{};W_.jobs=W_.jobs||{};
+W_.jobs.hot={title:'Hot pass',done:'Hot pass in',on:()=>H.ph==='amps'||H.ph==='ready'||H.ph==='weld',
+ hint:()=>{const RG=window.__RG,left=RG?LIMIT-RG.clock():0,clk=H.struck?'':left>=0?` Hot pass in ${fmt(left)}.`:` Late by ${fmt(left)}!`;
+  if(H.ph==='amps')return(PLAY._bl===`Set the amps: ${WANT}`?(matchMedia('(pointer:coarse)').matches?'Tap the orange button.':'Press E.'):`Walk to the welder on Griff's truck: ${WANT} amps.`)+clk;
+  if(H.ph==='ready')return(PLAY._bl==='Help Griff on the hot pass'?(matchMedia('(pointer:coarse)').matches?'Tap the orange button.':'Press E.'):'Back to the joint. Griff\'s ready to strike.')+clk;
+  return({stub:'Catch his hot stub. Tap it.',final:'Catch his hot stub. Tap it.',rod:'Hand him a rod, butt first: drag it from the can to his glove.',switch:'Over to the other side.',done:'Hot pass is in.'})[window.WELD&&WELD.G.ph]||'Watch the puddle. Be ready when he calls "Rod!"'},
+ bar:()=>{if(H.ph==='weld'&&window.WELD){const G=WELD.G;return G.side===1?G.u/2:.5+G.u/2}const RG=window.__RG;return RG?Math.max(0,1-RG.clock()/LIMIT):null},walk:'Walk to the welder on Griff\'s truck.'};
+window.HOT={beads:HB,glows:HG,paint,H,WANT,LIMIT};
+window.__HP={H,start,amps,end,struck:()=>H.struck,bot:m=>{H.bot=m;if(H.ph==='weld'&&window.WELD)WELD.G.bot=m}};
+})();

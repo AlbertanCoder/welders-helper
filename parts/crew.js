@@ -349,9 +349,20 @@ const Q=()=>new T.Quaternion(),wq=o=>o.getWorldQuaternion(Q()),wp=o=>o.getWorldP
 function setWorldQ(b,q){b.quaternion.copy(wq(b.parent).invert().multiply(q));b.updateMatrixWorld(true)}
 function rotW(b,axis,ang){if(!b||!ang)return;setWorldQ(b,Q().setFromAxisAngle(axis,ang).multiply(wq(b)))}
 function rotTo(b,from,to,f=1){const q=Q().setFromUnitVectors(from.normalize(),to.normalize());if(f<1)q.slerp(Q(),1-f);setWorldQ(b,q.multiply(wq(b)))}
-function ik2(a,b,c,target){const A=wp(a),Bp=wp(b),C=wp(c),la=A.distanceTo(Bp),lb=Bp.distanceTo(C);
+// arms (audit 2): the elbow hangs down and a little out from the body, the way a person's does, instead of wherever it was last;
+// a far reach brings the shoulder forward (up to ~17 degrees) before the arm goes straight. Legs keep the old knee rule.
+const ARM_OUT=.45,SHRUG=.3;
+function ik2(a,b,c,target,elbow){const arm=/^upperarm/.test(a.name);
+ if(arm&&a.parent&&/^clavicle/.test(a.parent.name)){const cl=a.parent,A0=wp(a),la0=A0.distanceTo(wp(b))+wp(b).distanceTo(wp(c)),r=target.distanceTo(A0)/la0;
+  if(r>.86){const Cp=wp(cl),f0=A0.clone().sub(Cp),t0=target.clone().sub(Cp),ang=f0.angleTo(t0);
+   if(ang>1e-3)rotTo(cl,f0,t0,Math.min(1,SHRUG*Math.min(1,(r-.86)/.14)/ang))}}
+ const A=wp(a),Bp=wp(b),C=wp(c),la=A.distanceTo(Bp),lb=Bp.distanceTo(C);
  const at=target.clone().sub(A),d=Math.min(at.length(),(la+lb)*.999),dir=at.normalize();
- const pole=Bp.clone().sub(A);pole.addScaledVector(dir,-pole.dot(dir));if(pole.lengthSq()<1e-8)return;pole.normalize();
+ let pole=Bp.clone().sub(A);
+ if(arm){const sp=a.parent&&a.parent.parent?wp(a.parent.parent):null,out=sp?A.clone().sub(sp):new T.Vector3();out.y=0;
+  const p2=elbow?elbow.clone():new T.Vector3(0,-1,0).addScaledVector(out.lengthSq()>1e-8?out.normalize():out,ARM_OUT);
+  p2.addScaledVector(dir,-p2.dot(dir));if(p2.lengthSq()>1e-4)pole=p2}
+ pole.addScaledVector(dir,-pole.dot(dir));if(pole.lengthSq()<1e-8)return;pole.normalize();
  const an=Math.acos(Math.max(-1,Math.min(1,(la*la+d*d-lb*lb)/(2*la*d))));
  const knee=A.clone().addScaledVector(dir,Math.cos(an)*la).addScaledVector(pole,Math.sin(an)*la);
  rotTo(a,Bp.clone().sub(A),knee.sub(A));const B2=wp(b);rotTo(b,wp(c).sub(B2),target.clone().sub(B2))}
@@ -469,7 +480,7 @@ function setupJob(P){const c=S.clips,hand=()=>({t:new T.Vector3(),on:0,w:0});
  P.reach=(sd,v)=>{const h=D.hands[sd];if(v){h.t.copy(v);h.on=1}else h.on=0};
  P.lookAt=v=>{D.look=v?v.clone():null;P.nextLook=0};
  P.sitAt=v=>{D.sitAt=v.clone();D.sitFix=false};
- P.lean=a=>{D.leanT=a};D.lean=0;D.leanT=0;// bend forward at the waist (pushing on a pipe)
+ P.lean=a=>{D.leanT=a};D.lean=0;D.leanT=0;P.drop=a=>{D.dropT=a};D.drop=0;D.dropT=0;// drop: sink the hips (a deeper squat; the pinned feet bend the knees)// bend forward at the waist (pushing on a pipe)
  P.busy=()=>D.path.length>0||D.wg>.05}
 function jobFrame(P,dt){const D=P.drv,r=P.root;let tw=0,moved=0;
  if(D.path.length){const tg=D.path[0],dx=tg.x-r.position.x,dz=tg.z-r.position.z,d=Math.hypot(dx,dz),last=D.path.length===1;
@@ -490,8 +501,12 @@ function jobFrame(P,dt){const D=P.drv,r=P.root;let tw=0,moved=0;
  const mv=D.wg>.01||D.fade<1||D.path.length>0;if((D.moving&&!mv)||D.repin){D.repin=false;for(const f of P.feet||[]){f.p=wp(f.ft);f.q=wq(f.ft)}}D.moving=mv}
 // a hand to a point (eased on and off): the pipe, a clamp, a lever, the torch wand
 function handsFrame(P){const D=P.drv,B=P.bones,k=1-Math.exp(-(P.dtl||.033)*5);
- D.lean+=(D.leanT-D.lean)*k;if(Math.abs(D.lean)>.005){const ax=charAxis(P,1,0,0);rotW(B.spine_01,ax,D.lean*.55);rotW(B.spine_02,ax,D.lean*.45)}
- for(const sd of['r','l']){const h=D.hands[sd];h.w+=((h.on?1:0)-h.w)*k;if(h.w<.01)continue;
+ // a far reach leans the body in first (audit 2: arms were locking straight): up to ~0.45 rad more, toward a target in front
+ let want=0;const fw=charAxis(P,0,0,1);for(const sd of['r','l']){const h=D.hands[sd];if(!h.on)continue;const u=B['upperarm_'+sd],s0=wp(u),L=s0.distanceTo(wp(B['lowerarm_'+sd]))+wp(B['lowerarm_'+sd]).distanceTo(wp(B['hand_'+sd])),to=h.t.clone().sub(s0);
+  if(to.dot(fw)>0)want=Math.max(want,clampN((to.length()/L-.85)*2.2,0,.45))}
+ D.autoL=(D.autoL||0)+(want-(D.autoL||0))*k;
+ D.lean+=(D.leanT-D.lean)*k;const ln=D.lean+D.autoL;if(Math.abs(ln)>.005){const ax=charAxis(P,1,0,0);rotW(B.spine_01,ax,ln*.55);rotW(B.spine_02,ax,ln*.45)}
+ for(const sd of['r','l']){const h=D.hands[sd];h.w+=((h.on?1:0)-h.w)*k;if(h.w<.01){relax(P,sd);continue}
   ik2(B['upperarm_'+sd],B['lowerarm_'+sd],B['hand_'+sd],wp(B['hand_'+sd]).lerp(h.t,sm(h.w)))}}
 
 // ---------- the walker: walks a long loop up the lane and back (no turning on the spot), at the clip's own stride so his feet plant
@@ -503,6 +518,10 @@ function walkFrame(P,dt,t){P.ws+=dt*P.sp;const u=(P.ws/P.plen)%1,pos=P.path.getP
  P.root.rotation.z=0;P.root.updateMatrixWorld(true);rotW(P.bones.pelvis,charAxis(P,0,0,1),-Math.max(-.12,Math.min(.12,turn*.18)));P.walking=true}
 
 // ---------- life on top of the base: weight shift with the feet pinned, breathing, cold shoulders, signals, head turns
+// a hanging arm keeps a soft bend (audit 2: the idle clip hangs them dead straight): the hand comes up and forward a few cm
+function relax(P,sd){const B=P.bones,u=B['upperarm_'+sd],l=B['lowerarm_'+sd],h=B['hand_'+sd];if(!u||!l||!h)return;
+ const s=wp(u),e=wp(l),c=wp(h);if(e.clone().sub(s).angleTo(c.clone().sub(e))>.3)return;
+ ik2(u,l,h,c.addScaledVector(charAxis(P,0,0,1),.05).add(new T.Vector3(0,.04,0)))}
 function lifeFrame(P,t){const DB=DBG();if(DB.includes('nolife'))return;const B=P.bones,w=P.w,crouch=P.pose&&/crouch|brace/.test(P.w.pose);
  const ax=charAxis(P,1,0,0),az=charAxis(P,0,0,1);
  const still=!w.loop&&!(P.drv&&(P.drv.moving||P.drv.mode==='sit'));
@@ -520,8 +539,9 @@ function lifeFrame(P,t){const DB=DBG();if(DB.includes('nolife'))return;const B=P
  rotW(B.clavicle_l,az,-(.05+.015*b));rotW(B.clavicle_r,az,.05+.015*b);
  if(w.signal)signal(P,t);
  if(!DB.includes('nolook'))look(P,t);
+ if(P.drv){const D=P.drv;D.drop+=(D.dropT-D.drop)*(1-Math.exp(-(P.dtl||.033)*4));if(D.drop>.002){const pel=B.pelvis,wpl=wp(pel);wpl.y-=D.drop;pel.position.copy(pel.parent.worldToLocal(wpl));pel.updateMatrixWorld(true)}}
  if(still&&!DB.includes('noik'))for(const f of P.feet){ik2(f.th,f.ca,f.ft,f.p);setWorldQ(f.ft,f.q)}
- if(P.drv)handsFrame(P);
+ if(P.drv)handsFrame(P);else if(!P.w.loop&&!P.pose&&!P.me){relax(P,'l');relax(P,'r')}
  if(P.stinger&&!DB.includes('noarc'))onTheArc(P)}
 
 // spotter: right arm out, forearm up, finger circling (hoist), then arm down, look, repeat
@@ -603,7 +623,14 @@ function meFrame(P,dt){const m=PLAY.state;P.root.position.set(m.x,m.y,m.z);P.roo
  if(tl){P.ct=(P.ct+dt)%P.cdur;sample(P.crouchA,P.ct,1);for(const[b,q]of P.grip)b.quaternion.multiply(q)}
  else{P.it=(P.it+dt)%P.idur;sample(P.idleA,P.it,1);const g=Math.min(1,m.speed/1.1);P.wt=(P.wt+dt*Math.max(m.speed,.0001)/P.wsp*(g>0?1:0))%P.wdur;if(g>.01)sample(P.walkA,P.wt,g);
  for(const[b,q]of P.curl)b.quaternion.multiply(q)}
- P.bones.Head.scale.setScalar(m.headHidden?.001:1);P.root.updateMatrixWorld(true)}
+ // first-person jobs (audit 2): your body kneels right behind the camera, facing where you look, so your forearms come into view
+ // from the lower corners onto the tool's handles, instead of reaching in from wherever you were standing
+ // a job can stand you where the work is (audit 2: the helper steps round to the side he's grinding, so his arms don't cross the pipe end)
+ const ba=PLAY.tool&&PLAY.tool.bodyAt&&PLAY.tool.bodyAt();if(ba){P.root.position.set(ba.x,P.root.position.y,ba.z);P.root.rotation.y=ba.yaw}
+ const fp=PLAY.tool&&PLAY.tool.fpBody;
+ if(fp){const d=cam.getWorldDirection(new T.Vector3());P.root.rotation.y=Math.atan2(d.x,d.z);P.root.updateMatrixWorld(true);
+  const want=cam.localToWorld(new T.Vector3(0,-.1,-.1));P.root.position.add(want.sub(wp(P.bones.Head)))}/* head just under and ahead of the eye: shoulders below the view, arms long enough to reach the work */
+ P.bones.Head.scale.setScalar(m.headHidden||fp?.001:1);P.root.updateMatrixWorld(true)}
 let simT=0;
 PARTS.stepCrew=function(dt){simT+=dt;const t=simT;cam.updateMatrixWorld();
  const arcK=typeof ARC_SPR!=='undefined'&&ARC_SPR[1]?ARC_SPR[1].material.color.b/4:0;

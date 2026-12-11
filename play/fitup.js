@@ -55,7 +55,7 @@ const SND={
  rattle:()=>{for(let i=0;i<6;i++)setTimeout(()=>ping([[1500+Math.random()*1200,.3,1]],.05,.035,3200),i*55)},
  stub:k=>k==='good'?ping([[2100,.3,1]],.05,.03,0):k==='loose'?[0,60,120].forEach(d=>setTimeout(()=>ping([[1700,.3,1]],.03,.025,0),d)):ping([[900,.3,1]],.03,.03,2000)};
 // ---------- the pieces (all made while loading, inside PLAY.start: nothing new after the warm-up)
-let ARROW,CL,LOOP,SCR,BLOCKP,CRANK,KNOB,NUT,LEVER,WEDGE,HAM,STUB,DRV,SPK,SKIDM,RB=0,built=false;const GL={},SLV={};
+const HALF={};let ARROW,CL,LOOP,SCR,BLOCKP,CRANK,KNOB,NUT,LEVER,WEDGE,HAM,STUB,DRV,SPK,SKIDM,RB=0,built=false;const GL={},SLV={};
 const SPN=48,SPP=new Float32Array(SPN*6),SPC=new Float32Array(SPN*6),SPS=[];
 function chainTex(){const t=canvasTex(256,32,(d,w,h)=>{d.clearRect(0,0,w,h);// 1/2" roller chain from the side: plates, then the pins showing through
  for(let i=0;i<8;i++){const x=i*32;d.fillStyle=i%2?'#3c3f43':'#4a4d52';d.beginPath();d.ellipse(x+16,16,15,10,0,0,7);d.fill();d.fillStyle='#8e9398';for(const p of[x+5,x+27]){d.beginPath();d.arc(p,16,4.5,0,7);d.fill()}}});
@@ -72,24 +72,39 @@ function build(){const T=THREE;RB=PR+.03;
  const red=new T.MeshStandardMaterial({color:0xa3271c,roughness:.55,metalness:.35}),stl=new T.MeshStandardMaterial({color:0xa4a9ae,roughness:.32,metalness:.9}),
   dk=new T.MeshStandardMaterial({color:0x5e6267,roughness:.42,metalness:.85});
  const mg=a=>T.BufferGeometryUtils.mergeBufferGeometries(a),at=(g,a,r,z)=>g.applyMatrix4(new T.Matrix4().makeRotationZ(-a).setPosition(Math.sin(a)*r,Math.cos(a)*r,z));
- CL=new T.Group();CL.name='chainClamp';LOOP=new T.Group();CL.add(LOOP);
- // jack bars along the pipe, a lug at each end for the two chains; the main block at 12 o'clock takes the crank screw
- const bars=[];for(let i=0;i<NBAR;i++){const a=barA(i);bars.push(at(new T.BoxGeometry(.024,.016,.22),a,RB,0));for(const z of[-.075,.075])bars.push(at(new T.BoxGeometry(.03,.014,.022),a,RB+.012,z))}
- bars.push(at(new T.BoxGeometry(.075,.03,.17),0,PR+.05,0),at(new T.BoxGeometry(.02,.03,.03),0,PR+.078,0).translate(-.045,0,0));
- LOOP.add(new T.Mesh(mg(bars),red));
- const ch=[];for(const z of[-.075,.075]){const g=new T.CylinderGeometry(PR+.037,PR+.037,.013,96,1,true);g.rotateX(HP);g.translate(0,0,z);ch.push(g)}
- LOOP.add(new T.Mesh(mg(ch),new T.MeshStandardMaterial({map:chainTex(),alphaTest:.5,side:T.DoubleSide,roughness:.45,metalness:.85})));
+ CL=new T.Group();CL.name='cageClamp';LOOP=new T.Group();CL.add(LOOP);
+ // the hand-lever cage clamp (audit finding 21; Sawyer/Tipton style, research/ref): two halves hinged at 6 o'clock, each two flat steel rings
+ // (one each side of the weld) joined by shoes that sit on the pipe; at 12 a swing eye-bolt drops into a slotted lug and a spinner nut snugs
+ // it; a long lever pulls it shut and locks over centre; a carry handle at 10:30. The jack screws ride in the shoes.
+ const HZ=RB+.022,arc=(a0,a1,r0,r1,w,z)=>{const g=new T.LatheGeometry([new T.Vector2(r0,-w/2),new T.Vector2(r1,-w/2),new T.Vector2(r1,w/2),new T.Vector2(r0,w/2),new T.Vector2(r0,-w/2)],24,a0,a1-a0);g.rotateX(-HP);g.translate(0,0,z);return g};
+ const half=sd=>{const g=new T.Group();g.position.set(0,-HZ,0);LOOP.add(g);const red_=[],stl_=[],a0=sd>0?.02:Math.PI+.02,a1=sd>0?Math.PI-.02:TAU-.02;
+  for(const z of[-.092,.092])red_.push(arc(a0,a1,RB-.006,RB+.02,.016,z));// the twin flat rings
+  for(let i=0;i<NBAR;i++){const a=barA(i);if((Math.sin(a)>0)!==(sd>0))continue;red_.push(at(new T.BoxGeometry(.032,.014,.2),a,RB,0));// a shoe
+   for(const z of[-.045,.045])red_.push(at(new T.BoxGeometry(.026,.018,.022),a,RB+.012,z))}// the boss each jack screw runs through
+  for(const z of(sd>0?[-.075,.025]:[-.025,.075]))stl_.push(new T.CylinderGeometry(.011,.011,.046,12).rotateX(HP).translate(0,-HZ,z));// hinge knuckles
+  if(sd>0){red_.push(at(new T.BoxGeometry(.012,.04,.05),.13,RB+.03,0).translate(.006,0,0),at(new T.BoxGeometry(.012,.04,.05),.13,RB+.03,0).translate(-.006,0,0));// the slotted lug
+   red_.push(at(new T.BoxGeometry(.02,.024,.03),.36,RB+.02,.07))}// the lever's pivot block
+  else{red_.push(at(new T.BoxGeometry(.03,.026,.04),-.13,RB+.024,0));// the eye-bolt's pivot block
+   const hp=a=>V(Math.sin(a)*(RB+.075),Math.cos(a)*(RB+.075),0);// carry handle: two posts and a grip, at 10:30
+   for(const z of[-.06,.06])red_.push(at(new T.BoxGeometry(.016,.07,.014),-.8,RB+.045,z));const gr=new T.CylinderGeometry(.011,.011,.14,12).rotateX(HP);gr.translate(hp(-.8).x,hp(-.8).y,0);stl_.push(gr)}
+  for(const q of red_)q.translate(0,HZ,0);for(const q of stl_)q.translate(0,HZ,0);
+  g.add(new T.Mesh(mg(red_),red));if(stl_.length)g.add(new T.Mesh(mg(stl_),dk));return g};
+ HALF.a=half(1);HALF.b=half(-1);
+ const pin=new T.Mesh(new T.CylinderGeometry(.005,.005,.2,8).rotateX(HP),stl);pin.position.set(0,-HZ,0);LOOP.add(pin);
  // the jack screws: one draw call, each placed every frame (the joint-side ones ride on the new joint)
  const sg=mg([new T.CylinderGeometry(.0055,.0055,.06,8).translate(0,.03,0),new T.CylinderGeometry(.0105,.0105,.011,6).translate(0,.066,0),new T.CylinderGeometry(.009,.009,.004,10).translate(0,.002,0)]);
  SCR=new T.InstancedMesh(sg,stl,NBAR*2);SCR.instanceMatrix.setUsage(T.DynamicDrawUsage);SCR.frustumCulled=false;LOOP.add(SCR);
- // the crank: a screw across the top of the block, a hex nut that walks along it, the crank arm and knob going round
- const cs=new T.Mesh(new T.CylinderGeometry(.008,.008,.16,10).rotateZ(HP),stl);cs.position.set(.03,PR+.078,0);LOOP.add(cs);
- NUT=new T.Mesh(new T.CylinderGeometry(.015,.015,.016,6).rotateZ(HP),dk);NUT.position.set(.08,PR+.078,0);LOOP.add(NUT);
- CRANK=new T.Group();CRANK.position.set(.11,PR+.078,0);LOOP.add(CRANK);
+ // the eye-bolt (on the left half) across the top into the lug, the spinner nut that snugs it, its spinner handle going round
+ const B_=HALF.b,o=V(0,HZ,0);const cs=new T.Mesh(new T.CylinderGeometry(.0075,.0075,.16,10).rotateZ(HP),stl);cs.position.set(.03,PR+.078,0).add(o);B_.add(cs);
+ const eye=new T.Mesh(new T.TorusGeometry(.013,.005,8,16).rotateY(HP),stl);eye.position.set(-.052,PR+.078,0).add(o);B_.add(eye);
+ NUT=new T.Mesh(new T.CylinderGeometry(.015,.015,.016,6).rotateZ(HP),dk);NUT.position.set(.08,PR+.078,0);B_.add(NUT);NUT.userData.o=o;
+ CRANK=new T.Group();CRANK.position.set(.11,PR+.078,0).add(o);B_.add(CRANK);
  const arm=new T.Mesh(new T.BoxGeometry(.009,.085,.016).translate(0,.04,0),dk);CRANK.add(arm);
  KNOB=new T.Mesh(new T.CylinderGeometry(.011,.011,.05,10).rotateZ(HP).translate(.026,.08,0),new T.MeshStandardMaterial({color:0x1c1d1f,roughness:.8}));CRANK.add(KNOB);
- LEVER=new T.Group();LEVER.position.set(-.03,PR+.066,.07);LOOP.add(LEVER);LEVER.add(new T.Mesh(new T.BoxGeometry(.012,.11,.01).translate(0,.055,0),red));
- BLOCKP=new T.Object3D();BLOCKP.position.set(-.005,PR+.07,.045);LOOP.add(BLOCKP);// where your other hand steadies it
+ // the lever (on the right half): a long bar with a rubber grip, up when open, pulled down over the top to lock
+ LEVER=new T.Group();LEVER.position.set(Math.sin(.36)*(RB+.03),Math.cos(.36)*(RB+.03),.07).add(o);HALF.a.add(LEVER);
+ LEVER.add(new T.Mesh(new T.BoxGeometry(.014,.26,.012).translate(0,.13,0),red));LEVER.add(new T.Mesh(new T.CylinderGeometry(.012,.012,.08,10).translate(0,.23,0),new T.MeshStandardMaterial({color:0x1c1d1f,roughness:.85})));
+ BLOCKP=new T.Object3D();BLOCKP.position.set(Math.sin(-.8)*(RB+.075),Math.cos(-.8)*(RB+.075)+HZ,0);HALF.b.add(BLOCKP);// your other hand on the carry handle
  scene.add(CL);
  // the skid it waits on: two layers of crossed 4x6s
  const tb=[];for(const z of[-.28,.28])tb.push(new T.BoxGeometry(.9,.1,.14).translate(0,.05,z));for(const x of[-.28,.28])tb.push(new T.BoxGeometry(.14,.1,.9).translate(x,.15,0));
@@ -140,15 +155,23 @@ const seam=(ph,r=PR)=>V(Math.sin(ph)*r,PY+Math.cos(ph)*r,0);
 const RC=new THREE.Raycaster();
 function hitPipe(x,y,r=PR){RC.setFromCamera({x:x/innerWidth*2-1,y:1-y/innerHeight*2},cam);const o=RC.ray.origin,d=RC.ray.direction,oy=o.y-PY;
  const a=d.x*d.x+d.y*d.y,b=2*(o.x*d.x+oy*d.y),c=o.x*o.x+oy*oy-r*r,D=b*b-4*a*c;if(D<0||a<1e-9)return null;const t=(-b-Math.sqrt(D))/(2*a);return t>0?o.clone().addScaledVector(d,t):null}
+// a tap on the pipe end itself (its face or the opening) counts as "right at the end" (audit finding 23): the cylinder test above runs
+// on past the end into thin air, so tapping the end you can see used to do nothing
+function hitEnd(x,y){RC.setFromCamera({x:x/innerWidth*2-1,y:1-y/innerHeight*2},cam);const o=RC.ray.origin,d=RC.ray.direction;if(Math.abs(d.z)<1e-6)return null;
+ const t=-o.z/d.z;if(t<=0)return null;const q=o.clone().addScaledVector(d,t);return Math.hypot(q.x,q.y-PY)<PR+.05?q:null}
+function hitHang(x,y){let h=hitPipe(x,y,PR+.02);const e=hitEnd(x,y);if(e&&(!h||h.z>.09||h.z<-.06))h=new THREE.Vector3(e.x,e.y,0);return h}
 // ---------- the clamp, every frame: on the skid, carried, held up to the pipe, or hung; chain slack, crank, lever, screws
-function clampVis(dt){const slack=G.placed?1-Math.min(1,G.crank/SNUG):1,s=1+.14*slack,hang=G.carry||G.placed||(G.on&&G.job==='hang');
- LOOP.scale.set(s,s,1);LOOP.position.set(0,hang?-(s-1)*(PR+.022):0,0);// a slack loop hangs off its top
- const turns=G.crank+G.shut;CRANK.rotation.x=-turns*TAU;NUT.position.x=.09-Math.min(.1,turns*.0055);
- G.lever+=((G.shutDone?1:0)-G.lever)*(1-Math.exp(-dt*10));LEVER.rotation.z=G.lever*1.35;
+function clampVis(dt){const slack=G.placed?1-Math.min(1,G.crank/SNUG):1;
+ // open on its hinge while it's carried or held up; set on the pipe it closes, a hair loose till the nut's snug
+ const want=G.placed?.035*slack:(G.carry||(G.on&&G.job==='hang'))?1:.04;G.open=(G.open??want)+(want-(G.open??want))*(1-Math.exp(-dt*8));
+ HALF.a.rotation.z=-G.open*.75;HALF.b.rotation.z=G.open*.75;SCR.visible=G.open<.06;
+ const turns=G.crank+G.shut;CRANK.rotation.x=-turns*TAU;NUT.position.x=.09-Math.min(.1,turns*.0055);NUT.position.y=PR+.078+NUT.userData.o.y;
+ G.lever+=((G.shutDone?1:G.shut/BITE)-G.lever)*(1-Math.exp(-dt*20));LEVER.rotation.z=G.lever*1.35;
  if(G.placed)CL.position.set(0,PY,G.hz),CL.quaternion.identity();
- else if(G.on&&G.job==='hang'){CL.position.copy(cam.localToWorld(_v.set(.1,-.13,-.55)));CL.quaternion.identity()}// held up in front of you
+ else if(G.on&&G.job==='hang'){CL.position.copy(cam.localToWorld(_v.set(.02,-.2,-.6)));CL.quaternion.identity()}// held up in front of you
  else if(G.carry){const f=_v.set(-Math.sin(S.yaw),0,-Math.cos(S.yaw)),r=_w.set(-Math.cos(S.yaw),0,Math.sin(S.yaw));// in your hands by its sides, the hoop in front of you
-  CL.position.set(S.x+f.x*.5,1.08,S.z+f.z*.5);_m.makeBasis(r,_u.set(0,1,0),f);CL.quaternion.setFromRotationMatrix(_m)}
+  // by its carry handle in your right hand, low at your side, edge-on to the way you walk: out of your view (audit finding 11)
+  CL.position.set(S.x-r.x*.4+f.x*.12,.56,S.z-r.z*.4+f.z*.12);_m.makeBasis(f,_u.set(0,1,0),_s.copy(r).negate());CL.quaternion.setFromRotationMatrix(_m);CL.rotateZ(-.8)}
  else{CL.position.set(SKID.x,.235,SKID.z);CL.quaternion.setFromEuler(new THREE.Euler(-HP,0,.4))}
  if(G.anim){const a=G.anim;a.t+=dt;const f=ease(Math.min(1,a.t/a.dur));CL.position.lerpVectors(a.p0,CL.position.clone(),f);CL.quaternion.copy(a.q0).slerp(_q.copy(CL.quaternion),f);if(a.t>=a.dur)G.anim=null}
  // the screws: the laid side ones come down onto the pipe as it snugs; the joint side ones ride the new joint (backed off until it shuts)
@@ -168,7 +191,7 @@ function handsVis(dt){const on=G.on&&G.glide>.05,ph=G.ph;let r=null,ra=null,l=nu
  HAM.visible=STUB.visible=DRV.visible=false;
  if(on&&(ph==='aim'||ph==='crank'||ph==='shut'||(G.job==='hang'&&ph==='done'))){const bz=V(0,0,1).applyQuaternion(CL.quaternion);
   l=BLOCKP.getWorldPosition(V(0,0,0));la=bz;
-  if(ph==='aim'||!G.placed){r=LOOP.localToWorld(V(-.005,PR+.07,-.04));ra=bz}else{r=KNOB.localToWorld(V(.026,.08,0));ra=V(1,0,0).applyQuaternion(CRANK.getWorldQuaternion(_q))}}
+  if(ph==='aim'||!G.placed){const k=RB+.022,g=2.1;r=HALF.a.localToWorld(V(Math.sin(g)*(RB+.01),Math.cos(g)*(RB+.01)+k,0));ra=bz}/* by the right half's ring, low, not over the pipe end you're aiming at */else{r=KNOB.localToWorld(V(.026,.08,0));ra=V(1,0,0).applyQuaternion(CRANK.getWorldQuaternion(_q))}}
  else if(on&&ph==='hilo'&&G.sel>=0){const i=G.sel,a=barA(i),rr=PR+(G.d.x*Math.sin(a)+G.d.y*Math.cos(a))/1000+.0005+.071,p=LOOP.localToWorld(V(Math.sin(a)*rr,Math.cos(a)*rr,-.045));
   const rad=V(Math.sin(a),Math.cos(a),0);DRV.visible=true;DRV.position.copy(p);DRV.quaternion.setFromUnitVectors(V(0,1,0),rad).multiply(_q.setFromAxisAngle(V(0,1,0),G.st[i]*TAU));
   r=p.clone().addScaledVector(rad,.14);ra=rad}
@@ -192,7 +215,7 @@ function pick(){G.carry=true;SND.rattle();sayOnce('pick',"Kurt: Halfway over the
 function nearEnd(){return S.x>.2&&S.x<2.6&&S.z>-1.3&&S.z<1.6}
 function enter(job){if(G.on&&G.job===job)return;G.job=job;G.on=true;G.dir=1;G.glide=0;g0.p.copy(cam.position);g0.q.copy(cam.quaternion);PLAY.tool=TOOL;PT.id=null;
  if(G.t0[job]==null)G.t0[job]=G.t;
- if(job==='hang'){G.carry=true;G.ph=G.placed?'crank':'aim'}
+ if(job==='hang'){G.carry=!G.placed;G.ph=G.placed?'crank':'aim'}
  else if(job==='fit'){if(!G.inited)initFit();if(!JT.on)startJoint();G.ph=G.shutDone?'hilo':'shut';if(!G.shutDone)sayOnce('shut',"Kurt: She's in. Crank 'er shut till the shoes bite.",3.5)}
  else{if(!G.inited)initFit();if(!JT.on){startJoint();G.shut=BITE;G.shutDone=true}G.ph=G.wAt==null?'wedge':'hammer';introGap()}
  S.x=.8;S.z=.6;S.yaw=Math.atan2(.8,.6);if(PLAY.me)PLAY.me.root.visible=false;// your body steps aside: the view is your hands
@@ -249,11 +272,20 @@ function camTarget(dt){const P=portrait();
   g1.p.set(sa*r,Math.max(.2,PY+ca*r),P?.46:.52);LO.position.copy(g1.p);G.lookPh=(G.lookPh??fo)+wrapA(fo-(G.lookPh??fo))*(1-Math.exp(-dt*4));LO.lookAt(Math.sin(G.lookPh)*la,PY+Math.cos(G.lookPh)*la,-.02)}
  g1.q.copy(LO.quaternion)}
 const PT={id:null,x0:0,y0:0,x:0,y:0,t0:0,rx:0,ry:0,rh:null,lx:0,ly:0,moved:0};
+// your thumb going round the part on screen (the spinner nut's hub, the screw): the angle round it, not the heading of your swipe, so a
+// fast or tight circle never drops a turn (audit finding C). Clockwise on screen = clockwise turn.
+function hubOf(){if(G.ph==='crank')return CRANK.getWorldPosition(V(0,0,0));if(G.ph==='hilo'&&G.sel>=0){const a=barA(G.sel);return LOOP.localToWorld(V(Math.sin(a)*(RB+.04),Math.cos(a)*(RB+.04),-.045))}return null}
+function around(){const h=hubOf();if(!h)return circle();const c=scr(h),dx=PT.x-c.x,dy=PT.y-c.y;if(Math.hypot(dx,dy)<12){PT.ha=null;return 0}
+ const a=Math.atan2(dx,-dy);const d=PT.ha==null?0:wrapA(a-PT.ha);PT.ha=a;return d/TAU}
+// the lever: it sits where your thumb is round its pivot, from up (open) to down over the top (locked), and shuts the clamp as it goes
+function leverTo(){const pv=LEVER.getWorldPosition(V(0,0,0)),up=LEVER.parent.localToWorld(LEVER.position.clone().add(V(0,.26,0))),P=scr(pv),U=scr(up);
+ const a=Math.atan2(PT.x-P.x,-(PT.y-P.y)),a0=Math.atan2(U.x-P.x,-(U.y-P.y));if(Math.hypot(PT.x-P.x,PT.y-P.y)<16)return;
+ const ang=cl(-wrapA(a-a0),0,1.35);shutBy(ang/1.35*BITE-G.shut)}
 function circle(){const dx=PT.x-PT.rx,dy=PT.ry-PT.y;if(Math.hypot(dx,dy)<6)return 0;PT.rx=PT.x;PT.ry=PT.y;const h=Math.atan2(dx,dy);let turn=0;
  if(PT.rh!=null){const dh=wrapA(h-PT.rh);if(Math.abs(dh)<1.3)turn=dh/TAU}PT.rh=h;return turn}// a clockwise circle on screen = a turn clockwise
 function onTap(x,y){const ph=G.ph;
- if(ph==='aim'){const h=hitPipe(x,y,PR+.02);if(h&&h.z>-.06&&h.z<.6)place(h.z)}
- else if(ph==='crank'&&G.hz>.09){const h=hitPipe(x,y,PR+.02);if(h&&h.z>-.06&&h.z<.6){G.anim={t:0,dur:.45,p0:CL.position.clone(),q0:CL.quaternion.clone()};G.tries++;if(h.z<=.09){G.hz=HUNG_Z;sayOnce('snug',"Kurt: Snug 'er up, not cranked yet.",3.5)}else G.hz=Math.min(.45,h.z);SND.rattle()}}
+ if(ph==='aim'){const h=hitHang(x,y);if(h&&h.z>-.06&&h.z<.6)place(h.z)}
+ else if(ph==='crank'&&G.hz>.09){const h=hitHang(x,y);if(h&&h.z>-.06&&h.z<.6){G.anim={t:0,dur:.45,p0:CL.position.clone(),q0:CL.quaternion.clone()};G.tries++;if(h.z<=.09){G.hz=HUNG_Z;sayOnce('snug',"Kurt: Snug 'er up, not cranked yet.",3.5)}else G.hz=Math.min(.45,h.z);SND.rattle()}}
  else if(ph==='hilo'){let b=-1,bd=Math.max(60,innerHeight*.12);for(let i=0;i<NBAR;i++){const a=barA(i),rr=PR+(G.d.x*Math.sin(a)+G.d.y*Math.cos(a))/1000+.07,p=scr(LOOP.localToWorld(V(Math.sin(a)*rr,Math.cos(a)*rr,-.045)));const d=Math.hypot(p.x-x,p.y-y);if(p.z<1&&d<bd){bd=d;b=i}}if(b>=0)select(b)}
  else if(ph==='wedge'){const h=hitPipe(x,y,PR+.01);if(h&&Math.abs(h.z)<.1)setWedge(Math.atan2(h.x,h.y-PY))}}
 function swing(){if(G.wAt==null)return;const dx=PT.x-PT.x0,dy=PT.y-PT.y0,dist=Math.hypot(dx,dy),dur=Math.max(.03,performance.now()/1000-PT.t0);
@@ -261,16 +293,16 @@ function swing(){if(G.wAt==null)return;const dx=PT.x-PT.x0,dy=PT.y-PT.y0,dist=Ma
  // where the swing passes closest to the wedge head
  const sx=PT.x-PT.x0,sy=PT.y-PT.y0,l2=sx*sx+sy*sy||1,k=cl(((H.x-PT.x0)*sx+(H.y-PT.y0)*sy)/l2,0,1),sd=Math.hypot(PT.x0+sx*k-H.x,PT.y0+sy*k-H.y);
  const s=dist<12?.45:cl(dist/dur/1400,.3,1),R=Math.max(46,innerHeight*.1);
- if(sd<R){const along=Math.abs(dx*ix+dy*iy)/(il*(dist||1));blow(dist<12||along>.6?'drive':'side',s)}
+ if(sd<R){const along=(dx*ix+dy*iy)/(il*(dist||1));blow(dist<12||along>.45?'drive':Math.abs(along)<.6?'side':'drive',s)}/* along the wedge into the gap drives it; across it knocks it back (audit: 'swipe down' only worked for some wedge angles) */
  else{const h=hitPipe(PT.x0,PT.y0)||hitPipe(PT.x,PT.y);if(h&&Math.abs(h.z)<.14)blow('bevel',s,h);else G.ham={t:0,kind:'miss'}}}
 function stubDrag(){const ph=G.stub.ph,a=scr(seam(ph-.06)),b=scr(seam(ph+.06)),tx=b.x-a.x,ty=b.y-a.y,L=Math.hypot(tx,ty)||1,mv=((PT.x-PT.lx)*tx+(PT.y-PT.ly)*ty)/L;
  PT.lx=PT.x;PT.ly=PT.y;G.stub.ph=wrapA(ph+cl(mv/L*.12,-.25,.25))}
 const TOOL={body:false,crouch:false,
  ptr(type,e){if(type==='lost'){PT.id=null;return}const live=G.dir>0&&G.glide>=1;
-  if(type==='down'){if(PT.id!=null||!live)return;PT.id=e.pointerId;PT.x0=PT.x=PT.rx=PT.lx=e.clientX;PT.y0=PT.y=PT.ry=PT.ly=e.clientY;PT.t0=performance.now()/1000;PT.rh=null;PT.moved=0;return}
+  if(type==='down'){if(PT.id!=null)return;PT.id=e.pointerId;PT.x0=PT.x=PT.rx=PT.lx=e.clientX;PT.y0=PT.y=PT.ry=PT.ly=e.clientY;PT.t0=performance.now()/1000;PT.rh=null;PT.ha=null;PT.moved=0;if(G.ph==='shut'&&live)leverTo();return}
   if(e.pointerId!==PT.id)return;PT.x=e.clientX;PT.y=e.clientY;PT.moved=Math.max(PT.moved,Math.hypot(PT.x-PT.x0,PT.y-PT.y0));
   if(type==='up'){PT.id=null;if(G.ph==='hammer'){swing();return}if(PT.moved<14&&performance.now()/1000-PT.t0<.6)onTap(PT.x0,PT.y0);return}
-  const ph=G.ph;if(ph==='crank')crankBy(circle());else if(ph==='shut')shutBy(circle());else if(ph==='hilo'&&G.sel>=0)applyScrew(G.sel,circle());else if(ph==='stub')stubDrag()},
+  const ph=G.ph;if(ph==='crank')crankBy(around());else if(ph==='shut')leverTo();else if(ph==='hilo'&&G.sel>=0)applyScrew(G.sel,around());else if(ph==='stub')stubDrag()},
  cam(dt){G.glide=cl(G.glide+G.dir*dt/.7,0,1);const f=ease(G.glide);if(G.dir>0)camTarget(dt);cam.position.lerpVectors(g0.p,g1.p,f);cam.quaternion.copy(g0.q).slerp(g1.q,f);
   const P=portrait(),fz=mix(P?78:62,P?66:50,f);if(Math.abs(cam.fov-fz)>.01){cam.fov=fz;cam.updateProjectionMatrix()}
   if(G.dir<0&&G.glide<=0)endTool()}};
@@ -293,13 +325,13 @@ function drawPanel(){const c=pctx,W=256,C=128;c.clearRect(0,0,W,W);const ph=G.ph
  else{const a=G.wAt!=null?G.wAt:G.gp.t;big=gapAt(a).toFixed(1);small='mm gap at '+clockOf(a)}
  c.fillStyle='#f3efe6';c.font='900 40px system-ui,sans-serif';c.fillText(big,C,C-8);c.font='700 17px system-ui,sans-serif';c.fillStyle='#c6cfe2';c.fillText(small,C,C+24)}
 function hint(){const ph=G.ph,mouse=!TOUCH;
- if(!G.on){if(PLAY.job.hang||!PLAY.ready('hang'))return'';return G.carry?'Carry it to the open pipe end.':'Pick up the chain clamp off the skid by the pipe end.'}
+ if(!G.on){if(PLAY.job.hang||!PLAY.ready('hang'))return'';return G.placed?'It\'s hung. Tap Crank the clamp and snug it hand-tight.':G.carry?'Carry it to the open pipe end.':'Pick up the clamp off the skid by the pipe end.'}
  if(ph==='aim')return mouse?'Click the pipe end to hang it halfway over.':'Tap the pipe end to hang it halfway over.';
  if(ph==='crank')return G.hz>.09?'Tap the very end of the pipe to slide it halfway over.':G.crank>OVER?'Too tight: circle the other way to back it off.':G.crank>=SNUG?'Snug. Let go.':(mouse?'Drag circles clockwise to crank it snug.':'Circle your thumb clockwise to crank it snug.');
- if(ph==='shut')return G.shutDone?'Shoes are biting.':`Crank it shut: ${Math.max(1,Math.ceil(BITE-G.shut))} more turn${BITE-G.shut>1?'s':''}.`;
+ if(ph==='shut')return G.shutDone?'Locked. Shoes are biting.':(mouse?'Drag the lever down over the top till it locks.':'Pull the lever down over the top with your thumb till it locks.');
  if(ph==='hilo'){const w=worst();return G.sel<0?`Worst ${w.w.toFixed(1)} mm at ${clockOf(w.at)}. Tap the screw over the high side.`:(mouse?'Drag circles: clockwise runs it down, back the other way.':'Circle clockwise to run it down; the other way backs it off.')}
  if(ph==='wedge')return mouse?'Click the tight spot on the gap to set a wedge.':'Tap the tight spot on the gap to set a wedge.';
- if(ph==='hammer')return G.w<.05?(mouse?'Drag down across the wedge to hit it.':'Swipe down on the wedge to drive it.'):gapAt(G.wAt)>GHI?'Too open: swipe sideways on the wedge to knock it back.':'Drive it till the gap reads green, then Rod stub.';
+ if(ph==='hammer')return G.w<.05?(mouse?'Drag from the green ring along the wedge, into the gap, to drive it.':'Swipe from the green ring along the wedge, into the gap, to drive it.'):gapAt(G.wAt)>GHI?(mouse?'Too open: drag across the wedge to knock it back.':'Too open: swipe across the wedge to knock it back.'):'Drive it till the gap reads green, then Rod stub.';
  if(ph==='stub')return mouse?'Drag along the gap to slide the stub round.':'Slide your finger along the gap to run the stub round.';
  return''}
 function uiVis(t){const live=G.on&&G.dir>0&&G.glide>=1,ph=G.ph,pan=live&&(G.job==='fit'||G.job==='gap')&&ph!=='fin'&&!(G.job==='fit'&&ph==='shut');showUI(live);
@@ -309,7 +341,7 @@ function uiVis(t){const live=G.on&&G.dir>0&&G.glide>=1,ph=G.ph,pan=live&&(G.job=
  const d=$('tdone');if(live){const lab=ph==='hilo'&&worst().w<HMAX&&worst().w>=HOK?'Good enough':ph==='hammer'&&G.w>.15?'Rod stub':ph==='stub'?'Hammer':null;
   d.style.display=lab?'block':'none';if(lab&&d.textContent!==lab)d.textContent=lab}
  // the ring on what your thumb works: the crank knob, the chosen screw, the wedge head
- if(cue){let p=null;if(live){if(ph==='crank'||ph==='shut')p=KNOB.localToWorld(V(.026,.08,0));else if(ph==='hilo'&&G.sel>=0){const a=barA(G.sel),rr=PR+(G.d.x*Math.sin(a)+G.d.y*Math.cos(a))/1000+.07;p=LOOP.localToWorld(V(Math.sin(a)*rr,Math.cos(a)*rr,-.045))}
+ if(cue){let p=null;if(live){if(ph==='crank')p=KNOB.localToWorld(V(.026,.08,0));else if(ph==='shut'&&!G.shutDone)p=LEVER.localToWorld(V(0,.23,0));// the lever's gripelse if(ph==='hilo'&&G.sel>=0){const a=barA(G.sel),rr=PR+(G.d.x*Math.sin(a)+G.d.y*Math.cos(a))/1000+.07;p=LOOP.localToWorld(V(Math.sin(a)*rr,Math.cos(a)*rr,-.045))}
    else if(ph==='hammer'&&WEDGE.visible)p=WEDGE.localToWorld(V(0,.21,0))}
   cue.style.display=p?'block':'none';if(p){const s=scr(p);cue.style.left=s.x+'px';cue.style.top=s.y+'px';cue.style.borderColor=ph==='hammer'&&gapAt(G.wAt)>GHI?'#ffb020':'#4ee27a'}}}
 addEventListener('DOMContentLoaded',()=>{
@@ -345,15 +377,16 @@ function step(dt,t){if(!built)return;
  clampVis(dt);wedgeVis(dt);jointVis();handsVis(dt);stepSparks(dt);uiVis(t);
  if(G.carry&&!PLAY.tool)carryHands();
  // the orange arrow: over the clamp on its skid, then over the pipe end while you carry it
- const aw=PLAY.ready('hang')&&!PLAY.job.hang&&!PLAY.tool&&!G.placed;ARROW.visible=aw;if(aw){ARROW.position.set(G.carry?0:SKID.x,(G.carry?PY+.55:.75)+.05*Math.sin(t*3),G.carry?.12:SKID.z);ARROW.rotation.y+=dt*1.5}}
+ const aw=false;ARROW.visible=false;// play/guide.js points the way now
+ if(aw){ARROW.position.set(G.carry?0:SKID.x,(G.carry?PY+.55:.75)+.05*Math.sin(t*3),G.carry?.12:SKID.z);ARROW.rotation.y+=dt*1.5}}
 // carrying it: your two hands on the top of the clamp, out in front (seen in first person at the bottom of the view)
-function carryHands(){const P=PLAY.me,F=PLAY.bodyFx;if(!P||!F)return;const B=P.bones;
- F.ik2(B.upperarm_r,B.lowerarm_r,B.hand_r,LOOP.localToWorld(V(-RB-.02,.03,0)));F.ik2(B.upperarm_l,B.lowerarm_l,B.hand_l,LOOP.localToWorld(V(RB+.02,.03,0)));P.root.updateMatrixWorld(true)}
+function carryHands(){const P=PLAY.me,F=PLAY.bodyFx;if(!P||!F)return;const B=P.bones;CL.updateMatrixWorld(true);
+ F.ik2(B.upperarm_r,B.lowerarm_r,B.hand_r,BLOCKP.getWorldPosition(V(0,0,0)));P.root.updateMatrixWorld(true)}// your right hand on the carry handle
 // ---------- the jobs offer themselves on the context button
 PLAY.ACTS.unshift(
  {label:'Pick up the clamp',can:()=>built&&PLAY.ready('hang')&&!PLAY.job.hang&&!G.carry&&!G.placed&&!PLAY.tool&&!S.busy&&Math.hypot(S.x-SKID.x,S.z-SKID.z)<1.0,run:pick},
  {label:()=>G.placed?'Crank the clamp':'Hang the clamp',can:()=>built&&!PLAY.job.hang&&(G.carry||G.placed)&&!PLAY.tool&&!S.busy&&nearEnd(),run:()=>enter('hang')},
- {label:()=>G.shutDone?'Take out the hi-lo':'Crank the clamp shut',can:()=>built&&PLAY.ready('fit')&&!PLAY.job.fit&&!PLAY.tool&&!S.busy&&nearEnd(),run:()=>enter('fit')},
+ {label:()=>G.shutDone?'Take out the hi-lo':'Lock the clamp',can:()=>built&&PLAY.ready('fit')&&!PLAY.job.fit&&!PLAY.tool&&!S.busy&&nearEnd(),run:()=>enter('fit')},
  {label:()=>G.wAt==null?'Wedge the gap':'Check the gap',can:()=>built&&PLAY.ready('gap')&&!PLAY.job.gap&&!PLAY.tool&&!S.busy&&nearEnd(),run:()=>enter('gap')});
 // ---------- a stand-in helper for the tests: bot(1) does it right, bot(0) makes the usual mistakes and still gets there
 function bot(dt){const b=G.bot,good=b.good;b.w=(b.w||0)-dt;const ph=G.ph;
@@ -376,7 +409,10 @@ const st0=PLAY.start;PLAY.start=function(){st0();try{build()}catch(e){console.er
  if(PLAY.before&&PLAY.before('hang')){G.placed=true;G.carry=false;G.crank=SNUG;G.hz=HUNG_Z;PLAY.job.hang={skipped:true}}
  if(PLAY.before&&PLAY.before('fit')){initFit();G.d.x=G.d.y=0;G.ov.a=.3;G.shut=BITE;G.shutDone=true;G.lever=1;JT.on=true;JT.f=1;PLAY.job.fit={skipped:true,hilo:by12(ph=>Math.abs(hiloAt(ph))),worst:.3,line:''}}
  if(PLAY.before&&PLAY.before('gap')){G.wAt=slotOf(G.gp.t);G.w=1;G.pull=1;PLAY.job.gap={skipped:true,byClock:by12(gapAt),line:''};G.needClampUp=true}};
-window.__F={G,enterHang:()=>{if(!G.carry&&!G.placed)pick();enter('hang')},enterFit:()=>enter('fit'),enterGap:()=>enter('gap'),enter,leave,pick,place,crankBy,shutBy,select,applyScrew,setWedge,blow,startStub,doneBtn,
+window.__F={spots:()=>{const pv=LEVER.getWorldPosition(V(0,0,0)),up=LEVER.parent.localToWorld(LEVER.position.clone().add(V(0,.26,0))),w=worst();// screen points, for the human-like test
+ const sp_=G.stub&&G.stub.ph!=null?G.stub.ph:0;
+ return{gap:{tight:G.gp?G.gp.t:0,tightPt:G.gp?scr(seam(G.gp.t,PR+.01)):null,tip:WEDGE.visible?scr(WEDGE.localToWorld(V(0,.12,0))):null,wAt:G.wAt,g:G.wAt!=null?gapAt(G.wAt):null,head:WEDGE.visible?scr(WEDGE.localToWorld(V(0,.21,0))):null,stubA:scr(seam(sp_-.06)),stubB:scr(seam(sp_+.06))},pivot:scr(pv),up:scr(up),crank:scr(CRANK.getWorldPosition(V(0,0,0))),worst:{mm:w.w,at:w.at},sel:G.sel,ph:G.ph,shutDone:!!G.shutDone,
+  screws:Array.from({length:NBAR},(_,i)=>{const a=barA(i),rr=PR+(G.d.x*Math.sin(a)+G.d.y*Math.cos(a))/1000+.07,q=scr(LOOP.localToWorld(V(Math.sin(a)*rr,Math.cos(a)*rr,-.045))),h=scr(LOOP.localToWorld(V(Math.sin(a)*(RB+.04),Math.cos(a)*(RB+.04),-.045)));return{i,a,tap:q,hub:h,v:hiloAt(a)}})}},G,enterHang:()=>{if(!G.carry&&!G.placed)pick();enter('hang')},enterFit:()=>enter('fit'),enterGap:()=>enter('gap'),enter,leave,pick,place,crankBy,shutBy,select,applyScrew,setWedge,blow,startStub,doneBtn,
  hiloAt,gapAt,worst,clamp:()=>CL,status:()=>({job:G.on?G.job:(!PLAY.job.hang?'hang':!PLAY.job.fit?'fit':'gap'),phase:G.ph,hint:hint(),bar:G.ph==='crank'?Math.min(1,G.crank/SNUG):G.ph==='shut'?G.shut/BITE:G.ph==='stub'?G.stub.seen.filter(Boolean).length/12:null}),
  bot:(name,good)=>{G.bot={job:name,good:!!good};if(name==='hang'){if(!G.carry&&!G.placed)pick();enter('hang')}else if(name==='fit')enter('fit');else if(name==='gap'&&!(G.on&&G.job==='gap'))enter('gap')},
  seed:()=>seed};

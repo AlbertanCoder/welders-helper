@@ -152,7 +152,8 @@ let nagT=14;function guide(dt,t){FILL.intensity=G.on?3.5:0;
  if(!PCT){PCT=document.createElement('div');PCT.style.cssText='position:fixed;top:calc(10px + env(safe-area-inset-top));left:50%;transform:translateX(-50%);z-index:4;pointer-events:none;padding:5px 12px;border-radius:12px;background:rgba(10,12,16,.62);color:#f2efe8;font:700 15px system-ui,sans-serif;display:none';document.body.appendChild(PCT)}
  const showP=G.on&&G.dir>0&&G.glide>=1&&!(window.UI&&UI.on);// the job card's bar shows it otherwise
 PCT.style.display=showP?'block':'none';if(showP){const v=Math.floor((G.pct||0)*100);if(PCT._v!==v){PCT._v=v;PCT.textContent=`Bright steel: ${v}%`;PCT.style.color=v>=98?'#7cf29a':'#f2efe8'}}
-const first=!PLAY.job.buff&&!PLAY.tool;ARROW.visible=first&&!G.on;if(ARROW.visible){ARROW.position.y=PY+.5+.05*Math.sin(t*3);ARROW.rotation.y+=dt*1.5}
+const first=false;ARROW.visible=false;// play/guide.js points the way now
+ if(ARROW.visible){ARROW.position.y=PY+.5+.05*Math.sin(t*3);ARROW.rotation.y+=dt*1.5}
  if(first&&PLAY._bl!=='Buff the bevel'){nagT-=dt;if(nagT<=0){nagT=20;PLAY.say(S.x>-.5&&S.x<1.5&&S.z>-1.6&&S.z<1.6?"Griff: Round to the open end of the pipe, by the orange arrow. Stand there and grab the grinder.":"Griff: Over here, buddy. The open end of the pipe, by the orange arrow.",6)}}else nagT=Math.max(nagT,8)}
 const st0=PLAY.start;PLAY.start=function(){build();fadeMats(PLAY.me);st0();
  if(PLAY.before('buff')){G.clean.fill(1);try{composeEnd()}catch(e){}G.result=PLAY.job.buff={clean:100,misses:[],flats:[],skipped:true,line:''};return}// ?at= a later job: already bright
@@ -160,7 +161,7 @@ const st0=PLAY.start;PLAY.start=function(){build();fadeMats(PLAY.me);st0();
 // ---------- the job: walk up, buff, Griff looks it over
 const $=id=>document.getElementById(id);
 const S=PLAY.state;
-PLAY.ACTS.push({label:()=>G.result?(G.result.misses.length||G.result.flats.length?'Touch it up':'Buff it again'):'Buff the bevel',can:()=>ready&&PLAY.ready('buff')&&!(PLAY.job.land&&!PLAY.job.land.skipped&&!G.result)&&!PLAY.tool&&!S.busy&&S.x>.25&&S.x<1.4&&S.z>-1.5&&S.z<.6,run:()=>enter()});
+PLAY.ACTS.push({label:()=>G.result?'Touch it up':'Buff the bevel',can:()=>ready&&PLAY.ready('buff')&&!PLAY.job.land&&(!G.result||G.result.wantTouch)&&!PLAY.tool&&!S.busy&&S.x>.25&&S.x<1.4&&S.z>-1.5&&S.z<.6,run:()=>enter()});
 // where your eyes go when you're on the tool: crouched at the end, a little above and to the right of the pipe
 // where you crouch: off the +x side of the end, facing it, a little back so your hands reach right round
 const STANCE={x:.55,z:-.42,yaw:Math.atan2(-.55,.42)-Math.PI};
@@ -171,13 +172,17 @@ function enter(){if(G.result){if(G.result.misses.length||G.result.flats.length)t
  GR.visible=true;SLR.visible=SLL.visible=!!Q.has('sleeves');$('camb').style.display='none';$('tdone').style.display='none';$('tback').style.display='block';
  const h=$('hint');if(h){h.textContent=matchMedia('(pointer:fine)').matches?'Drag the mouse round the pipe end':'Put your finger on the pipe end and slide it round the rim';h.style.opacity=1;setTimeout(()=>h.style.opacity=0,4000)}}
 function leave(){G.dir=-1;G.glide=1;G.touch=false;G.pid=null;$('tdone').style.display='none';$('tback').style.display='none';cue.style.display='none'}
-function finish(){leave();const r=judge();G.result=r;PLAY.job.buff=r;setTimeout(()=>PLAY.say(r.line,8),900)}
+function finish(){leave();const r=judge();r.tries=((PLAY.job.buff&&PLAY.job.buff.tries)||0)+1;r.wantTouch=!!(r.misses&&(r.misses.length||r.flats.length))&&r.tries<2;G.result=r;PLAY.job.buff=r;setTimeout(()=>PLAY.say(r.line,8),900)}
 function reset(){G.clean.fill(0);G.heat.fill(0);G.flats=[];G.warned=false;G.toldLift=false;G.result=null;G.t=0;paintEnd()}
 // after a miss you go back and touch up what's left; a rounded land Griff files flat himself (he'll grumble), so you start that attempt clean of it
 function touchUp(){G.heat.fill(0);G.flats=[];G.warned=false;G.toldLift=false;G.result=null}
 // when your own arm comes between your eyes and the steel, it goes see-through so you can still watch the disc work
 const _sa=new THREE.Vector3(),_sb=new THREE.Vector3(),_so=new THREE.Vector3();
-function segHits(a,b,c,r){_sa.copy(a).project(cam);_sb.copy(b).project(cam);const asp=innerWidth/innerHeight;_sa.x*=asp;_sb.x*=asp;const dx=_sb.x-_sa.x,dy=_sb.y-_sa.y,l=dx*dx+dy*dy||1e-6,k=clamp(((c.x-_sa.x)*dx+(c.y-_sa.y)*dy)/l,0,1);return Math.hypot(_sa.x+dx*k-c.x,_sa.y+dy*k-c.y)<r}
+const _ci=new THREE.Vector3(),_cj=new THREE.Vector3();
+/* audit 2: only the part of an arm in front of the camera counts (a shoulder behind the camera projects to nonsense) */
+function clipNear(a,b){_ci.copy(a).applyMatrix4(cam.matrixWorldInverse);_cj.copy(b).applyMatrix4(cam.matrixWorldInverse);const n=-.08;
+ if(_ci.z>n&&_cj.z>n)return null;if(_ci.z>n)return[a.clone().lerp(b,(n-_ci.z)/(_cj.z-_ci.z)),b];if(_cj.z>n)return[a,b.clone().lerp(a,(n-_cj.z)/(_ci.z-_cj.z))];return[a,b]}
+function segHits(a,b,c,r){const cl=clipNear(a,b);if(!cl)return false;a=cl[0];b=cl[1];_sa.copy(a).project(cam);_sb.copy(b).project(cam);const asp=innerWidth/innerHeight;_sa.x*=asp;_sb.x*=asp;const dx=_sb.x-_sa.x,dy=_sb.y-_sa.y,l=dx*dx+dy*dy||1e-6,k=clamp(((c.x-_sa.x)*dx+(c.y-_sa.y)*dy)/l,0,1);return Math.hypot(_sa.x+dx*k-c.x,_sa.y+dy*k-c.y)<r}
 function fadeMats(P){if(G.mats||!P)return;G.mats=[];P.root.traverse(o=>{if(o.isMesh){const cl=m=>{const c=m.clone();c.transparent=true;c.onBeforeCompile=m.onBeforeCompile;if(m.customProgramCacheKey!==T.Material.prototype.customProgramCacheKey)c.customProgramCacheKey=m.customProgramCacheKey;c.userData=m.userData;return c};o.material=Array.isArray(o.material)?o.material.map(cl):cl(o.material);for(const m of[].concat(o.material))G.mats.push(m)}})}
 function seeThrough(P,B,dt){const F=PLAY.bodyFx;fadeMats(P);
  _so.set(0,PY,0).project(cam);const asp=innerWidth/innerHeight;_so.x*=asp;const rr=_sb.set(PR,PY,0).project(cam);const r=Math.hypot(rr.x*asp-_so.x,rr.y-_so.y)*.95;
@@ -244,7 +249,7 @@ function stepBuff(dt,t){if(SPARKS)stepSparks(dt);if(!G.on)return;
  // the motor points back toward your shoulders (but not across the face of the pipe) and a little out from the rim
  // the motor runs round the rim toward your side and a little out: on the far side the handle comes up over the top, so your arm reaches over, not across the face
  const P=PLAY.me;_s.copy(P?PLAY.bodyFx.wp(P.bones.spine_03):cam.position).sub(rp);const t1=_p.set(Math.cos(G.ph),-Math.sin(G.ph),0),k=clamp(t1.dot(_s)/.12,-1,1);
- _h.copy(t1).multiplyScalar(k).addScaledVector(rad,.6).add(_f.set(0,0,-.15));
+ _h.copy(t1).multiplyScalar(k*.45).addScaledVector(rad,1).add(_f.set(0,0,-.06));/* audit 2: the motor sticks out from the rim (your hands at the rim's edge), not back at your face */
  _h.addScaledVector(_n,-_h.dot(_n)).normalize();_z.crossVectors(_h,_n).normalize();
  _m.makeBasis(_h,_n,_z);GR.quaternion.setFromRotationMatrix(_m);GR.position.copy(_c).addScaledVector(_n,GR.userData.reach||.09);// the cup's knot tips (or the flap disc face) on the steel
  if(on)GR.position.add(_p.set(rnd(-1,1),rnd(-1,1),rnd(-1,1)).multiplyScalar(.0012));
