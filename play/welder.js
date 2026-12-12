@@ -41,7 +41,7 @@ function frame(){const P=portrait();g1.p.copy(KP).addScaledVector(KN,P?.95:.78).
 function close(){if(!A.on||A.dir<0)return;A.dir=-1;A.glide=1;A.pid=null;showBox(false);
  if(A.mode==='set'&&A.cb){const cb=A.cb;A.cb=null;cb({set:A.amps,want:A.want,off:A.amps-A.want,time:Math.round(A.t)})}
  else if(A.mode==='set'){const off=A.amps-A.want,r={set:A.amps,want:A.want,off,time:Math.round(A.t)};
-  r.line=PLAY.welder()?(Math.abs(off)<=2?`Griff: ${A.amps}. Dialled. I'll run your rods.`:`Griff: ${A.amps}? Root wants ${A.want}. Your funeral.`):Math.abs(off)<=2?`Griff: ${A.amps}? Dialed. Grab the rod can and get over here.`:`Griff: You set me at ${A.amps}? I said ${A.want}. …Fine. Rod can, let's go.`;
+  r.line=PLAY.welder()?(Math.abs(off)<=2?`Helper: ${A.amps}? Dialled. Rod can's at the joint, Griff.`:`Helper: ${A.amps}? The ${A.pass||'root'} wants ${A.want}, Griff. Your call.`):Math.abs(off)<=2?`Griff: ${A.amps}? Dialed. Grab the rod can and get over here.`:`Griff: You set me at ${A.amps}? I said ${A.want}. …Fine. Rod can, let's go.`;
   A.result=r;PLAY.job.amps=r;setTimeout(()=>PLAY.say(r.line,6),700)}
  else if(A.cb){const cb=A.cb;A.cb=null;cb({asked:A.ask,turned:A.amps-A.base,amps:A.amps,time:A.t})}}
 const TOOL={body:true,crouch:false,ptr(){},
@@ -99,7 +99,7 @@ function step(dt,t){if(!built)return;
  ARROW.visible=false;// play/guide.js points the way now (A.need: a later pass wants the amps set, play/hotpass.js)
  if(ARROW.visible){ARROW.position.y=KP.y+.55+.05*Math.sin(t*3);ARROW.rotation.y+=dt*1.5}
  if(want){A.since+=dt;const card=$('endcard'),cardUp=card&&card.style.display==='flex';
-  if(!A.said&&!cardUp&&A.since>(PLAY.job.preheat&&PLAY.job.preheat.skipped?2:8)){A.said=true;A.nagT=30;PLAY.say(PLAY.welder()?`Griff: Set yourself up at ${WANT} for the root. Welder's on the truck.`:`Griff: Set me at ${WANT} for the root. Welder's on the truck.`,6)}
+  if(!A.said&&!cardUp&&A.since>(PLAY.job.preheat&&PLAY.job.preheat.skipped?2:8)){A.said=true;A.nagT=30;PLAY.say(PLAY.welder()?`Helper: Set yourself up at ${WANT} for the root, Griff. Welder's on your truck.`:`Griff: Set me at ${WANT} for the root. Welder's on the truck.`,6)}
   else if(A.said&&!A.on&&!PLAY.tool&&PLAY._bl!=='Set the amps'){A.nagT-=dt;if(A.nagT<=0){A.nagT=30;PLAY.say(`Griff: The welder, on the truck. ${WANT}. Let's go, I'm getting cold.`,5)}}}
  if(A.on){if(A.dir>0&&A.glide>=1)A.t+=dt;if(A.bot!=null&&A.dir>0&&A.glide>=1)bot(dt)}}
 // the stand-in helper: bot(1) turns it straight to the number (or exactly what he asked), bot(0) overshoots and sets it wrong

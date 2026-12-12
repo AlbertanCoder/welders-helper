@@ -16,12 +16,22 @@
 const PLAY=window.PLAY={tool:null,job:{},expIn:.45};
 // The job order (Shad, 10 Dec: torch the frost, buff, land, clamp, preheat). Each job sets PLAY.job[name] when it's done and only offers
 // itself once the one before it is done. ?at=<name> starts the game at that job: every job before it marks itself done (skipped) at start.
-PLAY.JOBS=['thaw','buff','land','hang','lineup','fit','gap','preheat','amps','root','rootgrind','hot','brush1','fill','brush2','cap','buffcap','mark'];// welding from 'amps' on (Part B)
+PLAY.JOBS=['thaw','buff','land','lineup','hang','fit','hilo','preheat','amps','tack','unclamp','root','rootgrind','hot','brush1','fill','brush2','cap','buffcap','mark'];// welding from 'amps' on (Part B)
 PLAY.at=new URLSearchParams(location.search).get('at');
 // your role on the welding jobs: 'helper' (Griff welds, you help) or 'welder' (you run the rod, Griff helps). Picked on the title screen.
 PLAY.role=window.ROLE==='welder'?'welder':'helper';PLAY.welder=()=>PLAY.role==='welder';
+// the welder role (Shad 12 Dec: "you should be able to switch to Griff and weld"): you're Griff, and you walk up to a joint your helper's
+// already prepped and clamped, so everything before the amps is his, done before you get there (the jobs' own 'start past it' states)
+if(PLAY.welder()&&!PLAY.at){PLAY.at='amps';PLAY.griffStart=true}
+// ...and you check his fit-up at the joint once your amps are set, before you strike (play/fitup.js: the check job)
+if(PLAY.welder())PLAY.JOBS.splice(PLAY.JOBS.indexOf('amps')+1,0,'check');
+// the clamp sets the order (fitup.js calls this when you pick one): the tack clamp is tacked and pulled before the root; the no-tack one
+// stays on for the whole root (no 'tack' job) and comes off after it. The list is changed in place: everything holds on to PLAY.JOBS.
+PLAY.clampJobs=k=>{const J=PLAY.JOBS,rm=n=>{const i=J.indexOf(n);if(i>=0)J.splice(i,1)};rm('tack');rm('bays');rm('unclamp');const r=J.indexOf('root');if(r<0)return;
+ if(k==='notack')J.splice(r,0,'bays','unclamp');else J.splice(r,0,'tack','unclamp')};/* no-tack (Shad 12 Dec): root the bays between the bars, pull it, finish the root */
+if(new URLSearchParams(location.search).get('clamp')==='notack')PLAY.clampJobs('notack');// tests and ?at= starts: the no-tack order from the start
 PLAY.before=n=>!!PLAY.at&&PLAY.JOBS.indexOf(n)>=0&&PLAY.JOBS.indexOf(n)<PLAY.JOBS.indexOf(PLAY.at);// skip this job (done before the start point)
-PLAY.ready=n=>{const i=PLAY.JOBS.indexOf(n);return i<=0||!!PLAY.job[PLAY.JOBS[i-1]]};// the job before n is done// tool: a job in your hands takes the camera and the right thumb (play/buff.js)
+PLAY.ready=n=>{const i=PLAY.JOBS.indexOf(n);if(PLAY.wait&&PLAY.wait(n))return false;return i<=0||!!PLAY.job[PLAY.JOBS[i-1]]};/* PLAY.wait: a job sent back holds the ones after it (fitup.js, Griff's check) */// the job before n is done// tool: a job in your hands takes the camera and the right thumb (play/buff.js)
 const Q=new URLSearchParams(location.search);
 const S={x:5.4,y:0,z:3.4,yaw:1.0,pitch:-.06,speed:0,vx:0,vz:0,fp:!Q.has('tp'),dist:0,headHidden:true,busy:null,exp:1};// yaw 0 looks down -z
 const IN={mx:0,my:0,keys:{}};
@@ -86,7 +96,7 @@ addEventListener('DOMContentLoaded',()=>{
  addEventListener('blur',letGo);document.addEventListener('visibilitychange',()=>{if(document.hidden)letGo()});
 });
 let hintT=null;function hideHint(){if(hintT)return;hintT=setTimeout(()=>{const h=$('hint');if(h)h.style.opacity=0},2500)}
-function flipCam(){S.fp=!S.fp;$('camb').title=S.fp?'Third person':'First person'}
+function flipCam(){if(PLAY.tool&&PLAY.tool.flip&&PLAY.tool.flip())return;/* a job can use the eye button itself (welding as Griff: through his hood) */S.fp=!S.fp;$('camb').title=S.fp?'Third person':'First person'}
 function doAct(){if(curAct&&curAct.can()&&!PLAY.tool)curAct.run()}
 const lbl=a=>typeof a.label==='function'?a.label():a.label;
 // Griff and the crew talk in a caption at the bottom

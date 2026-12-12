@@ -1,9 +1,9 @@
 'use strict';
 // play/crew_jobs.js: the line-up crew at the joint (stabber, spacer, preheater, foreman, sideboom operator, hot pass rig), scripted per job step.
-// Real order (reports/Pipeline crew roles and duties.md): buff the ends; you hang the external clamp halfway over the laid end and
-// hand-tighten it while the spacer (Kurt) watches and coaches (play/fitup.js does the clamp, the screws and the wedge); the stabber (Moose) checks the new end is clean, then steers the joint by its body, never the ends, from the
-// side away from the clamp; the spacer calls hands clear and hands the boom to you; you crank the clamp shut, take out the hi-lo and
-// wedge the gap ("penny land, penny gap", 1/16") with Kurt calling it; the preheater (Smitty) runs a tiger torch on the far side while you do yours. Shayne runs the
+// Real order (reports/Pipeline crew roles and duties.md): buff the ends and put the land on; the stabber (Moose) checks the new end is
+// clean, then steers the joint by its body, never the ends, from the far side; the spacer (Kurt) calls hands clear and hands the boom to you;
+// once it's stabbed you set the cage clamp over the joint, lock it, wedge the gap (1/16" unless Settings says otherwise) and take out the
+// hi-lo while Kurt watches and coaches (play/fitup.js does the clamp, the wedges and the hammers); the preheater (Smitty) runs a tiger torch on the far side while you do yours. Shayne runs the
 // sideboom from the cab; Rusty and Tanner wait one joint back with the hot pass. Dylan, the foreman, walks the job and loses it.
 // Everyone stays on the far (-x) side: your side, the joint's near side and your job spots stay clear, and nobody stands under the load.
 // Captions: the crew waits for a gap in what Griff is saying, one line every 6 s or so (calls during the lift get through sooner).
@@ -78,7 +78,7 @@ function stepTorch(dt,t){if(!TORCH)return;const sm=P.smitty;let bell=null,dir=nu
   const c=new THREE.CatmullRomCurve3([v,v.clone().addScaledVector(dir,.12).add(V(0,-.3,0)),V(m.x-.1,.03,m.z),V(BOTTLE.x+.2,.05,BOTTLE.z-.15),V(BOTTLE.x+.1,.6,BOTTLE.z-.12),bv]);
   HOSE.geometry.dispose();HOSE.geometry=new THREE.TubeGeometry(c,28,.009,5)}}
 // ---------- the job step, from what's been done
-function want(){const j=PLAY.job;if(j.preheat)return'done';if(j.clamp)return'preheat';if(j.lineup)return'clamp';if(j.hang)return'ready';if(PLAY.ready('hang'))return'hang';return'buff'}
+function want(){const j=PLAY.job;if(j.preheat)return'done';if(j.clamp)return'preheat';if(j.hang)return'clamp';if(j.lineup)return'hang';if(PLAY.ready('lineup'))return'ready';return'buff'}
 const COACH=[-1.05,.95];// where Kurt stands to watch you work the clamp: the far side, off the end, never under the load
 const F={};// flags for this joint
 let GAP=null;const JEND=()=>{const L=window.__L&&__L.G;return V(L&&L.ex!=null?L.ex:-.9,PY+(L&&L.ey!=null?L.ey:.45),-.6)};
@@ -86,7 +86,7 @@ const STEER_Z=-2.4;
 function enter(st){
  if(st==='buff'){
   if(has('kurt')){P.kurt.place(-1.55,3.1,2.8);P.kurt._placed=true}send('kurt',[[-1.0,1.25]],2.45,'idle');
-  run(function*(){if(!has('kurt'))return;yield at('kurt');P.kurt.lookAt(V(0,PY,0));yield wait(4);crewSay("Kurt: Buff 'er bright, bud. Clamp's on the skid by the end when you're ready for it.",4,{ttl:25})}());
+  run(function*(){if(!has('kurt'))return;yield at('kurt');P.kurt.lookAt(V(0,PY,0));yield wait(4);crewSay("Kurt: Buff 'er bright, bud. Clamps are on the skid for once she's stabbed.",4,{ttl:25})}());
   send('moose',[[-1.5,-3]],Math.PI/2,'idle');
   send('smitty',[[-1.5,2.0]],faceTo(-1.5,2,BOTTLE.x,BOTTLE.z),'idle');
   run(function*(){if(!has('smitty'))return;yield at('smitty');P.smitty.reach('r',V(BOTTLE.x+.05,1.12,BOTTLE.z-.06));P.smitty.reach('l',V(BOTTLE.x+.12,1.0,BOTTLE.z-.1));P.smitty.lookAt(V(BOTTLE.x,1.05,BOTTLE.z));
@@ -95,16 +95,17 @@ function enter(st){
    run(function*(){yield wait(4);P.dylan.go([[-2.3,-1.5],[-2.45,1.5],[-2.6,4.6]],Math.PI);yield()=>P.dylan.root.position.z>-1.4;
     crewSay("Dylan: Morning boys! Love it, love it, love it. …Why is that joint still HANGING?! Let's GO!",5,{ttl:8,pri:1});yield()=>!P.dylan.busy();DY.task=null;DY.next=clock+12}())}}
  else if(st==='hang'){
-  // you hang the clamp; Kurt watches from the far side and coaches (his lines come from play/fitup.js as you work)
-  rehireIf(['kurt']);send('kurt',[COACH],faceTo(COACH[0],COACH[1],0,.1),'idle');
+  // stabbed: you set the clamp over the joint; Kurt watches from the far side and coaches (his lines come from play/fitup.js as you work);
+  // Moose keeps a hand on the joint
+  rehireIf(['kurt','moose']);send('kurt',[COACH],faceTo(COACH[0],COACH[1],0,.1),'idle');
   run(function*(){if(!has('kurt'))return;yield at('kurt');P.kurt.lookAt(V(0,PY,.05));yield wait(3);
-   const F_=window.__F&&__F.G;crewSay("Kurt: Clamp's on the skid there, bud. Grab it and hang it on the end.",4,{ttl:12,ok:()=>!(F_&&(F_.carry||F_.placed))&&!PLAY.job.hang})}());
-  if(first){send('moose',[[-1.5,-3]],Math.PI/2,'idle');send('smitty',[[-1.5,2.0]],faceTo(-1.5,2,BOTTLE.x,BOTTLE.z),'idle');if(has('dylan'))P.dylan.place(-2.6,7.5,Math.PI)}}
+   const F_=window.__F&&__F.G;crewSay("Kurt: She's stabbed. Two clamps on the skid there, bud. Grab one and set 'er over the joint.",4.5,{ttl:12,ok:()=>!(F_&&(F_.carry||F_.placed))&&!PLAY.job.hang})}());
+  if(first){send('moose',[[-1.6,STEER_Z]],Math.PI/2,'idle');F.mooseChecked=F.mooseTrack=true;send('smitty',[[-1.5,2.0]],faceTo(-1.5,2,BOTTLE.x,BOTTLE.z),'idle');if(has('dylan'))P.dylan.place(-2.6,7.5,Math.PI)}}
  else if(st==='ready'){
   rehireIf(['moose','kurt']);
   if(first){send('kurt',[[-1.0,1.35]],2.5,'idle');P.kurt&&P.kurt.lookAt(GAP);F.kurtSaid=true}
   else run(function*(){if(!has('kurt'))return;send('kurt',[[-1.0,1.35]],2.5,'idle');yield at('kurt');P.kurt.lookAt(GAP);
-   yield()=>F.mooseChecked;yield wait(.5);crewSay("Kurt: Clamp's hung, hands are clear. Your boom, bud. Bring 'er in.",4.5,{ttl:30,then:()=>F.kurtSaid=true})}());// hands clear: he steps back off the end while it swings in
+   yield()=>F.mooseChecked;yield wait(.5);crewSay("Kurt: End's good, hands are clear. Your boom, bud. Bring 'er in.",4.5,{ttl:30,then:()=>F.kurtSaid=true})}());// hands clear: he steps back off the end while it swings in
   if(first){send('moose',[[-1.6,STEER_Z]],Math.PI/2,'idle');F.mooseChecked=F.mooseTrack=true}
   else run(function*(){if(!has('moose')){F.mooseChecked=true;return}send('moose',[[-1.75,.6],[-1.05,.55]],Math.PI,'idle');yield at('moose');P.moose.lookAt(V(-.9,PY+.4,-1.2));yield wait(1.4);
    crewSay("Moose: End's clean. No snow, no rocks. She's good to stab.",3.5,{ttl:12,then:()=>F.mooseChecked=true});yield wait(2);F.mooseChecked=true;P.moose.lookAt(null);
@@ -113,11 +114,11 @@ function enter(st){
   if(first&&has('dylan'))P.dylan.place(-2.6,7.5,Math.PI);
   run(function*(){yield()=>window.__L&&__L.G.on;yield wait(4.5);crewSay("Shayne: I've got your hands, bud. Nice and slow.",3,{ttl:6})}())}
  else if(st==='clamp'){
-  // lined up: you crank it shut, take out the hi-lo and wedge the gap; Kurt comes back in to watch, the foreman comes over to look
+  // the clamp's on: you lock it, wedge the gap and take out the hi-lo; Kurt comes back in to watch, the foreman comes over to look
   rehireIf(['kurt']);if(has('kurt'))run(function*(){send('kurt',[[COACH[0]-.05,COACH[1]-.1]],faceTo(COACH[0],COACH[1],0,0),'idle');yield at('kurt');P.kurt.lookAt(GAP)}());
   if(has('dylan')){DY.task='check';run(function*(){yield()=>!DY.storm;P.dylan.go([[-2.5,2.6],[-2.1,1.0],[-1.25,.3]],1.6);yield()=>!P.dylan.busy();P.dylan.lookAt(GAP);
    yield()=>PLAY.job.clamp;yield wait(3);
-   crewSay("Dylan: Hi-lo's flush, gap's a penny. Beauty, boys! …So why is nobody HEATING it?! Torch! Now!",5,{ttl:25,pri:1});yield wait(9);P.dylan.lookAt(null);DY.task=null;DY.next=clock}(),true)}}
+   crewSay("Dylan: Hi-lo's flush, gap's bang on. Beauty, boys! …So why is nobody HEATING it?! Torch! Now!",5,{ttl:25,pri:1});yield wait(9);P.dylan.lookAt(null);DY.task=null;DY.next=clock}(),true)}}
  else if(st==='preheat'){
   rehireIf(['smitty','kurt']);
   run(function*(){if(!has('kurt'))return;yield wait(1.5);send('kurt',[[-1.0,1.35]],2.5,'idle');yield at('kurt');P.kurt.lookAt(GAP)}());// a step back: the spacer stays by his clamp
@@ -165,7 +166,7 @@ const WHO_NAME={moose:'Moose',smitty:'Smitty',kurt:'Kurt',rusty:'Rusty',tanner:'
 const FIRE=["your coffee's too loud","you're breathing in my direction","your boots are too clean. Nobody trusts clean boots","you looked at the sideboom funny",
  "your hard hat's crooked. I can see it from my truck","I don't like how you're standing","you said 'morning' like it was a question","your gloves don't match","you're too calm. It's making me nervous"];
 const REHIRE=["{N}? Why are you sitting in the truck? Get back on the joint!","{N}! What are you doing in the truck?! We're paying you to work, bud! Get out here!","Who told {N} he could take a break?! Back on the joint, let's GO!"];
-const ROLE={buff:['moose','smitty'],hang:['moose','smitty'],ready:['rusty','tanner'],clamp:[],preheat:['moose','rusty','tanner'],done:['moose','tanner','rusty']};
+const ROLE={buff:['moose','smitty'],hang:['smitty'],ready:['rusty','tanner'],clamp:[],preheat:['moose','rusty','tanner'],done:['moose','tanner','rusty']};
 function stepDylan(dt){if(!has('dylan'))return;const d=P.dylan;
  // the running gag: one firing every few minutes, never while you're bringing a load in or working a tool
  const f=DY.fire;
@@ -196,10 +197,10 @@ window.DYLAN={strike(reason){const key=reason+':'+(stage||'')+':'+(PLAY.joint||0
  get strikes(){return PLAY.strikes||0}};
 // ---------- the clamp-up hook from play/preheat.js (called when your gap's checked and the wedge is out): Kurt calls it, then Griff's line
 // (unless you've already got the torch going)
-function clampUp(line){PLAY.say("Kurt: Gap's good, penny gap.",2.6);after(2.7,()=>{if(!(window.__H&&__H.G.on))PLAY.say(line,7)})}
+function clampUp(line){PLAY.say("Kurt: Gap's good, hi-lo's out.",2.6);after(2.7,()=>{if(!(window.__H&&__H.G.on))PLAY.say(line,7)})}
 // ---------- start: after the crew's built and preheat.js has its clamp
 const st0=PLAY.start;PLAY.start=function(){st0();const C=window.CREW_S;if(!C||!C.byId)return;
- for(const id of['moose','kurt','smitty','dylan','shayne','rusty','tanner','griff'])if(C.byId[id]&&C.byId[id].drv)P[id]=C.byId[id];
+ for(const id of['moose','kurt','smitty','dylan','shayne','rusty','tanner','griff'])if(C.byId[id]&&C.byId[id].drv&&!(id==='griff'&&PLAY.welder&&PLAY.welder()))P[id]=C.byId[id];/* the welder role: Griff is you (between welds) or the weld's: the crew's scripts never walk him */
  for(const p of Object.values(P)){p.bodyPos=()=>p.bones.spine_03.getWorldPosition(V(0,0,0));p.handPos=sd=>p.bones['hand_'+sd].getWorldPosition(V(0,0,0))}
  GAP=V(0,PY,0);try{build()}catch(e){console.error('crew jobs',e);return}
  ok=true;CJ.clampUp=clampUp;CJ.say=crewSay;STEPS.push(step)};

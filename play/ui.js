@@ -9,6 +9,8 @@ const PLAY=window.PLAY,TOUCH=matchMedia('(pointer:coarse)').matches;
 const UI=window.UI={on:true,screen:'title'};
 // ---------- settings, kept on this device
 const SET=Object.assign({sound:true,look:1,third:false,fps:false},(()=>{try{return JSON.parse(localStorage.getItem('wh-settings')||'{}')}catch(e){return{}}})());
+const GAPS={'1/16':1.6,'3/32':2.4,'1/8':3.2};// the root gap you set it to, in mm
+PLAY.gapMM=()=>GAPS[SET.gap]||1.6;PLAY.gapName=()=>(GAPS[SET.gap]?SET.gap:'1/16')+'"';
 function save(){try{localStorage.setItem('wh-settings',JSON.stringify(SET))}catch(e){}}
 function apply(){PLAY.lookMul=SET.look;document.body.classList.toggle('comic',!!(window.LOOK&&LOOK.n));if(window.SITE_SOUND&&SITE_SOUND.setVol)SITE_SOUND.setVol(SET.sound?1:0);
  const S=PLAY.state;if(S&&S.fp===SET.third&&PLAY.flipCam)PLAY.flipCam();document.body.classList.toggle('showfps',SET.fps)}
@@ -155,9 +157,12 @@ function shiftPick(){const w=div('','uiShift'),cur=window.SHIFT==='day'?'day':'n
 // helper or welder on the welding jobs: no restart needed, it only changes who holds the stinger from the root on
 function rolePick(){const w=div('','uiShift uiRole'),cur=PLAY.role;
  for(const[v,label]of[['helper','Helper'],['welder','Welder']]){const b=document.createElement('button');b.className=v===cur?'on':'';b.textContent=label;b.setAttribute('aria-pressed',v===cur);
-  b.addEventListener('click',e=>{e.stopPropagation();if(v===PLAY.role)return;PLAY.role=v;SET.role=v;save();try{const u=new URL(location.href);if(u.searchParams.has('role')){u.searchParams.set('role',v);history.replaceState(null,'',u.href)}}catch(e){}showTitle()});w.appendChild(b)}
+  b.addEventListener('click',e=>{e.stopPropagation();if(v===PLAY.role)return;PLAY.role=v;SET.role=v;save();let u=location.href;try{const q=new URL(location.href);if(q.searchParams.has('role')){q.searchParams.set('role',v);u=q.href}}catch(e){}
+   /* the two bodies (Griff or the helper under your thumb) and every job's done-before-you-got-there state are set up while the game loads: load it again in the new role */
+   w.textContent=v==='welder'?'Loading Griff…':'Loading the helper…';location.replace(u)});w.appendChild(b)}
  return w}
-function play(){title.style.display='none';UI.screen=null;PLAY.paused=false;if(!PLAY._started){PLAY._started=true;const q=UI.held||[];UI.held=null;let d=400;for(const h of q.slice(0,2)){setTimeout(()=>PLAY.say(h[0],h[1]),d);d+=h[1]*1000}}}
+function play(){title.style.display='none';UI.screen=null;PLAY.paused=false;if(!PLAY._started){PLAY._started=true;
+  if(PLAY.griffStart&&window.AMPS&&AMPS.stand()){const st=AMPS.stand();PLAY.state.x=st.x+.35;PLAY.state.z=st.z+1.1;PLAY.state.yaw=Math.atan2(PLAY.state.x,PLAY.state.z)}/* Griff starts by his truck, the joint ahead */const q=UI.held||[];UI.held=null;let d=400;for(const h of q.slice(0,2)){setTimeout(()=>PLAY.say(h[0],h[1]),d);d+=h[1]*1000}}}
 function showPause(){if(UI.screen)return;UI.screen='pause';PLAY.paused=true;pause.style.display='flex';
  card(pause,[div('Paused','uiH'),btn('Resume',resume,'main'),btn('How to play',()=>howTo(pause,back)),btn('Settings',()=>settings(pause,back)),
   btn('Restart the shift',()=>location.reload()),btn('Quit to title',()=>{pause.style.display='none';showTitle()})]);function back(){UI.screen=null;showPause()}}
@@ -170,11 +175,12 @@ function howTo(box,done){card(box,[div('How to play','uiH'),(()=>{const p=div(`<
  <b style="color:#ffb070">1. Dry the frost off.</b> Finger on the pipe end, slide it round: the torch follows. Frost goes wet, then dry.<br>
  <b style="color:#ffb070">2. Buff the bevel.</b> 4.5" grinder with a knotted cup: slide your finger round the rim till it's bright an inch back.<br>
  <b style="color:#ffb070">3. Put the land on.</b> Grind flat on the end till there's a penny land all round, then swipe the file over each burr inside.<br>
- <b style="color:#ffb070">4. Hang the clamp.</b> Pick it up off the skid, hang it halfway over the end, crank it hand-tight.<br>
- <b style="color:#ffb070">5. Signal the joint in.</b> Hold the arrows to talk the sideboom in: up, down, swing left or right, the middle stops it. Stop early, let it settle.<br>
- <b style="color:#ffb070">6. Lock the clamp.</b> Pull the lever down till it locks, then run the screw down over the high side till the hi-lo's out.<br>
- <b style="color:#ffb070">7. Wedge the gap.</b> Set the wedge at the tight spot and hammer it to a penny gap; check all round with a rod stub.<br>
+ <b style="color:#ffb070">4. Signal the joint in.</b> Hold the arrows to talk the sideboom in: up, down, swing left or right, the middle stops it. Stop early, let it settle.<br>
+ <b style="color:#ffb070">5. Set the clamp.</b> Two on the skid: flat bars is the tack clamp, humped bars the no-tack. Pick one, tap the joint to set it over.<br>
+ <b style="color:#ffb070">6. Lock it, set the gap.</b> Pull the lever down past centre till it snaps. Spacing wedge in the tight spot: 4 lb hammer to drive it, ball-peen to trim. Check all round with a rod stub, then knock the wedge out.<br>
+ <b style="color:#ffb070">7. Take out the hi-lo.</b> Hi-lo wedge or jack screw on the high side, or tap the pipe end into line with the 4 lb hammer. Hit soft: a hard one goes past.<br>
  <b style="color:#ffb070">8. Preheat.</b> Sweep the torch round both sides till the ring is green all round (no red), then tap Temp stick.<br>
+ <b style="color:#ffb070">9. Tacks and the clamp.</b> Tack clamp: four tacks, then knock the hi-lo gear out, lever up, clamp back on the skid. No-tack: it stays on for the whole root and comes off after.<br>
  <span style="color:#ff9a8a">Never stand under the hanging joint.</span></div>`,'uiPanel');return p})(),btn('Back',done)])}
 function settings(box,done){const rows=div('','uiPanel');
  const tog=(label,key,after)=>{const r=div(`<span>${label}</span>`,'uiRow'),b=document.createElement('button');b.className='uiTog';const paint=()=>{b.classList.toggle('on',!!SET[key]);b.textContent=SET[key]?'On':'Off'};paint();
@@ -193,6 +199,11 @@ function settings(box,done){const rows=div('','uiPanel');
   const r=div('<span>High graphics<br><small style="font-weight:500;color:#9aa3ad">Glow, shadows, the whole crew. Restarts the game.</small></span>','uiRow'),b=document.createElement('button');b.className='uiTog';
   const hi=window.GFX!=='low';b.classList.toggle('on',hi);b.textContent=hi?'On':'Off';
   b.addEventListener('click',e=>{e.stopPropagation();SET.gfx=hi?'low':'high';save();location.reload()});r.appendChild(b);rows.appendChild(r)}
+ {// root gap: what Kurt and Griff call a good gap (play/fitup.js reads PLAY.gapMM()); saved as wh-settings.gap
+  const r=div('<span>Root gap</span>','uiRow'),w=div('','uiSeg'),bs=[];const paint=()=>{for(const b of bs)b.classList.toggle('on',b.dataset.k===(SET.gap||'1/16'))};
+  for(const k of Object.keys(GAPS)){const b=document.createElement('button');b.className='uiTog';b.textContent=k+'"';b.dataset.k=k;bs.push(b);w.appendChild(b);
+   b.addEventListener('click',e=>{e.stopPropagation();SET.gap=k;save();paint()})}
+  paint();r.appendChild(w);rows.appendChild(r)}
  card(box,[div('Settings','uiH'),rows,btn('Back',done)])}
 // ---------- the job tracker: what to do next, from where the game is. The order is PLAY.JOBS (play/play.js); a job only counts
 // once its file is loaded (has:), so the card says "Job N of M" for what's actually playable today.
@@ -203,16 +214,24 @@ const JOBDEF={
  buff:{t:'Buff the bevel',has:()=>!!window.__B,on:()=>st_(window.__B,'on'),s:()=>RIM()+'Slow and steady.'+(__B.G.pct>.9?' Tap Done when it\'s bright.':''),bar:()=>__B.G.pct,walk:'Walk to the open pipe end. Follow the orange arrow.',
   ban:r=>r.clean==null||(r.misses&&(r.misses.length||r.flats.length))?null:`${r.clean}% bright · ${r.time} s`,redo:r=>r.wantTouch?'Touch up the bevel':null},
  land:{t:'Put the land on',has:()=>!!window.__LD,on:()=>st_(window.__LD,'on'),s:()=>__LD.G.phase==='file'||__LD.G.file?(TOUCH?'Swipe along the inside edge over each burr.':'Drag along the inside edge over each burr.'):RIM()+'Grind it flat to a penny land all round.',bar:()=>__LD.G.pct,walk:'Back to the open pipe end.',ban:r=>`${r.thin&&r.thin.length?'thin at '+r.thin.join(', '):'penny land all round'}`},
- hang:{t:'Hang the clamp',has:()=>!!window.__F,on:()=>__F.status&&__F.status().job==='hang',s:()=>__F.status().hint,bar:()=>__F.status().bar,walk:'The clamp\'s on the skid by the joint.',ban:r=>'clamp hung, hand-tight'},
+ hang:{t:'Set the clamp',has:()=>!!window.__F,on:()=>__F.status&&__F.status().job==='hang',s:()=>__F.status().hint,bar:()=>__F.status().bar,walk:'The clamps are on the skid by the joint.',ban:r=>`${r.kind==='notack'?'no-tack':'tack'} clamp on${r.tries>1?' · '+r.tries+' tries':''}`},
  lineup:{t:'Signal the joint in',has:()=>!!window.__L,on:()=>st_(window.__L,'on'),s:()=>TOUCH?'Hold the arrows to signal. Stop early, let it settle.':'W A S D or arrows to signal, Space stops. Stop early, let it settle.',walk:'Stand by the joint, out of the boom\'s way.',
   ban:r=>`${r.time} s · ${r.bumps?r.bumps+' bang'+(r.bumps>1?'s':''):'no bangs'}`},
- fit:{t:'Lock it, take out the hi-lo',has:()=>!!window.__F,on:()=>__F.status&&__F.status().job==='fit',s:()=>__F.status().hint,bar:()=>__F.status().bar,walk:'Back to the clamp.',ban:r=>`worst hi-lo ${r.worst!=null?(+r.worst).toFixed(1)+' mm':'ok'}`},
- gap:{t:'Wedge the gap',has:()=>!!window.__F,on:()=>__F.status&&__F.status().job==='gap',s:()=>__F.status().hint,bar:()=>__F.status().bar,walk:'Back to the clamp.',ban:r=>'penny gap all round'},
+ fit:{t:'Lock it, set the gap',has:()=>!!window.__F,on:()=>__F.status&&__F.status().job==='fit',s:()=>__F.status().hint,bar:()=>__F.status().bar,walk:'Back to the clamp.',ban:r=>`${PLAY.gapName?PLAY.gapName():'1/16"'} gap${r.hard?' · '+r.hard+' hard blow'+(r.hard>1?'s':''):''}`},
+ hilo:{t:'Take out the hi-lo',has:()=>!!window.__F,on:()=>__F.status&&__F.status().job==='hilo',s:()=>__F.status().hint,bar:()=>__F.status().bar,walk:'Back to the clamp.',ban:r=>`worst hi-lo ${r.worst!=null?(+r.worst).toFixed(1)+' mm':'ok'}`},
+ unclamp:{get t(){return PLAY.welder()?'Helper pulls the clamp':'Pull the clamp'},has:()=>!!window.__F,on:()=>{const g=__F.G;return __F.CP.on||g.job==='unclamp'&&(g.on||g.carry)&&!PLAY.job.unclamp},s:()=>__F.CP.on?'Your helper\'s pulling the clamp.':__F.status().hint,bar:()=>__F.CP.on?(window.CREWHAND?CREWHAND.bar:null):__F.status().bar,get walk(){return PLAY.welder()?'Your helper\'s pulling the clamp.':'Back to the clamp.'},ban:r=>r.kind==='notack'?'no-tack clamp off, back on the skid':'clamp off, back on the skid'},
  preheat:{t:'Preheat the joint',has:()=>!!window.__H,on:()=>st_(window.__H,'on'),s:()=>(TOUCH?'Slide your finger round the clock ring. ':'Drag the mouse round the clock ring. ')+'Get it green all the way round.',bar:()=>__H.G.pct,walk:'Back to the joint.',
   ban:r=>`${r.time} s · ${r.overheats?r.overheats+' hot spot'+(r.overheats>1?'s':''):'nice and even'}`}};
-JOBDEF.amps={get t(){return PLAY.welder()?'Set your amps':'Set Griff\'s amps'},has:()=>!!window.AMPS,on:()=>AMPS.on(),s:()=>(TOUCH?'Drag the dial':'Drag the dial or use the arrows')+' to '+(PLAY.welder()?'the number for the root.':'Griff\'s number.'),walk:'Walk to the welder on Griff\'s truck.',ban:r=>`set at ${r.set} amps`};
+JOBDEF.amps={get t(){return PLAY.welder()?'Set your amps':'Set Griff\'s amps'},has:()=>!!window.AMPS,on:()=>AMPS.on(),s:()=>(TOUCH?'Drag the dial':'Drag the dial or use the arrows')+' to '+(PLAY.welder()?'the number for the root.':'Griff\'s number.'),get walk(){return PLAY.welder()?'Walk to the welder on your truck.':'Walk to the welder on Griff\'s truck.'},ban:r=>`set at ${r.set} amps`};
+JOBDEF.check={t:'Check the fit-up',has:()=>!!window.__F&&PLAY.JOBS.includes('check'),on:()=>!!(__F.CK.fix||__F.G.on&&__F.G.job==='check'),
+ s:()=>__F.CK.fix?'Your helper\'s fixing it. Have a coffee.':__F.status().hint,bar:()=>__F.CK.fix?(window.CREWHAND?CREWHAND.bar:null):__F.CK.seen.filter(Boolean).length/12,
+ walk:'Walk up to the joint and check his fit-up.',ban:r=>r.ok?(r.wasted?'good, sent back for nothing':r.sentBack?'fixed, then good':'gap and hi-lo good'):'passed with spots out'};
+JOBDEF.tack={get t(){return PLAY.welder()?'Tack it':'Help Griff tack it'},has:()=>!!window.__TK,on:()=>__TK.on(),s:()=>JOBDEF.root.s(),walk:'Back to the joint. Griff\'s ready to tack.',
+ ban:r=>`${r.tacks||4} tacks`+(r.faults&&r.faults.length?` · ugly at ${[...new Set(r.faults.map(f=>f.clock))].slice(0,2).join(', ')} o'clock`:', all good')};
+JOBDEF.bays={get t(){return PLAY.welder()?'Root between the bars':'Help Griff root the bays'},has:()=>!!window.__TK&&PLAY.JOBS.includes('bays'),on:()=>__TK.on(),s:()=>JOBDEF.root.s(),walk:'Back to the joint. Root goes in between the clamp bars first.',
+ ban:r=>`${r.bays||4} bays rooted`+(r.faults&&r.faults.length?` · rough at ${[...new Set(r.faults.map(f=>f.clock))].slice(0,2).join(', ')} o'clock`:', all good')};
 JOBDEF.root={get t(){return PLAY.welder()?'Run the root':'Help Griff on the root'},has:()=>!!window.__W,on:()=>{const p=__W.G.ph;return p!=='idle'&&p!=='done'},
- s:()=>__W.G.me?({rod:'Griff\'s getting you a rod.',strike:'Hood down.',stub:'Griff\'s knocking your stub out.',final:'Griff\'s knocking your stub out.',feather:'Griff\'s feathering your stop.',clamp:'Griff\'s pulling the clamp.',switch:'Over to the far side.'})[__W.G.ph]||'Watch your puddle. Griff calls your rod.':({stub:'Catch his hot stub when he holds it out. Tap it.',final:'Catch his hot stub when he holds it out. Tap it.',rod:'Hand him a rod, butt first: drag it from the can to his glove.',feather:(TOUCH?'Circle your finger':'Drag round')+' on the stop to feather it.',clamp:'Halfway: knock the clamp off. Tap it.',switch:'Over to the other side.'})[__W.G.ph]||'Watch the puddle. Be ready when he calls "Rod!"',
+ s:()=>__W.G.gm?({rod:'Your helper\'s bringing you a rod.',strike:'Hood down.',stub:'Your helper\'s knocking your stub out.',final:'Your helper\'s knocking your stub out.',feather:'Your helper\'s feathering your stop.',switch:'Over to the far side.'}[__W.G.ph]||'Watch your puddle. The eye button flips to over your shoulder.'):({stub:'Catch his hot stub when he holds it out. Tap it.',final:'Catch his hot stub when he holds it out. Tap it.',rod:'Hand him a rod, butt first: drag it from the can to his glove.',feather:(TOUCH?'Circle your finger':'Drag round')+' on the stop to feather it.',clamp:'Halfway: knock the clamp off. Tap it.',switch:'Over to the other side.'})[__W.G.ph]||'Watch the puddle. Be ready when he calls "Rod!"',
  walk:'Back to the joint. Griff\'s ready to strike.',ban:r=>r.faults&&r.faults.length?`${r.faults.length} spot${r.faults.length>1?'s':''} for the X-ray to find`:'clean root, both sides'};
 for(const n of['rootgrind','hot','brush1','fill','brush2','cap','buffcap','mark'])JOBDEF[n]={t:n,has:()=>!!(window.__W&&__W.jobs&&__W.jobs[n]),on:()=>__W.jobs[n].on(),s:()=>__W.jobs[n].hint(),bar:()=>__W.jobs[n].bar&&__W.jobs[n].bar(),walk:'',ban:r=>r.line?'':''};
 const SPOTS=(a,ok,bad)=>a&&a.length?`${bad} at ${a.slice(0,4).join(', ')} o'clock`:ok;
@@ -236,7 +255,7 @@ function tracker(){const list=(PLAY.JOBS||[]).filter(n=>JOBDEF[n]&&JOBDEF[n].has
 // ---------- "job complete" banners
 let banT=null;const seen={};
 function bannerShow(t,s){banner.style.display='';banner.innerHTML=`<div class="k">${I.check} JOB COMPLETE</div><div class="t">${t}</div><div class="s">${s}</div>`;const busy=(PLAY.JOBS||[]).some(n=>{const d=JOBDEF[n];try{return d&&d.has()&&d.on()}catch(e){return false}});banner.classList.toggle('top',true);banner.classList.add('show');clearTimeout(banT);banT=setTimeout(()=>banner.classList.remove('show'),busy?1800:2400)}
-const DONE_T={amps:'Amps set',root:'Root in',rootgrind:'Root ground',hot:'Hot pass in',brush1:'Slag off',thaw:'Frost off',buff:'Bevel buffed',land:'Land on',hang:'Clamp hung',lineup:'Joint lined up',fit:'Clamp shut',gap:'Gap set',preheat:'Joint preheated'};
+const DONE_T={amps:'Amps set',root:'Root in',rootgrind:'Root ground',hot:'Hot pass in',brush1:'Slag off',thaw:'Frost off',buff:'Bevel buffed',land:'Land on',hang:'Clamp on',lineup:'Joint lined up',fit:'Locked and gapped',hilo:'Hi-lo out',preheat:'Joint preheated',tack:'Tacked',unclamp:'Clamp off',check:'Fit-up checked',bays:'Bays rooted'};
 function watchJobs(){for(const n of PLAY.JOBS||[]){const r=PLAY.job[n];if(!r||r===seen[n])continue;seen[n]=r;if(r.skipped||!JOBDEF[n])continue;
  let sub=null;try{sub=JOBDEF[n].ban(r)}catch(e){}if(sub===null)continue;bannerShow(DONE_T[n]||(window.__W&&__W.jobs&&__W.jobs[n]&&__W.jobs[n].done)||jdef(n).t,sub||'')}}
 // ---------- Griff's captions get a name tag
@@ -261,7 +280,7 @@ addEventListener('DOMContentLoaded',()=>{
 const st0=PLAY.start;PLAY.start=function(){st0();apply();setTimeout(()=>STEPS.push(placeSay),0)};// placed last in each frame, after every job has shown or hidden its buttons
 // one message strip (audit findings 17-19): the caption always sits just above whatever's at the bottom of the screen (the orange button,
 // Griff's weld button, the signal pad, the amps panel), never over the middle of the work; a caption from before a job opened clears
-const LOW=['act','wbtn','sigpad','apanel','fchip','fpanel','ldpanel','hpanel','rglens','rgpanel','tpanel','tdone','hint'];
+const LOW=['tstrip','act','wbtn','sigpad','apanel','fchip','fpanel','ldpanel','hpanel','rglens','rgpanel','tpanel','tdone','hint'];
 const RIGHT=['fpanel','ldpanel','lpanel','hpanel','rgpanel','tpanel','bpanel','wtip'];
 function placeSay(){
  /* audit 2 (sideways, buff: a two-line card ran into Done): the Done button sits just under the card, whatever the card's height */
@@ -287,4 +306,36 @@ STEPS.push(()=>{if(!job)return;tracker();watchJobs();
  if(inJob&&!UI.wasInJob&&banner.classList.contains('show')){clearTimeout(banT);banner.classList.remove('show');banner.style.display='none'}UI.wasInJob=inJob;/* gone at once, no fade over the new job */job.style.display=UI.screen?'none':'block';pauseB.style.display=UI.screen?'none':'grid';
  ghost.style.display=TOUCH&&!inJob&&!UI.screen&&!(document.getElementById('ring').style.display==='block')?'flex':'none';
  const h=document.getElementById('hint');if(h)h.style.display=h.dataset.job?'block':'none'});
+// ---------- the tool strip (line-up gear, Shad 12 Dec): six pictures along the bottom while you work at the joint; tap one to hold it.
+// Any of them can be picked, so the wrong one can be too (play/fitup.js decides what it does). PLAY.strip.show(sel, onPick, keys?), .hide(), .sel
+const STRIP=[['spacing','Spacing wedge'],['hilo','Hi-lo wedge'],['jack','Jack screw'],['drill','4 lb hammer'],['peen','Ball-peen'],['chip','Chipping hammer']];
+function toolIcon(k){const c=document.createElement('canvas');c.width=c.height=96;const g=c.getContext('2d'),S='#2c2f33',F='#c9cdd1',W='#b0844f',B='#2457a6',ln=(w,col)=>{g.lineWidth=w;g.strokeStyle=col;g.lineCap='round';g.lineJoin='round'};
+ const poly=(pts,fill)=>{g.beginPath();pts.forEach(([x,y],i)=>g[i?'lineTo':'moveTo'](x,y));g.closePath();g.fillStyle=fill;g.fill();ln(3,'#0d0f12');g.stroke()};
+ g.translate(48,48);
+ if(k==='drill'){g.rotate(-.5);poly([[-5,-6],[5,-6],[6,40],[-6,40]],W);poly([[-30,-24],[30,-24],[34,-18],[34,-2],[30,4],[-30,4],[-34,-2],[-34,-18]],S);poly([[30,-22],[35,-17],[35,-3],[30,2]],F)}
+ else if(k==='peen'){g.rotate(-.5);poly([[-4,-6],[4,-6],[5,42],[-5,42]],W);poly([[-26,-17],[-14,-14],[18,-17],[28,-20],[30,-12],[30,-2],[28,6],[18,3],[-14,0],[-26,3]],S);g.beginPath();g.arc(-28,-7,9,0,7);g.fillStyle=F;g.fill();ln(3,'#0d0f12');g.stroke()}
+ else if(k==='chip'){g.rotate(-.5);poly([[-4,-4],[4,-4],[4,22],[-4,22]],'#c8a12a');poly([[-6,20],[6,20],[6,44],[-6,44]],'#1b1c1d');poly([[-40,-10],[-8,-15],[8,-15],[38,-12],[38,-8],[8,-3],[-8,-3]],S)}
+ else if(k==='spacing'){g.rotate(.35);poly([[-1,40],[-7,-12],[-7,-36],[7,-36],[7,-12],[1,40]],S);g.beginPath();g.ellipse(0,-37,11,5,0,0,7);g.fillStyle=F;g.fill();ln(3,'#0d0f12');g.stroke()}
+ else if(k==='hilo'){g.rotate(.35);poly([[-2,40],[-4,26],[-8,24],[-8,8],[-12,6],[-12,-10],[-16,-12],[-16,-34],[8,-34],[8,40]],S);poly([[-17,-40],[9,-40],[9,-34],[-17,-34]],F)}
+ else if(k==='jack'){poly([[-36,-34],[36,-34],[36,-26],[-36,-26]],S);poly([[-5,-26],[5,-26],[5,14],[-5,14]],F);poly([[-14,-6],[14,-6],[14,8],[-14,8]],B);poly([[-8,14],[8,14],[3,42],[-3,42]],S)}
+ return c}
+const strip=document.createElement('div');strip.id='tstrip';const sCss=document.createElement('style');sCss.textContent=`
+#tstrip{position:fixed;z-index:6;display:none;gap:5px;left:50%;transform:translateX(-50%);bottom:max(8px,calc(env(safe-area-inset-bottom) + 4px));touch-action:none}
+#tstrip button{width:62px;padding:4px 2px 3px;display:flex;flex-direction:column;align-items:center;gap:1px;border-radius:12px;background:rgba(11,18,38,.8);border:2px solid rgba(255,177,59,.35);color:#f2efe8;
+ font:800 10px/1.05 system-ui,sans-serif;letter-spacing:.01em;text-align:center;cursor:pointer;-webkit-tap-highlight-color:transparent}
+#tstrip button canvas{width:44px;height:44px;pointer-events:none}#tstrip button span{pointer-events:none;min-height:21px;display:flex;align-items:center}
+#tstrip button.on{background:linear-gradient(180deg,#ffb13b,#ff7a12);border-color:#fff;color:#170800}
+#tstrip button.off{opacity:.35}
+body.comic #tstrip button{background:#fffdf3;border:3px solid #000;border-radius:8px;color:#000;box-shadow:3px 3px 0 #000}
+body.comic #tstrip button.on{background:#ffd23f;border-color:#000}
+@media (orientation:portrait){#tstrip button{width:min(60px,15vw)}body.strip-on #fchip{bottom:max(108px,calc(env(safe-area-inset-bottom) + 98px))!important}}
+@media (orientation:landscape){#tstrip{left:auto;transform:none;right:max(12px,env(safe-area-inset-right))}}`;/* sideways: bottom right, clear of the gauge ring bottom left (the crew's line lifts over it: LOW in the caption placer) */document.head.appendChild(sCss);
+const sBtn={};for(const[k,label]of STRIP){const b=document.createElement('button');b.dataset.k=k;b.appendChild(toolIcon(k));const t=document.createElement('span');t.textContent=label;b.appendChild(t);
+ b.addEventListener('pointerdown',e=>e.stopPropagation());b.addEventListener('click',e=>{e.stopPropagation();if(b.classList.contains('off'))return;PLAY.strip.set(k,true)});sBtn[k]=b;strip.appendChild(b)}
+document.body.appendChild(strip);
+PLAY.strip={sel:null,cb:null,on:false,
+ show(sel,onPick,keys){this.cb=onPick||null;this.on=true;strip.style.display='flex';document.body.classList.add('strip-on');for(const[k]of STRIP)sBtn[k].classList.toggle('off',!!keys&&!keys.includes(k));this.set(sel||null,false)},
+ hide(){this.on=false;this.cb=null;strip.style.display='none';document.body.classList.remove('strip-on')},
+ set(k,user){this.sel=k;for(const[n]of STRIP)sBtn[n].classList.toggle('on',n===k);if(user&&this.cb)this.cb(k);if(user&&window.SITE_SOUND&&SITE_SOUND.click)try{SITE_SOUND.click()}catch(e){}},
+ spot(k){const b=sBtn[k];if(!b)return null;const r=b.getBoundingClientRect();return{x:r.left+r.width/2,y:r.top+r.height/2,w:r.width,h:r.height}}};
 })();

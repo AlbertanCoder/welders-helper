@@ -87,8 +87,8 @@ let NZ=null;function crackle(){const L=window.SITE_SOUND&&SITE_SOUND.live,c=L&&L
 // ---------- the jobs: walk up to the joint once the root's in (then once the hot pass is in)
 const atJoint=()=>Math.abs(S.x)>.2&&Math.abs(S.x)<2.6&&S.z>-2.1&&S.z<1.6;
 const wantGrind=()=>built&&PLAY.ready('rootgrind')&&!PLAY.job.rootgrind,wantBrush=()=>built&&PLAY.ready('brush1')&&!PLAY.job.brush1;
-PLAY.ACTS.unshift({label:'Grind the root',can:()=>wantGrind()&&!PLAY.tool&&!S.busy&&atJoint(),run:()=>enter('grind')});
-PLAY.ACTS.unshift({label:'Wire-brush the hot pass',can:()=>wantBrush()&&!PLAY.tool&&!S.busy&&atJoint(),run:()=>enter('brush')});
+PLAY.ACTS.unshift({label:'Grind the root',can:()=>!crewRole()&&wantGrind()&&!PLAY.tool&&!S.busy&&atJoint(),run:()=>enter('grind')});
+PLAY.ACTS.unshift({label:'Wire-brush the hot pass',can:()=>!crewRole()&&wantBrush()&&!PLAY.tool&&!S.busy&&atJoint(),run:()=>enter('brush')});
 function enter(mode){if(G.on)return;G.mode=mode;G.on=true;G.dir=1;G.glide=0;G.touched=false;G.touch=false;G.pid=null;G.doneT=0;G.warnT=0;G.c=0;G.spin=0;
  g0.p.copy(cam.position);g0.q.copy(cam.quaternion);G.target=G.ph;G.phc=G.ph;
  GR.userData.setDisc&&GR.userData.setDisc(mode==='brush'?'wire':'wheel');GR.visible=true;PLAY.tool=TOOL;
@@ -110,6 +110,7 @@ let WT=0;const TM=[],later=(s,fn)=>TM.push([WT+s,fn]);// game-time timers (the t
 function upNext(){let e=$('endcard');if(!e){e=document.createElement('div');e.id='endcard';e.className='ui';document.body.appendChild(e)}
  const rg=PLAY.job.rootgrind||{},h=PLAY.job.hot||{},b=PLAY.job.brush1||{},row=(a,v)=>`<div class="uiRow"><span>${a}</span><b>${v}</b></div>`,cl=a=>a&&a.length?a.join(', '):'';
  e.innerHTML=`<div class="uiCard"><div class="uiLogo" style="font-size:clamp(24px,5vh,38px)">Hot pass is in</div><div class="uiPanel">
+  ${PLAY.job.fitup?row('Fit-up',PLAY.job.fitup.card):''}
   ${rg.skipped?'':row('Root ground',(rg.tracksLeft&&rg.tracksLeft.length?'tracks left at '+cl(rg.tracksLeft):'tracks open')+(rg.thin&&rg.thin.length?' · thin at '+cl(rg.thin):'')+(rg.time!=null?` · ${rg.time} s`:''))}
   ${h.skipped?'':row('Hot pass',(h.startedAt!=null?`struck at ${fmt(h.startedAt)}${h.late?' (late)':''}`:'')+(h.amps!=null?` · ${h.amps} A`:'')+` · ${h.faults&&h.faults.length?h.faults.length+' spot'+(h.faults.length>1?'s':'')+' for the X-ray':'clean'}`)}
   ${row('Brushed',b.slagLeft&&b.slagLeft.length?'slag left at '+cl(b.slagLeft):'bright all round')}
@@ -178,36 +179,79 @@ function hands(dt,cp){const P=PLAY.me,F=PLAY.bodyFx,gp=GR.userData.grips;if(!P||
 // ---------- the grinder on edge in the groove at angle ph: the wheel's rim down in the root, the motor back along the groove and out
 function pose(dt){const ph=G.ph,s=Math.sin(ph),c=Math.cos(ph),brush=G.mode==='brush';_n.set(s,c,0);_t.set(c,-s,0);
  const dr=(GR.userData.discR||.06),lift=(1-G.c)*.008,dc=_a.set(s,c,0).multiplyScalar(PR-(brush?.001:.0035)+dr+lift).add(_b.set(0,PY,0));
- const ax=_e.copy(_t).multiplyScalar(-.55).addScaledVector(_n,.85).normalize().clone(),ay=V(0,0,-1),az=V().crossVectors(ax,ay);
+ const ax=(G.cw?_e.copy(_n).add(_p.set(G.cw.s*.6,.25,0)):_e.copy(_t).multiplyScalar(-.55).addScaledVector(_n,.85)).normalize().clone(),ay=V(0,0,-1),az=V().crossVectors(ax,ay);
  GR.quaternion.setFromRotationMatrix(_m.makeBasis(ax,ay,az));GR.position.set(0,0,0);GR.updateMatrixWorld(true);
  const off=GR.localToWorld(V(0,brush?-.076:-.072,0));GR.position.copy(dc).sub(off);if(G.c>.6)GR.position.add(_p.set(rnd(-1,1),rnd(-1,1),rnd(-1,1)).multiplyScalar(.0006));GR.updateMatrixWorld(true);
  if(GR.userData.disc)GR.userData.disc.rotation.y+=dt*70*G.spin;if(GR.userData.squeeze)GR.userData.squeeze(G.spin);GR.updateMatrixWorld(true);
  return _l.set(s*PR,PY+c*PR,0)}
+// ---------- the welder role (Shad 12 Dec: you're Griff all game, a crew hand does the helper's work): your helper grinds the root and
+// wire-brushes the hot pass on his own. Nothing goes into your hands. He takes the half of the joint on his side, 12 down to 6, back and
+// forth till it's clean, steps over the pipe and does the other half. His wheel wears the same bins the same way your thumb would.
+const crewRole=()=>!!(PLAY.welder&&PLAY.welder()),CRW=()=>window.CREWHAND&&CREWHAND.on()?CREWHAND:null;
+const EDGE=.15,HALF_MAX=60,wr=a=>Math.atan2(Math.sin(a),Math.cos(a));/* how far past 12 and 6 he runs into the other half (rad); most he spends on a half (s) */
+const inHalf=(ph,s)=>{const u=wr(ph)*s;return u>=-EDGE||u<=-Math.PI+EDGE};
+const binClean=k=>G.mode==='brush'?G.sl[k]<.1:G.tr[k]<.08&&G.cr[k]<.08&&G.hu[k]<.05;
+function halfClean(s){for(let k=0;k<NB;k++)if(inHalf(phOfBin(k),s)&&!binClean(k))return false;return true}
+const _gp=V(0,0,0),_gs=V(0,0,0),_bx=V(0,0,0),_by=V(0,0,0),_bz=V(0,0,0);
+function grips(){const g=GR.userData.grips;if(!g||!g.rear)return null;GR.localToWorld(_gp.copy(g.rear.c));GR.localToWorld(_gs.copy((g.side||g.rear).c));return{r:_gp,l:_gs}}
+// where he crouches or stands: behind the grinder's back handle, out from the pipe on his side, facing the wheel
+function spotFor(cp){const g=grips(),s=G.cw.s;const x=s*Math.max(.45,s*(g?g.r.x:cp.x)*1.15),z=(g?g.r.z:cp.z)-.42;return{x,z,ry:Math.atan2(cp.x-x,cp.z-z),low:(g?g.r.y:cp.y)<.9}}
+function crewStart(mode){G.mode=mode;G.dir=1;G.c=0;G.spin=0;G.w=0;G.botOn=false;G.doneT=0;GR.userData.setDisc&&GR.userData.setDisc(mode==='brush'?'wire':'wheel');GR.visible=true;
+ const c=CRW(),H=c&&c.H();G.cw={s:H?(Math.sign(H.root.position.x)||1):1,st:'wait',t:0,halves:0,dir:1,ht:0,work:false,drive:false};
+ if(c)c.job(mode==='brush'?'brush1':'rootgrind',mode==='brush'?"Your helper's brushing the hot pass.":"Your helper's grinding the root.",()=>G.pct);
+ PLAY.say(mode==='brush'?pick(["Helper: Wire wheel. I got 'er, Griff.","Helper: I'll knock the slag off. Set your amps."]):pick(["Helper: I got the root. Go have a dart, Griff.","Helper: Grinding 'er now. Hot pass in five, eh."]),3.5)}
+function crewFrame(dt){const w=G.cw,c=CRW(),H=c&&c.H();w.t+=dt;
+ if(w.st==='wait'){carry(H);if(w.t>1.2){w.st='go';w.t=0}return}
+ if(w.st==='go'){G.ph=G.target=w.s*(-.1);G.phc=G.ph;const cp=pose(0).clone(),sp=spotFor(cp);if(c)c.to(sp.x,sp.z,sp.ry);w.st='walk';w.t=0;return}
+ if(w.st==='walk'){carry(H);if(!c||c.there()&&w.t>.3){w.st='settle';w.t=0;w.work=true;w.ht=0}return}
+ if(w.st==='settle'&&w.t>.6){w.st='work';w.t=0;w.drive=true}
+ if(w.st==='work'){w.ht+=dt;if(halfClean(w.s)||w.ht>HALF_MAX){w.st='lift';w.t=0;w.drive=false}}
+ if(w.st==='lift'&&w.t>.7){w.halves++;w.work=false;G.c=G.spin=0;window.SITE_SOUND&&SITE_SOUND.tool&&SITE_SOUND.tool('grinder.mp3',false);if(w.halves<2&&!(G.pct>=1)){w.s=-w.s;w.st='go'}else crewDone();return}
+ G.botOn=w.drive;if(w.drive){const k=binOf(G.ph),brush=G.mode==='brush',work=brush?G.sl[k]:Math.max(G.tr[k],G.cr[k],G.hu[k]),u=G.ph*w.s;
+  if(u>Math.PI+EDGE)w.dir=-1;else if(u<-EDGE)w.dir=1;G.target=G.ph+w.s*w.dir*dt*(work>.05?(!brush&&G.hu[k]>.2?.35:.7):1.6)}}
+// his body and hands on the grinder while it's on the pipe (after pose() has put it there)
+function crewBody(dt,cp){const c=CRW(),H=c&&c.H();if(!H)return;const w=G.cw,sp=spotFor(cp),p=H.root.position,f=1-Math.exp(-dt*3);
+ if(!w.placed){w.placed=true;w.bx=p.x;w.bz=p.z}w.bx+=(sp.x-w.bx)*f;w.bz+=(sp.z-w.bz)*f;H.place(w.bx,w.bz,Math.atan2(cp.x-w.bx,cp.z-w.bz));
+ H.setMode(sp.low?'crouch':'idle');H.lean&&H.lean(sp.low?.12:.35);const g=grips();if(g){H.reach('r',g.r,{tight:true});H.reach('l',g.l,{tight:true})}c.look(cp)}
+// walking with it: the grinder hangs from his right hand by the back handle, nose down and forward
+function carry(H){if(!H||!GR.userData.grips){GR.visible=false;return}const w=G.cw;w.placed=false;GR.visible=true;H.root.updateMatrixWorld(true);const hp=H.bones.hand_r.getWorldPosition(_gp),ry=H.root.rotation.y;
+ _bx.set(-Math.sin(ry),.55,-Math.cos(ry)).normalize();_by.set(0,1,0).addScaledVector(_bx,-_bx.y).normalize();_bz.crossVectors(_bx,_by);
+ GR.quaternion.setFromRotationMatrix(_m.makeBasis(_bx,_by,_bz));GR.position.copy(hp).addScaledVector(_bx,-(GR.userData.grips.rear.c.x||.39));GR.updateMatrixWorld(true)}
+// both halves done (or his time's up): what he says, the result as your own grind would give it, and back to his spot
+function crewDone(){const c=CRW(),H=c&&c.H(),brush=G.mode==='brush';G.cw=null;G.botOn=false;G.c=0;G.spin=0;GR.visible=false;window.SITE_SOUND&&SITE_SOUND.tool&&SITE_SOUND.tool('grinder.mp3',false);
+ if(H){H.reach('r',null);H.reach('l',null);H.lean&&H.lean(0);H.setMode('idle');H.lookAt(null);c.done(brush?'brush1':'rootgrind');c.to(.8,-1.05,Math.atan2(.1-.8,1.05))}
+ if(brush){const slagLeft=clocksWhere(G.sl,v=>v>.35),line=slagLeft.length?`Helper: Couldn't get it all at ${list(slagLeft)}, Griff. Fuck. That'll be in your fill.`:pick(["Helper: Slag's off. Bright all round, Griff.","Helper: Brushed. Clean as a whistle."]);
+  const r={slagLeft,time:Math.round(G.tb),line,by:'helper'};G.bres=r;PLAY.job.brush1=r;later(.7,()=>PLAY.say(r.line,5));later(7.5,()=>{if(!(window.__W&&__W.jobs&&__W.jobs.fill))upNext()});return}
+ const tracksLeft=clocksWhere(G.tr,v=>v>.3),humpsLeft=clocksWhere(G.hu,v=>v>.35),thin=clocksWhere(G.th,v=>v>=1);
+ const line=tracksLeft.length||humpsLeft.length?`Helper: Ran out of time. Still a bit at ${list([...tracksLeft,...humpsLeft])}. Burn it out, Griff.`:thin.length?`Helper: Got 'er thin at ${list(thin)}. Easy on your hot pass there.`:pick(["Helper: Tracks are open all round. She's ready for your hot pass.","Helper: Root's ground. Nice U all round. Burn 'er in, Griff."]);
+ const r={tracksLeft,humpsLeft,thin,time:Math.round(G.t),clock:Math.round(G.clock),line,by:'helper'};G.result=r;PLAY.job.rootgrind=r;later(.7,()=>PLAY.say(r.line,5))}
 // ---------- every frame
 // your headlamp: the welder's arc light (play/weld.js) stands in for it while you grind or brush, since no new light can be made after loading.
 // Without it the bottom of the pipe is black at night. It shines in from 45 degrees off your side, so the shiny metal doesn't glare back.
-let lampOn=false;function lamp(){const L=window.WELD&&WELD.ARCL();if(!L)return;const want=G.on&&!(WELD.arcOn&&WELD.arcOn());
- if(want){if(!lampOn){lampOn=true;L.color.setRGB(1,.96,.9)}L.position.copy(CPT).add(_p.set(CPT.x,CPT.y-PY,0).multiplyScalar(1.1)).add(_e.set(0,0,.18));L.intensity=(window.LOW_GFX?.35:.3)*ease(G.glide)}
+let lampOn=false;function lamp(){const L=window.WELD&&WELD.ARCL();if(!L)return;const want=(G.on||!!(G.cw&&G.cw.work))&&!(WELD.arcOn&&WELD.arcOn());
+ if(want){if(!lampOn){lampOn=true;L.color.setRGB(1,.96,.9)}L.position.copy(CPT).add(_p.set(CPT.x,CPT.y-PY,0).multiplyScalar(1.1)).add(_e.set(0,0,.18));L.intensity=(window.LOW_GFX?.35:.3)*(G.cw?1:ease(G.glide))}
  else if(lampOn){lampOn=false;L.intensity=0;L.color.setHex(0xd6e6ff)}}
 function step(dt,t){if(!built)return;WT+=dt;for(let i=TM.length-1;i>=0;i--)if(WT>=TM[i][0]){const f=TM[i][1];TM.splice(i,1);f()}
  // the five-minute clock: from the root's last rod (or the start, when the game starts at the grind) to the hot pass's first strike
  if(!G.clockGo&&PLAY.job.root&&!PLAY.job.hot){G.clockGo=G.clockOn=true}// (started at the grind or the hot pass: from the start)
  if(G.clockOn){if(window.__HP&&__HP.struck()||PLAY.job.hot)G.clockOn=false;else{G.clock+=dt;
-  if(G.clock>HURRY&&!G.hurried){G.hurried=true;PLAY.say("Griff: Hurry up fuck, hot pass.",4)}
-  if(G.clock>LIMIT&&!G.lated){G.lated=true;PLAY.say("Griff: That's five minutes. Root's cooling off on us.",4);window.DYLAN&&DYLAN.strike('slow')}}}
+  if(G.clock>HURRY&&!G.hurried){G.hurried=true;PLAY.say(crewRole()?(PLAY.job.rootgrind?"Helper: Four minutes, Griff. Hot pass, let's fuckin' go.":"Helper: Fuck, four minutes. Almost there."):"Griff: Hurry up fuck, hot pass.",4)}
+  if(G.clock>LIMIT&&!G.lated){G.lated=true;PLAY.say(crewRole()?"Helper: That's five minutes. Root's cooling off on us.":"Griff: That's five minutes. Root's cooling off on us.",4);window.DYLAN&&DYLAN.strike('slow')}}}
  stepChips(dt);if(!G.seeded&&PLAY.job.root){G.seeded=true;seedRoot()}
  // the stand-in helper starts its own job when it comes up
- if(G.bot!=null&&!G.on&&!PLAY.tool){if(wantGrind())enter('grind');else if(wantBrush())enter('brush')}
+ if(crewRole()){if(!G.cw&&!G.on){if(wantGrind())crewStart('grind');else if(wantBrush())crewStart('brush')}}
+ else if(G.bot!=null&&!G.on&&!PLAY.tool){if(wantGrind())enter('grind');else if(wantBrush())enter('brush')}
  if(G.dirty&&t-G.lastPaint>.08){G.dirty=false;G.lastPaint=t;if(G.mode==='brush')paintSlag();else paintRoot()}
- lamp();if(!G.on)return;LZ.want=G.dir>0&&G.glide>.5;
- const live=G.dir>0&&G.glide>=1,brush=G.mode==='brush';if(live){if(brush)G.tb+=dt;else G.t+=dt}
- if(G.bot!=null&&live)bot(dt);else G.botOn=false;
+ lamp();if(G.cw){crewFrame(dt);if(!G.cw||!G.cw.work)return}else if(!G.on)return;const cw=!!G.cw;LZ.want=!cw&&G.dir>0&&G.glide>.5;
+ const live=cw||G.dir>0&&G.glide>=1,brush=G.mode==='brush';if(live&&(!cw||G.cw.drive)){if(brush)G.tb+=dt;else G.t+=dt}
+ if(cw){}/* crewFrame drives the wheel */else if(G.bot!=null&&live)bot(dt);else G.botOn=false;
  // the wheel chases your finger along the groove, with weight
  const press=(G.touch||G.botOn)&&live,d=Math.max(-.3,Math.min(.3,G.target-G.ph));// no lead to run on after your thumb stops (audit: it ran on up to 1.8 s)
  G.target=G.ph+d;const st=press?Math.max(-W_MAX*dt,Math.min(W_MAX*dt,d)):0;G.ph+=st;
  G.w+=(Math.abs(st)/Math.max(dt,1e-4)-G.w)*(1-Math.exp(-dt*8));
  G.c+=((press?1:0)-G.c)*(1-Math.exp(-dt*(press?9:6)));G.spin+=((press?1:0)-G.spin)*(1-Math.exp(-dt*(press?6:1.5)));
- const cp=pose(dt).clone();hands(dt,cp);
+ if(cw){CPT.set(Math.sin(G.ph)*PR,PY+Math.cos(G.ph)*PR,0);G.phc=G.ph}/* (the headlamp aims at his wheel) */
+ const cp=pose(dt).clone();if(cw)crewBody(dt,cp);else hands(dt,cp);
  const k0=binOf(G.ph),on=G.c>.6&&live,eff=1-.65*Math.max(0,Math.min(1,(G.w-1.5)/1)),s=Math.sin(G.ph),c=Math.cos(G.ph);// too fast and the wheel only skims
  _n.set(s,c,0);_t.set(c,-s,0);let thinHere=0,dirtyHere=0;
  if(on){for(let j=-HW;j<=HW;j++){const k=((k0+j)%NB+NB)%NB,wg=1-Math.pow(Math.abs(j)/(HW+1),2),a=dt*wg*eff*G.c;
@@ -219,13 +263,14 @@ function step(dt,t){if(!built)return;WT+=dt;for(let i=TM.length-1;i>=0;i--)if(WT
     G.dirty=true;dirtyHere=Math.max(dirtyHere,Math.max(G.tr[k],G.cr[k],G.hu[k]));thinHere=Math.max(thinHere,G.th[k])}}
   // sparks: a tight orange fan off the wheel (the wire wheel throws a few), back along its spin
   window.WELD&&WELD.emit(cp,_e.copy(_t).multiplyScalar(-1).addScaledVector(_n,.35).add(_z.set(0,-.2,-.45)),brush?.5:.3,brush?3:5.5,Math.round(dt*(brush?140:(window.LOW_GFX?420:800))));
-  if(!brush&&thinHere>.55){G.warnT-=dt;if(G.warnT<=0){G.warnT=5;PLAY.say(`Griff: Easy! You're going through at ${clockOf(G.ph)}!`,3)}}}
+  if(!brush&&thinHere>.55&&!cw){G.warnT-=dt;if(G.warnT<=0){G.warnT=5;PLAY.say(`Griff: Easy! You're going through at ${clockOf(G.ph)}!`,3)}}}
  window.SITE_SOUND&&SITE_SOUND.tool&&SITE_SOUND.tool('grinder.mp3',G.spin>.05&&G.dir>0,(brush?1.0:1.16)-.14*G.c,on?95:86,cp);
  // the ring at the wheel: green on work still to do, white when it's clean, amber then red if you sit on clean metal
- if(cue){const show=live&&(G.touch||G.c>.1);cue.style.display=show?'block':'none';
+ if(cue&&!cw){const show=live&&(G.touch||G.c>.1);cue.style.display=show?'block':'none';
   if(show){const[x,y]=scr(cp);cue.style.left=x+'px';cue.style.top=y+'px';cue.style.borderColor=thinHere>=1?'#ff3b2f':thinHere>.4?'#ffb020':dirtyHere>.05?'#4ee27a':'rgba(255,255,255,.85)'}}
  // how far along: clean bins; Done shows near the end (or after a while); clean all round and you lift off: finished
  let n=0;for(let k=0;k<NB;k++)if(brush?G.sl[k]<.1:(G.tr[k]<.08&&G.cr[k]<.08&&G.hu[k]<.05))n++;G.pct=n/NB;
+ if(cw)return;
  showPanel(live);if(live)drawPanel();
  if(live){$('tdone').style.display=G.pct>.85||(brush?G.tb:G.t)>40?'block':'none';
   if(G.pct>=1&&!G.touch&&(G.touched||G.bot!=null)&&!G.botOn){G.doneT+=dt;if(G.doneT>.9){G.doneT=0;finish()}}else G.doneT=0}}
@@ -266,15 +311,15 @@ function bot(dt){const good=!!G.bot,b=G.b||(G.b={t:0,dir:1,start:G.ph,park:0});b
 const st0=PLAY.start;PLAY.start=function(){st0();try{build()}catch(e){console.error('root grind',e)}};
 const W_=window.__W=window.__W||{};W_.jobs=W_.jobs||{};
 const tap=()=>TOUCH?'Tap the orange button.':'Press E.',clk=()=>{const l=LIMIT-G.clock;return G.clockOn?(l>=0?` Hot pass in ${fmt(l)}.`:` Hot pass late by ${fmt(l)}!`):''};
-W_.jobs.rootgrind={title:'Grind the root',done:'Root ground',on:()=>wantGrind(),
- hint:()=>(G.on&&G.mode==='grind'?(TOUCH?'Put your finger on the root and drag it along.':'Drag along the root.')+' Open the grey tracks, flatten the humps.':PLAY._bl==='Grind the root'?tap():'Back to the joint. Grab the grinder.')+clk(),
- bar:()=>G.on&&G.mode==='grind'?G.pct:Math.max(0,1-G.clock/LIMIT),walk:'Back to the joint. Grab the grinder.'};
-W_.jobs.brush1={title:'Wire-brush the hot pass',done:'Hot pass brushed',on:()=>wantBrush(),
- hint:()=>G.on&&G.mode==='brush'?(TOUCH?'Drag the wire wheel along the bead':'Drag along the bead')+' till the grey slag is gone all round.':PLAY._bl==='Wire-brush the hot pass'?tap():'Back to the joint. Wire wheel on the grinder.',
- bar:()=>G.on&&G.mode==='brush'?G.pct:null,walk:'Back to the joint. Wire wheel on the grinder.'};
+W_.jobs.rootgrind={get title(){return crewRole()?'Helper grinds the root':'Grind the root'},done:'Root ground',on:()=>wantGrind(),
+ hint:()=>crewRole()?"Your helper's grinding the root."+clk():(G.on&&G.mode==='grind'?(TOUCH?'Put your finger on the root and drag it along.':'Drag along the root.')+' Open the grey tracks, flatten the humps.':PLAY._bl==='Grind the root'?tap():'Back to the joint. Grab the grinder.')+clk(),
+ bar:()=>(G.on||G.cw)&&G.mode==='grind'?G.pct:Math.max(0,1-G.clock/LIMIT),get walk(){return crewRole()?'':'Back to the joint. Grab the grinder.'}};
+W_.jobs.brush1={get title(){return crewRole()?'Helper brushes the hot pass':'Wire-brush the hot pass'},done:'Hot pass brushed',on:()=>wantBrush(),
+ hint:()=>crewRole()?"Your helper's brushing the hot pass.":G.on&&G.mode==='brush'?(TOUCH?'Drag the wire wheel along the bead':'Drag along the bead')+' till the grey slag is gone all round.':PLAY._bl==='Wire-brush the hot pass'?tap():'Back to the joint. Wire wheel on the grinder.',
+ bar:()=>(G.on||G.cw)&&G.mode==='brush'?G.pct:null,get walk(){return crewRole()?'':'Back to the joint. Wire wheel on the grinder.'}};
 window.__RG={G,LC,enter,leave,finish,upNext,live:true,LIMIT,clock:()=>G.clock,
  thinAt:ph=>G.th[binOf(ph)]>=1?clockOf(ph):0,
- bot:m=>{G.bot=m;G.b=null;if(m==null)G.botOn=false;else if(!G.on&&!PLAY.tool){if(wantGrind())enter('grind');else if(wantBrush())enter('brush')}},
+ bot:m=>{G.bot=m;G.b=null;if(m==null){if(!G.cw)G.botOn=false}else if(!crewRole()&&!G.on&&!PLAY.tool){if(wantGrind())enter('grind');else if(wantBrush())enter('brush')}},
  fill:(k,v)=>{G[k].fill(v);G.dirty=true}};
 window.__BR={bot:m=>window.__RG.bot(m)};
 })();

@@ -37,8 +37,11 @@ const JOB_=[
  {id:'tanner',job:1,scale:.94,at:[-1.4,11.75],ry:.7,cov:0x1d2b45,vest:0xff5a0a,hat:0x2a5bb8,head:'liner',liner:0x15161a,knit:0x33373e,glove:0xb48a50}];// his helper
 // the play page can stand Griff aside (no arc yet): GRIFF_WAIT={at:[x,z],ry}. There you signal the sideboom yourself, so the stills'
 // spotter stays home; phones skip the far-off people (each one is about 20 draw calls)
+const ME_GRIFF=()=>!!(window.PLAY&&PLAY.welder&&PLAY.welder());// who's under your thumb: Griff in the welder role, the helper otherwise
 const WHO=WHO_.concat(window.PLAY?JOB_:[]).filter(w=>!(window.PLAY&&w.id==='spotter')&&!(window.LOW_GFX&&/^(walker|talk1|talk2|rusty|tanner)$/.test(w.id)))
- .map(w=>w.id==='griff'&&window.GRIFF_WAIT?Object.assign({},w,{pose:null,clip:'Idle_Loop',t0:.9,at:GRIFF_WAIT.at,ry:GRIFF_WAIT.ry,look:'helper',job:1}):w);
+ .map(w=>w.id==='griff'&&window.GRIFF_WAIT?Object.assign({},w,{pose:null,clip:'Idle_Loop',t0:.9,at:GRIFF_WAIT.at,ry:GRIFF_WAIT.ry,look:'helper',job:1}):w)
+ /* the welder role (Shad 12 Dec): you're Griff, and the helper's a crew hand the game runs, waiting by the joint he's prepped */
+ .map(w=>w.id==='helper'&&ME_GRIFF()?Object.assign({},w,{pose:null,clip:'Idle_Loop',t0:.4,at:[.8,-1.05],ry:Math.atan2(.1-.8,1.05),look:null,job:1})/* on his own side of the joint, by the rod can: Griff's spot is the other side */:w);
 
 // the eye slot of the balaclava, in head-socket metres (x his left, y up, z forward; origin at the head bone in the bind pose)
 const SLOT={y:.1,w:.061,h:.027};
@@ -849,7 +852,7 @@ PARTS.crew=async function(){window.CREW_STAGE='start';if(!window.CREW_GLB)return
  // the spotter's fist for the hoist signal: the curled grip from the pose library, minus the pointing finger
  const fist=S.poses.helper_wait_watch.offsets;if(S.byId.spotter)S.byId.spotter.fist=Object.entries(fist).filter(([n])=>/_0[123]_r$/.test(n)&&!/index/.test(n)).map(([n,q])=>[n,new T.Quaternion(...q)]);
  if(DBG().includes('lineup')){const l=new T.PointLight(0xfff2e0,60,0,2);l.position.set(6.5,2.6,1.5);scene.add(l)}
- if(window.PLAY&&S.byId.helper)setupMe(S.byId.helper);
+ if(window.PLAY){const me=ME_GRIFF()?S.byId.griff:S.byId.helper;if(me)setupMe(me)}
  gatherLights();window.CREW_S=S;window.CREW_DBG=()=>S.people.map(P=>P.w.id+' E='+P.E.toFixed(2)+' tape='+P.uTape.value.toFixed(2)+(P.walkV?' walkV='+P.walkV.toFixed(2):'')+(P.shellLoop!=null?' rim='+P.shellLoop:'')).join(' | ')};
 // ---------- you (play mode): the helper's body walks where you steer it; idle and walk clips blended by speed; head hidden in first person
 function setupMe(P){P.me=true;P.pose=null;P.off=null;

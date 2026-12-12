@@ -68,7 +68,7 @@ function build(){T=THREE;TORCH.build();frost();sweat();CLAMP=clampTool();STICK=s
 let clampT=null;
 // You hang, crank and gap the clamp yourself now (play/fitup.js, its own clamp model): it calls this once the gap's checked and the wedge
 // is out. Until then the timed call below just waits; the joint already sits where your hi-lo and gap put it.
-function clampUp(){if(PLAY.job.clamp||(PLAY.JOBS&&PLAY.JOBS.includes('gap')&&!PLAY.job.gap))return;for(const m of FROST.meshes)m.visible=true;
+function clampUp(){if(PLAY.job.clamp||(PLAY.JOBS&&PLAY.JOBS.includes('hilo')&&!PLAY.job.hilo))return;for(const m of FROST.meshes)m.visible=true;
  PLAY.job.clamp=true;const ln="Griff: Clamp's on, gap's good. Grab the torch, bring her up to 250. All the way round.";
  if(window.CREW_JOBS&&CREW_JOBS.clampUp)CREW_JOBS.clampUp(ln);else PLAY.say(ln,7)}// the crew's spacer gets his word in first (play/crew_jobs.js)
 // ---------- the job
