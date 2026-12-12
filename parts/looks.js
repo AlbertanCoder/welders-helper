@@ -67,7 +67,7 @@ function aMat(m){const T=THREE;if(m._lookA)return m._lookA;const c=m.clone(),ob=
  if('metalness'in c)c.metalness=0;if('roughness'in c)c.roughness=1;if('envMapIntensity'in c)c.envMapIntensity=.6;
  if(!custom){for(const p of['normalMap','bumpMap','roughnessMap','metalnessMap','displacementMap','clearcoatNormalMap'])if(p in c)c[p]=null}
  c.transparent=false;c.blending=T.NormalBlending;c.depthWrite=true;c.opacity=1;
- c.onBeforeCompile=(sh,r)=>{if(custom)ob.call(c,sh,r);let f=BLUR.replace('LKB',bias)+sh.fragmentShader;
+ c.onBeforeCompile=(sh,r)=>{if(custom)ob.call(c,sh,r);let f=BLUR.replace('LKB',bias)+'#define LOOK_FLAT\n'+sh.fragmentShader;/* LOOK_FLAT: materials can draw simpler here (crew.js knit frost) */
   const lit=f.includes('reflectedLight.directDiffuse');
   f=f.replace('#include <dithering_fragment>','#include <dithering_fragment>\n'+(lit?
    'float lkA=max(dot(diffuseColor.rgb,vec3(.299,.587,.114)),.02);float lkL=dot(reflectedLight.directDiffuse+reflectedLight.indirectDiffuse,vec3(.299,.587,.114))*3.14159/lkA;gl_FragColor=vec4(diffuseColor.rgb,lkL*.5);':

@@ -202,7 +202,10 @@ function knitMat(colr,frost,rep){const tx=b=>{const t=knitTex(b);if(!rep)return 
   sh.fragmentShader=sh.fragmentShader.replace('#include <common>','#include <common>\nvarying float vFr;varying vec3 vP;float fh(vec3 p){p=fract(p*.3183099+.1);p*=17.;return fract(p.x*p.y*p.z*(p.x+p.y+p.z));}')
    .replace('#include <color_fragment>',`#include <color_fragment>
     float nz=fh(floor(vP*900.))*.5+fh(floor(vP*260.))*.5;float frost=smoothstep(.35,.8,vFr+(nz-.5)*.5)*(1.-smoothstep(.9,1.,vFr)*.75)*.8;
-    float damp=smoothstep(.82,1.,vFr);diffuseColor.rgb*=1.-.45*damp;diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.78,.82,.87)*(.85+.3*nz),frost*.9);`)
+    #ifndef LOOK_FLAT
+    float damp=smoothstep(.82,1.,vFr);diffuseColor.rgb*=1.-.45*damp;diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.78,.82,.87)*(.85+.3*nz),frost*.9);
+    #endif
+    /* (comic, LOOK_FLAT from parts/looks.js: no frost ring. Flattened, the ice crust and damp centre drew as a white ring round a dark open mouth, a caricature face; Shad 12 Dec) */`)
    .replace('#include <roughnessmap_fragment>','#include <roughnessmap_fragment>\nroughnessFactor=mix(roughnessFactor,.3,frost);')};
  return m}
 
@@ -280,7 +283,7 @@ function glasses(hg){const R=.094,zc=.036,y0=SLOT.y,bend=(geo,dz)=>{const a=geo.
   const arm=addM(new T.BoxGeometry(.0045,.009,d.length()),fm,(A.x+B.x)/2,y0+.017,(A.z+B.z)/2,hg);arm.rotation.y=Math.atan2(d.x,d.z)}}
 function headgear(P,w){const s=P.sock.Head,hg=new T.Group();s.add(hg);P.hg=hg;
  shell(P,w);
- if(w.head==='hood'){pipelinerHood(P,w,hg);return}
+ if(w.head==='hood'){glasses(hg);pipelinerHood(P,w,hg);return}/* safety glasses under the hood, like every pipeliner */
  glasses(hg);
  const hat=hardHat(w.hat,P.i);hat.position.set(0,.148,.016);hat.rotation.x=-.06;hg.add(hat);
  if(w.head==='liner'){// winter liner: quilted flaps hanging from the hat round the ears and the back of the neck
@@ -313,8 +316,10 @@ function stickerTex(kind){return canvasTex(128,128,(g,W,H)=>{g.clearRect(0,0,W,H
  g.restore();g.globalCompositeOperation='source-over';for(let i=0;i<60;i++){g.fillStyle=`rgba(0,0,0,${rr(.05,.25)})`;g.fillRect(rr(0,W),rr(0,H),rr(1,5),1)}})}
 function pipelinerHood(P,w,hg){
  // toque (knit cap) on the balaclava, headgear band round it, crown strap over the top
- const cap=addM(new T.SphereGeometry(.112,26,12,0,Math.PI*2,0,Math.PI*.55),knitMat(w.cap,false,[6,2]),0,.095,-.012,hg);cap.scale.set(1,1.02,1.12);
- const cuffG=new T.CylinderGeometry(.115,.113,.045,28,1,true);addM(cuffG,knitMat(w.cap,false,[6,1]),0,.1,-.012,hg).scale.set(1,1,1.11);
+ // (Shad 12 Dec: the toque sat over his eyes, so no skin showed and in the comic look his whole face read as dark skin; it now sits at the
+ // brow, above the balaclava's eye opening, which spans .073 to .127 here)
+ const cap=addM(new T.SphereGeometry(.112,26,12,0,Math.PI*2,0,Math.PI*.5),knitMat(w.cap,false,[6,2]),0,.128,-.012,hg);cap.scale.set(1,.85,1.12);
+ const cuffG=new T.CylinderGeometry(.115,.114,.036,28,1,true);addM(cuffG,knitMat(w.cap,false,[6,1]),0,.146,-.012,hg).scale.set(1,1,1.11);
  const bm=std(0x161616,{roughness:.55});const band=addM(new T.TorusGeometry(.116,.006,6,36),bm,0,.128,-.008,hg);band.rotation.x=Math.PI/2;band.scale.set(1,1.11,1);
  const crown=addM(new T.TorusGeometry(.117,.005,6,24,Math.PI),bm,0,.12,.01,hg);crown.scale.set(1,.8,1);
  for(const sd of[-1,1]){const k=addM(new T.CylinderGeometry(.016,.018,.014,14),std(0x202020,{roughness:.4,metalness:.2}),sd*.121,.118,.018,hg);k.rotation.z=Math.PI/2}
