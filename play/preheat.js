@@ -123,11 +123,19 @@ function showPanel(on){if(panel&&panel._on!==on){panel._on=on;panel.style.displa
 // the flame goes to that o'clock; the white dot sits under your thumb. Seen side-on the joint itself is a thin sliver, too thin to
 // trace (audit 2026-12-11: the old circling count was 68 px off the thumb).
 let ring=null,rctx=null;const RS=2;
-function ringGeo(){const v=_rg.set(0,PY,0).project(cam),W=innerWidth,H=innerHeight,r=Math.round(Math.min(W,H)*.33);
- const cx=Math.min(W-r-16,Math.max(r+16,(v.x+1)/2*W)),cy=Math.min(H-r-150,Math.max(r+120,(1-v.y)/2*H));return{x:cx,y:cy,r}}
+function ringGeo(){const v=_rg.set(0,PY,0).project(cam),W=innerWidth,H=innerHeight,up=H>W;let r=Math.round(Math.min(W,H)*.33);
+ const bot=up?150:118;let cx=Math.min(W-r-16,Math.max(r+16,(v.x+1)/2*W)),cy=Math.max(r+30,Math.min(H-r-bot,Math.max(r+120,(1-v.y)/2*H)));
+ // audit 2 (computer, sideways): the ring and its handle stay clear of the job card: move it down if there's room, else right, else shrink it
+ const jb=document.getElementById('uiJob'),jr=jb&&jb.getBoundingClientRect(),pad=28;
+ if(jr&&jr.width&&cy-r-pad<jr.bottom&&cx-r-pad<jr.right){
+  if(jr.bottom+r+pad<=H-r-bot)cy=jr.bottom+r+pad;
+  else if(jr.right+r+pad<=W-r-16&&jr.right+r+pad-cx<=r*.35)cx=jr.right+r+pad;/* only a nudge: the ring belongs round the joint */
+  else{r=Math.max(70,Math.round(Math.min(r,(H-bot-jr.bottom-pad)/2)));cy=jr.bottom+pad+r}}
+ return{x:cx,y:cy,r}}
 const _rg=new THREE.Vector3();
 function drawRing(on){if(!ring)return;if(!on){if(ring.style.display!=='none')ring.style.display='none';return}
- if(!G.rcFix||G.rcFix.W!==innerWidth||G.rcFix.H!==innerHeight)G.rcFix=Object.assign(ringGeo(),{W:innerWidth,H:innerHeight});// pinned for the job: a dial that wanders slides out from under your thumb
+ const jbNow=(()=>{const j=document.getElementById('uiJob');return j?j.getBoundingClientRect().bottom:0})();
+ if(!G.rcFix||G.rcFix.W!==innerWidth||G.rcFix.H!==innerHeight||(!G.touch&&jbNow>G.rcFix.jb+2))G.rcFix=Object.assign(ringGeo(),{W:innerWidth,H:innerHeight,jb:jbNow});/* audit 2: re-fit if the card grows (its job text arrives a frame late), only before you touch it */// pinned for the job: a dial that wanders slides out from under your thumb
  const g=G.rc=G.rcFix,S2=(g.r+22)*2;if(ring.width!==S2*RS){ring.width=ring.height=S2*RS;ring.style.width=ring.style.height=S2+'px'}
  ring.style.display='block';ring.style.left=(g.x-S2/2)+'px';ring.style.top=(g.y-S2/2)+'px';
  const c=rctx,C=S2/2;c.setTransform(RS,0,0,RS,0,0);c.clearRect(0,0,S2,S2);

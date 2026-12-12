@@ -41,7 +41,7 @@ function frame(){const P=portrait();g1.p.copy(KP).addScaledVector(KN,P?.95:.78).
 function close(){if(!A.on||A.dir<0)return;A.dir=-1;A.glide=1;A.pid=null;showBox(false);
  if(A.mode==='set'&&A.cb){const cb=A.cb;A.cb=null;cb({set:A.amps,want:A.want,off:A.amps-A.want,time:Math.round(A.t)})}
  else if(A.mode==='set'){const off=A.amps-A.want,r={set:A.amps,want:A.want,off,time:Math.round(A.t)};
-  r.line=Math.abs(off)<=2?`Griff: ${A.amps}? Dialed. Grab the rod can and get over here.`:`Griff: You set me at ${A.amps}? I said ${A.want}. …Fine. Rod can, let's go.`;
+  r.line=PLAY.welder()?(Math.abs(off)<=2?`Griff: ${A.amps}. Dialled. I'll run your rods.`:`Griff: ${A.amps}? Root wants ${A.want}. Your funeral.`):Math.abs(off)<=2?`Griff: ${A.amps}? Dialed. Grab the rod can and get over here.`:`Griff: You set me at ${A.amps}? I said ${A.want}. …Fine. Rod can, let's go.`;
   A.result=r;PLAY.job.amps=r;setTimeout(()=>PLAY.say(r.line,6),700)}
  else if(A.cb){const cb=A.cb;A.cb=null;cb({asked:A.ask,turned:A.amps-A.base,amps:A.amps,time:A.t})}}
 const TOOL={body:true,crouch:false,ptr(){},
@@ -66,7 +66,7 @@ function draw(){if(!cx)return;const W=cv.width,C=W/2,k=W/240,a0=-.75*Math.PI,spa
  {const[x0,y0]=pt(ka,kr*.25),[x1,y1]=pt(ka,kr*.9);cx.strokeStyle='#f2d21a';cx.lineWidth=6*k;cx.beginPath();cx.moveTo(x0,y0);cx.lineTo(x1,y1);cx.stroke()}
  // the read-out and what Griff asked for
  const d=A.amps-A.base;rd.innerHTML=`${A.amps}<small> A</small>`+(A.mode==='call'?`<em class="${d===A.ask?'ok':Math.abs(d)>Math.abs(A.ask)?'bad':''}">${d>0?'+':''}${d}</em>`:'');
- const t=A.mode==='set'?`Griff wants <b>${A.want}</b> for the ${A.pass||'root'}`:`Griff: <b>${A.ask>0?'UP':'DOWN'} ${Math.abs(A.ask)}</b> · it was ${A.base}`;if(ask._t!==t){ask._t=t;ask.innerHTML=t}}
+ const t=A.mode==='set'?`${PLAY.welder()?'Run':'Griff wants'} <b>${A.want}</b> for the ${A.pass||'root'}`:`Griff: <b>${A.ask>0?'UP':'DOWN'} ${Math.abs(A.ask)}</b> · it was ${A.base}`;if(ask._t!==t){ask._t=t;ask.innerHTML=t}}
 function showBox(on){if(box)box.style.display=on?'flex':'none'}
 addEventListener('DOMContentLoaded',()=>{
  const css=document.createElement('style');css.textContent=`
@@ -99,7 +99,7 @@ function step(dt,t){if(!built)return;
  ARROW.visible=false;// play/guide.js points the way now (A.need: a later pass wants the amps set, play/hotpass.js)
  if(ARROW.visible){ARROW.position.y=KP.y+.55+.05*Math.sin(t*3);ARROW.rotation.y+=dt*1.5}
  if(want){A.since+=dt;const card=$('endcard'),cardUp=card&&card.style.display==='flex';
-  if(!A.said&&!cardUp&&A.since>(PLAY.job.preheat&&PLAY.job.preheat.skipped?2:8)){A.said=true;A.nagT=30;PLAY.say(`Griff: Set me at ${WANT} for the root. Welder's on the truck.`,6)}
+  if(!A.said&&!cardUp&&A.since>(PLAY.job.preheat&&PLAY.job.preheat.skipped?2:8)){A.said=true;A.nagT=30;PLAY.say(PLAY.welder()?`Griff: Set yourself up at ${WANT} for the root. Welder's on the truck.`:`Griff: Set me at ${WANT} for the root. Welder's on the truck.`,6)}
   else if(A.said&&!A.on&&!PLAY.tool&&PLAY._bl!=='Set the amps'){A.nagT-=dt;if(A.nagT<=0){A.nagT=30;PLAY.say(`Griff: The welder, on the truck. ${WANT}. Let's go, I'm getting cold.`,5)}}}
  if(A.on){if(A.dir>0&&A.glide>=1)A.t+=dt;if(A.bot!=null&&A.dir>0&&A.glide>=1)bot(dt)}}
 // the stand-in helper: bot(1) turns it straight to the number (or exactly what he asked), bot(0) overshoots and sets it wrong

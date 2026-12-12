@@ -9,6 +9,9 @@ const T=THREE,QS=new URLSearchParams(location.search),CAP=QS.has('cap');
 // 'high' is the full look. ?gfx=low|high overrides; the play page's Settings saves the choice (wh-settings.gfx).
 const GFX=window.GFX=window.GFX||(()=>{const q=QS.get('gfx');if(q)return q;if(!window.PLAY)return'high';try{const s=JSON.parse(localStorage.getItem('wh-settings')||'{}');if(s.gfx)return s.gfx}catch(e){}
  return matchMedia('(pointer:coarse)').matches?'low':'high'})(),LOW=window.LOW_GFX=GFX==='low';
+// the Comic book look (parts/looks.js, play page only) is decided here too: on light graphics it still gets the sun's shadow, smaller and
+// cheaper, because its halftone shadow shapes are part of the look (the slow-phone step there can switch it off)
+const COMIC0=!!window.PLAY&&(()=>{if(QS.has('look'))return!!+QS.get('look');try{return JSON.parse(localStorage.getItem('wh-settings')||'{}').art!=='real'}catch(e){return true}})();
 // day or night shift: the play page sets window.SHIFT from its title card (saved) before anything builds; the stills page is night unless ?shift=day.
 // Both shifts build the very same lights (the sun is there at night at zero, the lamps are there by day at zero), so nothing rebuilds shaders later.
 const DAY=(window.SHIFT=window.SHIFT||(QS.get('shift')==='day'?'day':'night'))==='day';
@@ -18,7 +21,7 @@ T.ColorManagement.legacyMode=false;
 if(CAP)document.body.classList.add('cap');
 const A=window.ASSET_A||'../fp/assets/',PLAY=window.PLAY||null;// PLAY: the playable page drives the camera and the loop
 const R=new T.WebGLRenderer({antialias:true,powerPreference:'high-performance'});
-R.setPixelRatio(Math.min(devicePixelRatio||1,CAP||LOW?1:1.5));R.physicallyCorrectLights=true;R.shadowMap.enabled=!LOW;R.shadowMap.type=T.PCFSoftShadowMap;
+R.setPixelRatio(Math.min(devicePixelRatio||1,CAP||LOW?1:1.5));R.physicallyCorrectLights=true;R.shadowMap.enabled=!LOW||COMIC0;R.shadowMap.type=LOW?T.PCFShadowMap:T.PCFSoftShadowMap;
 document.body.prepend(R.domElement);
 const scene=new T.Scene(),FOG=new T.Color(0x23272f);scene.background=FOG;scene.fog=new T.FogExp2(FOG,+(QS.get('fog')||.03));
 const cam=new T.PerspectiveCamera(62,1,.05,400);scene.add(cam);
@@ -35,6 +38,11 @@ const GLOW=softSprite('rgba(255,255,255,1)','rgba(255,255,255,0)','rgba(255,255,
 const HALO=canvasTex(128,128,(g)=>{const gr=g.createRadialGradient(64,64,0,64,64,64);for(const[t,a]of[[0,1],[.06,.55],[.15,.25],[.3,.09],[.5,.03],[.75,.008],[1,0]])gr.addColorStop(t,`rgba(255,255,255,${a})`);g.fillStyle=gr;g.fillRect(0,0,128,128)},false);
 function glowSprite(rgb,scale,pos,fog=false){/* (by day, a part hides its lamp glows with dayOff) */const s=new T.Sprite(new T.SpriteMaterial({map:scale>=2.5?HALO:GLOW,color:new T.Color(...rgb),depthWrite:false,blending:T.AdditiveBlending,fog}));s.scale.setScalar(scale);s.position.copy(pos);scene.add(s);return s}
 const V=(x,y,z)=>new T.Vector3(x,y,z);
+const STREAK=canvasTex(256,16,(g,W,H)=>{const gr=g.createLinearGradient(0,0,W,0);for(const[t,a]of[[0,0],[.15,.05],[.35,.22],[.5,1],[.65,.22],[.85,.05],[1,0]])gr.addColorStop(t,`rgba(255,255,255,${a})`);
+ g.fillStyle=gr;g.fillRect(0,0,W,H);const v=g.createLinearGradient(0,0,0,H);v.addColorStop(0,'rgba(0,0,0,1)');v.addColorStop(.5,'rgba(0,0,0,0)');v.addColorStop(1,'rgba(0,0,0,1)');g.globalCompositeOperation='destination-out';g.fillStyle=v;g.fillRect(0,0,W,H)});
+/* a bright lamp's glare: a soft cross of streaks round it (cold air and a windshield, as in Shad's photo of the rig at night) */
+function glare(rgb,size,pos){const out=[];for(const r of[0,Math.PI/2,.5]){const m=new T.SpriteMaterial({map:STREAK,color:new T.Color(...rgb).multiplyScalar(r===.5?.35:1),depthWrite:false,blending:T.AdditiveBlending,fog:false,rotation:r});
+ const sp=new T.Sprite(m);sp.scale.set(size*(r===.5?.6:1),size*.06,1);sp.position.copy(pos);scene.add(sp);out.push(dayOff(sp))}return out}
 const M={};// shared materials, made in boot()
 // ---------- kit: build an object from many parts, merged into one mesh per material (few draw calls on phones)
 class Kit{constructor(){this.parts={}}
@@ -304,13 +312,24 @@ function lightTower(){const g=new T.Group(),k=new Kit();
  k.box('snow',-.53,.53,1.5,1.55,-.73,.73);k.build(g);
  g.position.set(-6.4,0,-5);g.lookAt(V(0,0,-2.5));g.rotateY(Math.PI);scene.add(g);g.updateMatrixWorld(true);TOWER=g;
  const lw=lamps.map(p=>p.clone().applyMatrix4(g.matrixWorld));
- for(const p of lw){dayOff(glowSprite([7,6.6,5.8],.85,p));dayOff(glowSprite([1.2,1.1,.95],3.2,p))}
+ for(const p of lw){dayOff(glowSprite([7,6.6,5.8],.85,p));dayOff(glowSprite([1.2,1.1,.95],3.2,p));glare([1.1,1.05,.95],7,p)}
  const c=lw.reduce((a,b)=>a.add(b),V(0,0,0)).multiplyScalar(.25);dayOff(glowSprite([.3,.29,.27],9,c));dayOff(glowSprite([.12,.115,.11],24,c));
  const sp=new T.SpotLight(0xfff0dc,DAY?0:+(QS.get('tower')||2000),50,.62,.55,2);sp.position.copy(c);sp.target.position.set(1.2,0,-1.5);sp.castShadow=!DAY;/* by day the sun throws the shadows */sp.shadow.mapSize.set(1024,1024);sp.shadow.bias=-.0004;sp.shadow.camera.near=2;sp.shadow.camera.far=40;sp.shadow.radius=2;scene.add(sp,sp.target);
  for(const p of lw)dayOff(beam(p,p.clone().lerp(V(1.2,0,-1.5),1.15),.14,3.0,[.085,.08,.075]))}
 // ---------- the rest of the spread down the line: other crews' shacks, light towers and trucks glowing through the fog
 const POOL=canvasTex(128,128,(g)=>{const gr=g.createRadialGradient(64,64,0,64,64,64);gr.addColorStop(0,'rgba(255,255,255,1)');gr.addColorStop(.35,'rgba(255,255,255,.55)');gr.addColorStop(.7,'rgba(255,255,255,.15)');gr.addColorStop(1,'rgba(255,255,255,0)');g.fillStyle=gr;g.fillRect(0,0,128,128)},false);
 function pool(x,z,r,rgb,len){const m=new T.Mesh(new T.PlaneGeometry(r*2,len||r*2),new T.MeshBasicMaterial({map:POOL,color:new T.Color(...rgb),blending:T.AdditiveBlending,transparent:true,depthWrite:false,fog:false}));m.rotation.x=-Math.PI/2;m.position.set(x,.02,z);scene.add(m);return m}
+function farRig(){if(DAY)return;const G=(...a)=>glowSprite(...a);
+ M.rigLit=new T.MeshBasicMaterial({color:new T.Color(.2,.21,.22),fog:false});M.rigBase=new T.MeshBasicMaterial({color:new T.Color(.07,.075,.08),fog:false});M.rigShack=new T.MeshBasicMaterial({color:new T.Color(.07,.16,.05),fog:false});
+ const X=-11,Z=112,H=32,k=new Kit();/* straight down the right-of-way past the end of the bush, where nothing hides it */
+ for(const[a,b]of[[-1,-1],[1,-1],[1,1],[-1,1]])k.rod('rigLit',V(X+a*2,6,Z+b*2),V(X+a*.5,H,Z+b*.5),.14,4);/* the derrick's four legs */
+ for(let y=9;y<H;y+=3.5){const f=1-(y-6)/(H-6)*.75,w=2*f;k.rod('rigLit',V(X-w,y,Z-w),V(X+w,y,Z-w),.07,3).rod('rigLit',V(X+w,y,Z-w),V(X+w,y,Z+w),.07,3).rod('rigLit',V(X-w,y,Z-w),V(X+w,y+3.5,Z-w*.95),.05,3)}
+ k.box('rigLit',X-.8,X+.8,H,H+1.8,Z-.8,Z+.8).box('rigBase',X-5,X+5,0,6,Z-5,Z+5).box('rigShack',X+6,X+14,0,3.2,Z-4,Z+1).box('rigShack',X-15,X-6,0,3.5,Z-2,Z+3).box('rigBase',X+6,X+9,3.2,5,Z-4,Z-1);
+ k.build(scene,false);
+ for(let y=10;y<H;y+=6)G([2.4,2.3,2.1],1.2,V(X+1.6,y,Z-1.6));G([3,.5,.35],1.1,V(X,H+2.3,Z));/* lights up the derrick, the red beacon on top */
+ for(const[a,b,h]of[[-7,-7,10],[7,-6,9],[-6,7,9],[8,6,10],[0,-9,6]]){const q=V(X+a,h,Z+b);G([7,6.8,6],1.6,q);G([1.1,1.06,.96],16,q);glare([2.2,2.1,1.9],24,q)}/* floodlights round the floor */
+ for(let i=0;i<5;i++){const q=V(X+24+i*9,9,Z+10-i*3);G([6,5.4,4.2],1.3,q);G([.5,.45,.36],10,q);glare([1.2,1.05,.8],14,q)}/* the lease's light posts */
+}
 function farCrews(){const G=(...a)=>dayOff(glowSprite(...a)),pool_=(...a)=>dayOff(pool(...a));
  {const k=new Kit(),z=-31;k.cylY('mast',.06,6.4,-5.5,3.2,z,8).box('tower',-6.1,-4.9,.4,1.4,z-.6,z+.6).box('dark',-6.5,-4.5,7.1,7.5,z-.1,z+.1);k.build(scene);
   for(const dx of[-.6,-.2,.2,.6])G([5,4.7,4],.7,V(-5.5+dx,7.2,z+.15));G([.5,.47,.42],6,V(-5.5,7.2,z));pool_(-1.5,z,10,[.3,.28,.25]);pool_(-.5,-26,4.5,[.16,.15,.14],34)}for(const[z,s]of[[-64,1],[-118,.75]]){
@@ -387,7 +406,7 @@ function step(dt,draw=true){simT+=dt;const t=simT;if(PLAY)PLAY.cam(dt,t);else ca
  if(!HOARD_L.userData.flood){HOARD_L.color.setRGB(1,.6+k*.3,.32+k*.62);HOARD_L.intensity=DAY?0:16+k*46}/* (open air: it's the work light on the stand, set once in parts/hoarding.js) */ARC_SPR[0].material.color.setRGB(30*k,30*k,36*k);ARC_SPR[1].material.color.setRGB(2.2*k,2.6*k,4*k);
  const on=!DAY&&(t*1.6)%1<.18,bo=DAY?0:Math.max(0,Math.sin(t*5.2));BEACON.material.color.setRGB(5*bo+.3,2.2*bo+.12,.3*bo);STROBE_S.material.color.setRGB(...(DAY?[.25,.12,.02]:on?[9,4.2,.6]:[.6,.25,.04]));STROBE_L.intensity=on?60:0;// strobes and beacons off by day
  for(const s of VAPOUR){const u=s.userData;u.l+=dt;if(u.l>3.5)u.l-=3.5;const f=u.l/3.5;s.position.copy(RIG_STACK).add(V(f*1.2+Math.sin(u.l*2)*.08,f*1.3,f*.5));s.scale.setScalar(.15+f*1.5);s.material.opacity=.42*Math.sin(f*Math.PI)*(1-f*.3)}
- fin.uniforms.time.value=t;if(draw){if(comp)comp.render();else{R.toneMappingExposure=fin.uniforms.exp.value*.6*DAYX*(window.GRADE_EXP||1);R.render(scene,cam)}}}
+ fin.uniforms.time.value=t;if(draw){if(window.LOOK&&LOOK.n)LOOK.apply(t);/* the Comic book look draws the frame itself (parts/looks.js) */else if(comp)comp.render();else{R.toneMappingExposure=fin.uniforms.exp.value*.6*DAYX*(window.GRADE_EXP||1);R.render(scene,cam)}}}
 window.renderAt=t=>{while(simT<t-1/30)step(1/30,false);step(1/30,true);return simT};
 function setView(v){VIEW=v;document.querySelectorAll('#views button').forEach(b=>b.classList.toggle('on',b.dataset.v===v))}
 // ---------- boot
@@ -405,15 +424,16 @@ function oldSky(){
 // the sun: low winter sun from the south-east (12 degrees up), warm; it shares the soft-shadow setup of high graphics. At night it's built at zero.
 let SUN;const SUN_D=new T.Vector3(.72,Math.tan(12*Math.PI/180),-.6).normalize();
 function sun(){SUN=new T.DirectionalLight(0xffdcb0,DAY?+(QS.get('sun')||15):0);const c=V(2,0,-4);SUN.target.position.copy(c);SUN.position.copy(c).addScaledVector(SUN_D,80);
- if(DAY&&!LOW){SUN.castShadow=true;const s=SUN.shadow;s.mapSize.set(2048,2048);Object.assign(s.camera,{left:-24,right:24,top:14,bottom:-10,near:20,far:150});s.camera.updateProjectionMatrix();s.bias=-.0004;s.normalBias=.03}
+ if(DAY&&(!LOW||COMIC0)){SUN.castShadow=true;const s=SUN.shadow;s.mapSize.setScalar(LOW?1024:2048);Object.assign(s.camera,{left:-24,right:24,top:14,bottom:-10,near:20,far:150});s.camera.updateProjectionMatrix();s.bias=-.0004;s.normalBias=.03}
  scene.add(SUN,SUN.target);window.SUN=SUN}
 // Each piece can be replaced by a file in parts/ that sets PARTS.<name> (same name as the built-in function); STEPS gets per-frame functions (dt,t).
-const P_=n=>PARTS[n]||{oldSky,ground,snowFence,theLine,hoarding,rig,sideboom,lightTower,farCrews,snow,crew,stepCrew,stepSnow}[n];
+const P_=n=>PARTS[n]||{oldSky,ground,snowFence,theLine,hoarding,rig,sideboom,lightTower,farCrews,farRig,snow,crew,stepCrew,stepSnow}[n];
 async function boot(){
  P_('oldSky')();
  M.weaveN=tex('denim_fabric_03_nor',[6,4]);
  M.coat=pbr('green_metal_rust',[2,12],{color:0xa9b8a2,roughness:.62,metalness:.05});
- M.cutback=pbr('metal_plate',[2,.2],{color:0x8a8e92,roughness:.6,metalness:.7});
+ // audit 2: the cutback is plain grey mill scale; 'metal_plate' is diamond tread plate, which read as a truck deck right next to the joint
+ M.cutback=new T.MeshStandardMaterial({color:0x7b7f84,roughness:.62,metalness:.6,normalMap:tex('green_metal_rust_nor',[3,.25]),normalScale:new T.Vector2(.35,.35),roughnessMap:tex('green_metal_rust_rough',[3,.25])});
  M.weld=new T.MeshStandardMaterial({color:0x6c6862,roughness:.5,metalness:.7});
  M.cap=new T.MeshStandardMaterial({color:0xc9b98f,roughness:.6});
  M.timber=pbr('plywood',[1,.2],{color:0x9b7a55,roughness:1});M.bag=new T.MeshStandardMaterial({color:0x40392d,roughness:1,normalMap:tex('denim_fabric_03_nor',[1,1])});
@@ -438,7 +458,7 @@ async function boot(){
  M.sling=new T.MeshStandardMaterial({color:0x8fcf2a,roughness:.75});
  M.tower=new T.MeshStandardMaterial({color:0xdedbd2,roughness:.5,metalness:.2});M.mast=new T.MeshStandardMaterial({color:0x9aa0a6,roughness:.4,metalness:.7});
  for(const m of[M.paint,M.yellow,M.welder,M.cw2,M.tower])grime(m);
- for(const n of['ground','snowFence','theLine','hoarding','rig','sideboom','lightTower','farCrews','snow'])P_(n)();
+ for(const n of['ground','snowFence','theLine','hoarding','rig','sideboom','lightTower','farCrews','farRig','snow'])try{P_(n)()}catch(e){if(n==='farRig')console.error('farRig',e);else throw e}
  if(PARTS.night)PARTS.night();
  scene.add(DAY?new T.HemisphereLight(0xc4d6f2,0xe8ecf2,+(QS.get('hemi')||.6)):new T.HemisphereLight(0x3a4660,0x1c1a18,.08));// by day: blue sky above, light thrown back off the snow below
  sun();
@@ -450,8 +470,15 @@ async function boot(){
  // browser can take a fifth of a second per shader, and building them all in one go looked like a hang. Lights stay as they are.
  async function warmUp(){const rend=[];scene.traverse(o=>{if(o.material)rend.push(o)});
   // R.compile builds shaders for everything scene.traverse hands it (hidden things too) with the scene's lights; hand it one object at a time
-  let t=performance.now();for(let k=0;k<rend.length;k++){const o=rend[k];scene.traverse=cb=>cb(o);try{R.compile(scene,cam)}catch(e){}delete scene.traverse;
-   if(performance.now()-t>60){if(window.whLoadStep)whLoadStep('Loading the site… getting the picture ready '+Math.round(100*k/rend.length)+'%');await new Promise(r=>setTimeout(r,0));t=performance.now()}}}
+  /* in comic most things draw only with their comic materials (parts/looks.js), so those are built instead */const lk=window.LOOK&&LOOK.n&&LOOK.compile;
+  let t=performance.now();for(let k=0;k<rend.length;k++){const o=rend[k];scene.traverse=cb=>cb(o);try{if(lk)LOOK.compile(o,cam);else R.compile(scene,cam)}catch(e){}delete scene.traverse;
+   if(performance.now()-t>60){if(window.whLoadStep)whLoadStep('Loading the site… getting the picture ready '+Math.round(100*k/rend.length)+'%');await new Promise(r=>setTimeout(r,0));t=performance.now()}}
+  /* in comic, the root-grind close-up still draws the plain look (play/rootgrind.js lens): build those shaders too, for what its camera can
+     see (window.LENS_OBJS), or they were built mid-job (32 of them) */
+  if(lk&&window.LENS_OBJS){for(const o of LENS_OBJS()){scene.traverse=cb=>cb(o);try{R.compile(scene,cam)}catch(e){}delete scene.traverse;
+   if(performance.now()-t>60){await new Promise(r=>setTimeout(r,0));t=performance.now()}}}
+  /* the shadow's own shaders are built the first time it's drawn: draw one frame here, behind the loading screen */
+  if(R.shadowMap.enabled){try{if(lk)LOOK.apply(0);else if(comp)comp.render();else R.render(scene,cam)}catch(e){console.warn('shadow warm-up',e)}}}
  // light graphics: no bump (normal) maps, and no clear-coat or sheen, so there are far fewer kinds of shader to build and each one is cheaper.
  // Materials with their own shader code keep everything (it may rely on them).
  function slim(){const done=new Set();scene.traverse(o=>{for(const m of[].concat(o.material||[])){if(done.has(m))continue;done.add(m);

@@ -121,7 +121,7 @@ function upNext(){let e=$('endcard');if(!e){e=document.createElement('div');e.id
 const LO=new THREE.PerspectiveCamera(),g0={p:V(0,0,0),q:new THREE.Quaternion()},g1={p:V(0,0,0),q:new THREE.Quaternion()},CPT=V(0,0,0);
 const _a=V(0,0,0),_b=V(0,0,0),_e=V(0,0,0),_n=V(0,0,0),_t=V(0,0,0),_z=V(0,0,0),_l=V(0,0,0),_p=V(0,0,0),_m=new THREE.Matrix4();
 const portrait=()=>innerWidth/innerHeight<1,ease=f=>f<.5?2*f*f:1-2*(1-f)*(1-f);
-const CAMK={p:{n:.3,t:.3,z:.1,lt:.1,ln:0},l:{n:.26,t:.28,z:.1,lt:.09,ln:0}};// back along the groove: the root runs up the screen into the wheel, which stays up out of the middle (audit finding 15)// eye off the bead (out, along the groove, across the joint) and where it looks
+const CAMK={p:{n:.68,t:.34,z:.48,lt:.05,ln:-.05},l:{n:.56,t:.3,z:.4,lt:.03,ln:.07}};/* Shad 11 Dec (photo of a view full of grinder): well back, ahead of the wheel and off to one side, so the whole joint shows with the grinder small on it and the root running into the wheel */// back along the groove: the root runs up the screen into the wheel, which stays up out of the middle (audit finding 15)// eye off the bead (out, along the groove, across the joint) and where it looks
 function frame(){const P=portrait(),ph=G.phc,s=Math.sin(ph),c=Math.cos(ph);CPT.set(s*PR,PY+c*PR,0);_n.set(s,c,0);_t.set(c,-s,0);
  // bent over the joint, about 27 cm off the bead and looking down about 40 degrees at the wheel: the pipe's curve, both pipe ends, the
  // grinder in your gloves and the bead running away round the pipe. You look from the wheel's open face (the gear head, the motor and your
@@ -143,6 +143,10 @@ function lens(){LZ.want=false;const el=LZ.el;if(!el||!G.on)return;const r=el.get
   LC.aspect=w/h;LC.updateProjectionMatrix();lensCam();R0(scene,LC)}
  catch(e){console.error('close-up',e)}
  finally{R.setScissorTest(false);R.setViewport(0,0,W,H);R.setScissor(0,0,W,H);R.autoClear=ac;R.shadowMap.autoUpdate=su;R.toneMapping=tm;R.toneMappingExposure=ex;LZ.busy=false}}
+// what the close-up can see, all the way round the joint: the loading screen builds their plain-look shaders when the game is in comic (scene.js)
+window.LENS_OBJS=()=>{const F=new THREE.Frustum(),M=new THREE.Matrix4(),out=new Set(),ph0=G.ph;LC.aspect=1.5;LC.updateProjectionMatrix();scene.updateMatrixWorld(true);
+ try{for(let i=0;i<16;i++){G.ph=i/16*Math.PI*2;lensCam();F.setFromProjectionMatrix(M.multiplyMatrices(LC.projectionMatrix,LC.matrixWorldInverse));
+  scene.traverse(o=>{if(!o.material||out.has(o))return;if(o.isSprite||o.isPoints||o.isLine||!o.geometry||!o.frustumCulled||F.intersectsObject(o))out.add(o)})}}finally{G.ph=ph0}return[...out]};
 function lensHook(){if(R0||typeof R==='undefined')return;R0=R.render.bind(R);R.render=function(sc,c){R0(sc,c);if(LZ.want&&!LZ.busy&&R.getRenderTarget()===null)lens()}}
 function scr(v){_p.copy(v).project(cam);return[(_p.x+1)/2*innerWidth,(1-_p.y)/2*innerHeight,_p.z<1]}
 // your finger drags the wheel along the groove: finger travel along the root's line on screen moves the wheel the same distance

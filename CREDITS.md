@@ -5,6 +5,7 @@ Built by AlbertanCoder with Claude. Griff and Dylan are real pipeliners who agre
 - 3D engine: three.js (MIT), loaded from jsDelivr.
 - Crew body and animations: Quaternius Universal Base Characters and Universal Animation Library (CC0).
 - Textures: ambientCG and Poly Haven (CC0).
+- Comic lettering: Bangers, by The Bangers Project Authors, SIL Open Font License 1.1 (parts/fonts/OFL-Bangers.txt).
 - **Welding crackle by YleArkisto (freesound.org/s/367200), CC BY 4.0, trimmed.**
 - Other sounds (CC0, Freesound), as listed below.
 

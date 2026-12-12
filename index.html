@@ -14,7 +14,7 @@
 <meta name="apple-mobile-web-app-title" content="Weld Helper">
 <meta name="description" content="Welder's Helper: a hands-on pipeline welding helper game. Buff the bevel, signal the joint in. Play on a phone, either way up, or on a computer.">
 <script>if('serviceWorker' in navigator)addEventListener('load',()=>navigator.serviceWorker.register('sw.js'))</script>
-<script>window.WH_VER='ba0eb59b80';document.addEventListener('visibilitychange',()=>{if(document.hidden)return;fetch('version.json',{cache:'no-store'}).then(r=>r.json()).then(v=>{if(v.ver&&v.ver!==WH_VER&&!(window.PLAY&&PLAY.tool))location.reload()}).catch(()=>{})})</script>
+<script>window.WH_VER='17d5a582d8';document.addEventListener('visibilitychange',()=>{if(document.hidden)return;fetch('version.json',{cache:'no-store'}).then(r=>r.json()).then(v=>{if(v.ver&&v.ver!==WH_VER&&!(window.PLAY&&PLAY.tool))location.reload()}).catch(()=>{})})</script>
 
 <style>
 html,body{margin:0;height:100%;background:#07090c;color:#f2efe8;font:15px/1.35 system-ui,-apple-system,"Segoe UI",sans-serif;overflow:hidden;touch-action:none;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
@@ -52,7 +52,9 @@ addEventListener('keydown',e=>{if(e.code==='Escape'){const b=document.getElement
 <script>// graphics level, decided before anything is built: phones get the light version unless Settings says otherwise (?gfx=low|high overrides)
 window.GFX=(()=>{const q=new URLSearchParams(location.search).get('gfx');if(q)return q;try{const s=JSON.parse(localStorage.getItem('wh-settings')||'{}');if(s.gfx)return s.gfx}catch(e){}return matchMedia('(pointer:coarse)').matches?'low':'high'})();window.LOW_GFX=window.GFX==='low';
 // day or night shift, picked on the title card and saved (wh-settings.shift); ?shift=day|night overrides. Parts read window.SHIFT while they build.
-window.SHIFT=(()=>{const q=new URLSearchParams(location.search).get('shift');if(q==='day'||q==='night')return q;try{const s=JSON.parse(localStorage.getItem('wh-settings')||'{}');if(s.shift==='day')return'day'}catch(e){}return'night'})();</script>
+window.SHIFT=(()=>{const q=new URLSearchParams(location.search).get('shift');if(q==='day'||q==='night')return q;try{const s=JSON.parse(localStorage.getItem('wh-settings')||'{}');if(s.shift==='day')return'day'}catch(e){}return'night'})();
+// helper or welder (Shad, 11 Dec: "you can pick if you want to be a welder or the welder helper"): ?role= for tests, else the saved pick
+window.ROLE=(()=>{const q=new URLSearchParams(location.search).get('role');if(q==='welder'||q==='helper')return q;try{const s=JSON.parse(localStorage.getItem('wh-settings')||'{}');if(s.role==='welder')return'welder'}catch(e){}return'helper'})();</script>
 <script>// the loading screen says what it's doing, shows any problem in plain words, and offers a way out if it stalls or the phone drops the picture
 (function(){let last=Date.now(),msg='Loading the site…';
 const B='<div style="margin-top:14px;display:flex;gap:10px;justify-content:center;flex-wrap:wrap"><button class="btn" style="position:static" onclick="location.reload()">Reload</button><button class="btn" style="position:static" onclick="whFresh()">Clear saved copy and reload</button></div>';
@@ -101,5 +103,6 @@ const iv=setInterval(()=>{if(window.ready){clearInterval(iv);return}if(Date.now(
 <script src="parts/night.js"></script>
 <script src="parts/sound.js"></script>
 <script src="scene.js"></script>
+<script src="parts/looks.js"></script>
 </body>
 </html>

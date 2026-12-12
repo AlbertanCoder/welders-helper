@@ -34,12 +34,13 @@ function paint(slag){const W=window.WELD,M=7;
 const near=(x,z,r)=>Math.hypot(S.x-x,S.z-z)<r;
 const atJoint=()=>Math.abs(S.x)>.2&&Math.abs(S.x)<2.6&&S.z>-2.1&&S.z<1.6;
 PLAY.ACTS.unshift({label:`Set the amps: ${WANT}`,can:()=>built&&H.ph==='amps'&&!PLAY.tool&&!S.busy&&window.AMPS&&near(AMPS.stand().x,AMPS.stand().z,1.5),run:()=>amps()});
-PLAY.ACTS.unshift({label:'Help Griff on the hot pass',can:()=>built&&H.ph==='ready'&&!PLAY.tool&&!S.busy&&atJoint(),run:()=>start()});
+const HOT_L=()=>PLAY.welder()?'Run the hot pass':'Help Griff on the hot pass';
+PLAY.ACTS.unshift({label:HOT_L,can:()=>built&&H.ph==='ready'&&!PLAY.tool&&!S.busy&&atJoint(),run:()=>start()});
 function amps(){if(!window.AMPS||AMPS.on())return;AMPS.open('set',{want:WANT,pass:'hot pass'},r=>{H.amps=r;AMPS.A.need=false;H.ph='ready';H.nag=12;
- setTimeout(()=>PLAY.say(Math.abs(r.off)<=2?`Griff: ${r.set}. Dialed. Rod can, let's go.`:`Griff: ${r.set}? I said ${WANT}. …Whatever. Rod can, let's go.`,5),700)})}
+ setTimeout(()=>PLAY.say(PLAY.welder()?(Math.abs(r.off)<=2?`Griff: ${r.set}. Dialled. I'll run your rods.`:`Griff: ${r.set}? Hot pass wants ${WANT}. Your funeral.`):Math.abs(r.off)<=2?`Griff: ${r.set}. Dialed. Rod can, let's go.`:`Griff: ${r.set}? I said ${WANT}. …Whatever. Rod can, let's go.`,5),700)})}
 function start(){if(H.ph!=='ready')return;H.ph='weld';H.thin={};const W=window.WELD;
  W.runPass({name:'hot',beads:HB,glows:HG,rods:1.6,heat:1.7,want:WANT,done:end});if(H.bot!=null)W.G.bot=H.bot;
- PLAY.say(pick(["Griff: Hot pass. Hood's down. Rod.","Griff: Let's burn 'er in. Rod, butt first."]),4)}
+ PLAY.say(pick(W.G.me?["Griff: Hot pass is yours. Burn 'er in, bud.","Griff: Your hot pass. Give'r."]:["Griff: Hot pass. Hood's down. Rod.","Griff: Let's burn 'er in. Rod, butt first."]),4)}
 function end(r){const RG=PLAY.job.rootgrind||{},f=[];
  for(const c of RG.tracksLeft||[])f.push({clock:c,kind:'slag',why:'wagon tracks left'});
  for(const c of RG.thin||[])f.push({clock:c,kind:'bt',why:'ground thin'});
@@ -54,8 +55,8 @@ function end(r){const RG=PLAY.job.rootgrind||{},f=[];
 // ---------- every frame: Griff calls for the amps and nags; once he strikes, the clock stops; the arc over a thin spot blows through
 function step(dt){if(!built||H.ph==='done')return;const W=window.WELD,RG=window.__RG;
  if(H.ph==='idle'){if(!(PLAY.job.root&&PLAY.job.rootgrind))return;H.ph='amps';H.nag=2.5;H.said=0;if(window.AMPS)AMPS.A.need=true}
- if(H.ph==='amps'&&!(window.AMPS&&AMPS.on())&&!PLAY.tool){H.nag-=dt;if(H.nag<=0){H.nag=24;PLAY.say(H.said++?`Griff: The welder. ${WANT}. Hot pass, let's go.`:`Griff: Bring me up to ${WANT} for the hot pass.`,5)}}
- if(H.ph==='ready'&&!PLAY.tool){H.nag-=dt;if(H.nag<=0){H.nag=20;PLAY.say("Griff: I'm hooded up. Get over here with a rod.",4)}}
+ if(H.ph==='amps'&&!(window.AMPS&&AMPS.on())&&!PLAY.tool){H.nag-=dt;if(H.nag<=0){H.nag=24;PLAY.say(PLAY.welder()?(H.said++?`Griff: The welder. ${WANT}. Hot pass, let's go.`:`Griff: Bring yourself up to ${WANT} for the hot pass.`):H.said++?`Griff: The welder. ${WANT}. Hot pass, let's go.`:`Griff: Bring me up to ${WANT} for the hot pass.`,5)}}
+ if(H.ph==='ready'&&!PLAY.tool){H.nag-=dt;if(H.nag<=0){H.nag=20;PLAY.say(PLAY.welder()?"Griff: Hot pass is yours. Get on the stinger.":"Griff: I'm hooded up. Get over here with a rod.",4)}}
  // the stand-in helper (tests): sets the amps, then helps on the pass (weld.js's own bot does the rods)
  if(H.bot!=null&&!PLAY.tool){if(H.ph==='amps'&&window.AMPS){AMPS.A.bot=H.bot;amps()}else if(H.ph==='ready')start()}
  if(H.ph!=='weld')return;const G=W.G;
@@ -68,10 +69,11 @@ const st0=PLAY.start;PLAY.start=function(){st0();try{build()}catch(e){console.er
 // the job card (play/ui.js) and the test hooks
 const fmt=s=>{const a=Math.abs(Math.round(s));return Math.floor(a/60)+':'+String(a%60).padStart(2,'0')};
 const W_=window.__W=window.__W||{};W_.jobs=W_.jobs||{};
-W_.jobs.hot={title:'Hot pass',done:'Hot pass in',on:()=>H.ph==='amps'||H.ph==='ready'||H.ph==='weld',
+W_.jobs.hot={get title(){return PLAY.welder()?'Run the hot pass':'Hot pass'},done:'Hot pass in',on:()=>H.ph==='amps'||H.ph==='ready'||H.ph==='weld',
  hint:()=>{const RG=window.__RG,left=RG?LIMIT-RG.clock():0,clk=H.struck?'':left>=0?` Hot pass in ${fmt(left)}.`:` Late by ${fmt(left)}!`;
   if(H.ph==='amps')return(PLAY._bl===`Set the amps: ${WANT}`?(matchMedia('(pointer:coarse)').matches?'Tap the orange button.':'Press E.'):`Walk to the welder on Griff's truck: ${WANT} amps.`)+clk;
-  if(H.ph==='ready')return(PLAY._bl==='Help Griff on the hot pass'?(matchMedia('(pointer:coarse)').matches?'Tap the orange button.':'Press E.'):'Back to the joint. Griff\'s ready to strike.')+clk;
+  if(H.ph==='ready')return(PLAY._bl===HOT_L()?(matchMedia('(pointer:coarse)').matches?'Tap the orange button.':'Press E.'):PLAY.welder()?'Back to the joint. Your hot pass.':'Back to the joint. Griff\'s ready to strike.')+clk;
+  if(window.WELD&&WELD.G.me)return({rod:'Griff\'s getting you a rod.',strike:'Hood down.',stub:'Griff\'s knocking your stub out.',final:'Griff\'s knocking your stub out.',switch:'Over to the far side.',done:'Hot pass is in.'})[WELD.G.ph]||'Watch your puddle. Griff calls your rod.';
   return({stub:'Catch his hot stub. Tap it.',final:'Catch his hot stub. Tap it.',rod:'Hand him a rod, butt first: drag it from the can to his glove.',switch:'Over to the other side.',done:'Hot pass is in.'})[window.WELD&&WELD.G.ph]||'Watch the puddle. Be ready when he calls "Rod!"'},
  bar:()=>{if(H.ph==='weld'&&window.WELD){const G=WELD.G;return G.side===1?G.u/2:.5+G.u/2}const RG=window.__RG;return RG?Math.max(0,1-RG.clock()/LIMIT):null},walk:'Walk to the welder on Griff\'s truck.'};
 window.HOT={beads:HB,glows:HG,paint,H,WANT,LIMIT};

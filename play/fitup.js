@@ -265,7 +265,7 @@ const LO=new THREE.PerspectiveCamera(),g0={p:V(0,0,0),q:new THREE.Quaternion()},
 const portrait=()=>innerWidth<innerHeight;
 function focus(){if(G.ph==='hilo')return G.sel>=0?barA(G.sel):worst().at;if(G.ph==='stub')return G.stub.ph;if(G.wAt!=null)return G.wAt;return G.gp.t}
 function camTarget(dt){const P=portrait();
- if(G.job==='hang'||G.ph==='shut'||(G.job==='fit'&&G.biteT>0)){g1.p.set(P?.66:.6,PY+(P?.58:.44),P?.8:.6);LO.position.copy(g1.p);LO.lookAt(-.01,PY+PR*.45,-.01)}
+ if(G.job==='hang'||G.ph==='shut'||(G.job==='fit'&&G.biteT>0)){g1.p.set(P?.66:.62,PY+(P?.58:.62),P?.8:.78);LO.position.copy(g1.p);LO.lookAt(-.01,PY+(P?PR*.45:PR+.06),-.01)}/* audit 2: sideways and on a computer the whole lever and its swing stay on screen (its top was off the top edge) */
  else{// over the laid pipe at the clock you're working, looking back along it at the joint: the driver, wedge and hammer show side-on
   const fo=focus(),off=/hilo|hammer|stub/.test(G.ph)?(wrapA(fo)>0?-.35:.35):0;// a little round toward the top, so the tool in your hand doesn't cover what it's on
   G.camPh+=wrapA(fo+off-G.camPh)*(1-Math.exp(-dt*3));const a=G.camPh,r=P?.56:.4,sa=Math.sin(a),ca=Math.cos(a),la=G.ph==='hammer'?PR+.06:PR*.95;

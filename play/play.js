@@ -18,6 +18,8 @@ const PLAY=window.PLAY={tool:null,job:{},expIn:.45};
 // itself once the one before it is done. ?at=<name> starts the game at that job: every job before it marks itself done (skipped) at start.
 PLAY.JOBS=['thaw','buff','land','hang','lineup','fit','gap','preheat','amps','root','rootgrind','hot','brush1','fill','brush2','cap','buffcap','mark'];// welding from 'amps' on (Part B)
 PLAY.at=new URLSearchParams(location.search).get('at');
+// your role on the welding jobs: 'helper' (Griff welds, you help) or 'welder' (you run the rod, Griff helps). Picked on the title screen.
+PLAY.role=window.ROLE==='welder'?'welder':'helper';PLAY.welder=()=>PLAY.role==='welder';
 PLAY.before=n=>!!PLAY.at&&PLAY.JOBS.indexOf(n)>=0&&PLAY.JOBS.indexOf(n)<PLAY.JOBS.indexOf(PLAY.at);// skip this job (done before the start point)
 PLAY.ready=n=>{const i=PLAY.JOBS.indexOf(n);return i<=0||!!PLAY.job[PLAY.JOBS[i-1]]};// the job before n is done// tool: a job in your hands takes the camera and the right thumb (play/buff.js)
 const Q=new URLSearchParams(location.search);
@@ -45,10 +47,12 @@ function collide(){for(let k=0;k<2;k++)for(const b of BOX){const cx=Math.max(b[0
  S.x=Math.max(BOUND[0],Math.min(BOUND[1],S.x));S.z=Math.max(BOUND[2],Math.min(BOUND[3],S.z))}
 // ---------- things in reach: the context button shows the nearest one
 const ACTS=[
- {label:'Step over the pipe',last:true,can:()=>Math.abs(S.x)<1.3&&(S.z>1.95||S.z<-.5)&&!S.busy,run:()=>{// over the welded string or past the hanging joint, never under the load
+ {label:'Step over the pipe',last:true,can:()=>Math.abs(S.x)<1.3&&(S.z>1.95||S.z<-.5)&&!S.busy&&across(),run:()=>{// over the welded string or past the hanging joint, never under the load
    const to=S.x>0?-.75:.75,from=S.x;busy(1.3,f=>{S.x=from+(to-from)*ease(f);S.y=Math.sin(f*Math.PI)*.3})}},
 ];
 let curAct=null;
+// audit 2 (sideways run stepped back and forth 39 times): only offer the step-over when where you're headed is on the other side of the pipe
+function across(){const g=window.GUIDE&&GUIDE.cur,t=g&&(g.stand||g.arrow);return !t||Math.abs(t.x)<.3||Math.sign(t.x)!==Math.sign(S.x)}
 const ease=f=>f<.5?2*f*f:1-2*(1-f)*(1-f);
 function busy(dur,fn){S.busy={t:0,dur,fn}}
 // ---------- input

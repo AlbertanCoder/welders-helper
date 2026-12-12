@@ -45,8 +45,7 @@ function build(){
  const fm=softSprite('rgba(255,255,255,1)','rgba(255,255,255,0)');
  for(let i=0;i<(window.LOW_GFX?12:26);i++){const s=new THREE.Sprite(new THREE.SpriteMaterial({map:fm,depthWrite:false,blending:THREE.AdditiveBlending,fog:false,transparent:true}));s.userData={l:Math.random()};s.visible=false;g.add(s);FLAME.push(s)}
  scene.add(g);TORCH=g;
- const bm=M.bottle||st,vm=M.valve||st,b=new THREE.Mesh(new THREE.CylinderGeometry(.19,.19,1,16),bm);b.position.set(BOTTLE.x,.5,BOTTLE.z);scene.add(b);
- const bv=new THREE.Mesh(new THREE.CylinderGeometry(.09,.09,.14,10),vm);bv.position.set(BOTTLE.x,1.06,BOTTLE.z);scene.add(bv);
+ if(typeof propaneKit==='function'&&typeof Kit!=='undefined'){const pk=new Kit();propaneKit(pk,BOTTLE.x,BOTTLE.z);pk.build(scene)}/* the same 100 lb bottle as yours (parts/hoarding.js) */
  HOSE=new THREE.Mesh(new THREE.BufferGeometry(),new THREE.MeshStandardMaterial({color:0x1a1a1a,roughness:.6}));HOSE.frustumCulled=false;scene.add(HOSE);
  // Shayne in the cab: the seat sits about where the sideboom's old block-man was, so he covers him
  const sb=new THREE.Object3D(),SBS=new URLSearchParams(location.search).get('sbs')==='near'?1:-1;sb.position.set(SBS*3.9,0,SZ);sb.rotation.y=-SBS*Math.PI/2;sb.updateMatrixWorld(true);
@@ -133,6 +132,9 @@ function enter(st){
   run(function*(){if(!has('smitty'))return;TS.mode='carry';send('smitty',[[-1.75,-.2],[-1.75,.9],[-1.5,1.8]],faceTo(-1.5,1.8,-1.35,1.5),'idle');yield at('smitty');P.smitty.setMode('crouch');yield wait(.6);TS.mode='ground';yield wait(.4);P.smitty.setMode('idle');P.smitty.lookAt(GAP)}());
   if(has('kurt'))send('kurt',[[-1.0,1.35]],2.5,'idle');
   if(has('griff'))run(function*(){yield wait(1.5);send('griff',[[2.2,1.7],[1.15,1.05]],faceTo(1.15,1.05,0,0),'idle');yield at('griff');P.griff.lookAt(GAP)}())}}
+// Griff's far side: you work from the other end of the joint now, where Kurt and Smitty were standing. They step back along their side of the
+// pipe, behind Griff, out of your way (Shad 11 Dec: Kurt's hard hat filled the rod hand-off view).
+CJ.side2=()=>{if(has('kurt'))send('kurt',[[-1.15,.4],[-1.15,-1.5]],faceTo(-1.15,-1.5,0,0),'idle');if(has('smitty'))send('smitty',[[-1.6,.4],[-1.6,-2.1]],faceTo(-1.6,-2.1,0,0),'idle')};
 function rehireIf(ids){for(const id of ids)if(FIRED[id])rehire(id,true)}
 // ---------- per frame
 function step(dt,t){if(!ok)return;clock+=dt;stT+=dt;

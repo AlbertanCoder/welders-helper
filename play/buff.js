@@ -186,7 +186,7 @@ function segHits(a,b,c,r){const cl=clipNear(a,b);if(!cl)return false;a=cl[0];b=c
 function fadeMats(P){if(G.mats||!P)return;G.mats=[];P.root.traverse(o=>{if(o.isMesh){const cl=m=>{const c=m.clone();c.transparent=true;c.onBeforeCompile=m.onBeforeCompile;if(m.customProgramCacheKey!==T.Material.prototype.customProgramCacheKey)c.customProgramCacheKey=m.customProgramCacheKey;c.userData=m.userData;return c};o.material=Array.isArray(o.material)?o.material.map(cl):cl(o.material);for(const m of[].concat(o.material))G.mats.push(m)}})}
 function seeThrough(P,B,dt){const F=PLAY.bodyFx;fadeMats(P);
  _so.set(0,PY,0).project(cam);const asp=innerWidth/innerHeight;_so.x*=asp;const rr=_sb.set(PR,PY,0).project(cam);const r=Math.hypot(rr.x*asp-_so.x,rr.y-_so.y)*.95;
- let hit=false;for(const sd of['r','l']){const u=F.wp(B['upperarm_'+sd]),e=F.wp(B['lowerarm_'+sd]),h=F.wp(B['hand_'+sd]);if(segHits(u,e,_so,r)||segHits(e,h,_so,r)){hit=true;break}}
+ let hit=false;for(const sd of['r','l']){const u=F.wp(B['upperarm_'+sd]),e=F.wp(B['lowerarm_'+sd]),h=F.wp(B['hand_'+sd]);if(segHits(u,e,_so,r)||segHits(e,h,_so,r)||h.distanceTo(cam.position)<.56){hit=true;break}}/* audit 2: a hand right up at your eyes (the file, held sideways) goes see-through too */
  const want=hit&&G.dir>0?.28:1;G.fade=(G.fade??1)+(want-(G.fade??1))*(1-Math.exp(-dt*10));setFade(G.fade)}
 // the copies are see-through-capable from the start and only their opacity changes: switching 'transparent' on and off rebuilt the
 // body's shaders every time your arm crossed the end (frames of up to 2 s on a slow processor)
@@ -288,7 +288,7 @@ function stepBuff(dt,t){if(SPARKS)stepSparks(dt);if(!G.on)return;
  let s=0;for(const v of G.clean)s+=Math.min(1,v);G.pct=s/NB;
  if(G.dir>0&&G.glide>=1){$('tdone').style.display=G.pct>.9?'block':'none';if(G.pct>.98&&G.touch&&!G.toldLift){G.toldLift=true;PLAY.say("Griff: That's bright all round. Lift off.",3)}if(G.pct>.98&&!G.touch&&G.touched){G.doneT=(G.doneT||0)+dt;if(G.doneT>.9){G.doneT=0;finish()}}else G.doneT=0}}
 // test hooks
-window.__B={G,enter,finish,leave,reset,uOf,clockOf,ready:()=>ready,hands:v=>{GR.visible=v;SPARKS.visible=v},
+window.__B={G,enter,finish,leave,reset,uOf,clockOf,fadeMats:P=>fadeMats(P),ready:()=>ready,hands:v=>{GR.visible=v;SPARKS.visible=v},
  fill:v=>{G.clean.fill(v);composeEnd()},
  uvAt:ph=>{const p=new THREE.Vector3(Math.sin(ph)*(PR-.002),PY+Math.cos(ph)*(PR-.002),.002),rc=new THREE.Raycaster(cam.position.clone(),p.sub(cam.position).normalize());const h=rc.intersectObject(endMesh)[0];return h?h.uv.x:null}};
 })();

@@ -29,7 +29,7 @@ const binOf=ph=>Math.floor(uOf(ph)*NB)%NB;
 const phOfBin=k=>Math.PI-(k+.5)/NB*2*Math.PI;
 const clockOf=ph=>{const c=Math.round((((-ph/(2*Math.PI))*12)%12+12)%12);return c===0?12:c};
 function wrapA(a){while(a>Math.PI)a-=2*Math.PI;while(a<-Math.PI)a+=2*Math.PI;return a}
-const list=a=>a.slice(0,3).map(c=>c+" o'clock").join(', ').replace(/, ([^,]*)$/,' and $1');
+const list=a=>a.slice(0,3).join(', ').replace(/, ([^,]*)$/,' and $1')+" o'clock";/* audit 2: short captions: "2, 3 and 7 o'clock" */
 // ---------- the end as it comes to you: thin all round with a wobble, two knife edges, maybe one spot already a penny, burrs on the inside edge
 function deal(s){sd=G.seed=(s==null?seed0:s)>>>0;
  const p1=rng()*6.283,p2=rng()*6.283,fat=rng()*6.283,hasPenny=rng()<.7,thin=[];
@@ -145,10 +145,10 @@ function judge(){const per=Array.from({length:12},()=>[]);for(let k=0;k<NB;k++)p
  const thin=[],thick=[];per.forEach((a,i)=>{if(Math.min(...a)<LO)thin.push(i||12);if(Math.max(...a)>HI)thick.push(i||12)});thin.sort((a,b)=>a-b);thick.sort((a,b)=>a-b);
  const left=G.burrs.filter(b=>b.n<b.need),bc=left.map(b=>clockOf(b.ph)).sort((a,b)=>a-b);
  let line;if(!thin.length&&!thick.length)line=left.length?`Griff: Land's good, but you left the burr on at ${list(bc)}. That hangs up my root. File it next time.`:"Griff: Penny land all round. That's how I like it.";
- else if(thin.length)line=`Griff: Still a knife edge at ${list(thin)}. That's gonna burn through on the root.`+(thick.length?` And you went fat at ${list(thick)}, I won't get through that.`:'')+(left.length?` Burr's still on at ${list(bc)}.`:'');
- else line=`Griff: You went fat at ${list(thick)}. I won't get through that on the root, that's lack of pen on the X-ray.`+(left.length?` And the burr's still on at ${list(bc)}.`:'');
+ else if(thin.length)line=`Griff: Knife edge at ${list(thin)}. That'll burn through.`+(thick.length?` Fat at ${list(thick)}.`:'')+(left.length?` Burr at ${list(bc)}.`:'');
+ else line=`Griff: Too fat at ${list(thick)}. I won't get through that.`+(left.length?` Burr's still on at ${list(bc)}.`:'');
  return{byClock,thin,thick,burrs:left.length,line,time:Math.round(G.t),seed:G.seed}}
-function finish(){if(G.result)return;const r=judge();G.result=r;PLAY.job.land=r;G.bot=null;leave();setTimeout(()=>PLAY.say(r.line,8),900);if((r.thin.length||r.thick.length)&&window.DYLAN)DYLAN.strike('land')}
+function finish(){if(G.result)return;const r=judge();G.result=r;PLAY.job.land=r;G.bot=null;leave();setTimeout(()=>PLAY.say(r.line,6),900);if((r.thin.length||r.thick.length)&&window.DYLAN)DYLAN.strike('land')}
 // ---------- the tool: camera, finger, wheel, file
 const _e=new THREE.Vector3(),_f=new THREE.Vector3(),_s=new THREE.Vector3(),_c=new THREE.Vector3(),_n=new THREE.Vector3(),_u=new THREE.Vector3(),_x=new THREE.Vector3(),_z=new THREE.Vector3(),
  _m=new THREE.Matrix4(),_p=new THREE.Vector3(),_cr=new THREE.Vector3(),_cu=new THREE.Vector3(),cp=new THREE.Vector3(),rad=new THREE.Vector3(),tng=new THREE.Vector3();
@@ -197,9 +197,9 @@ const _ci=new THREE.Vector3(),_cj=new THREE.Vector3();
 function clipNear(a,b){_ci.copy(a).applyMatrix4(cam.matrixWorldInverse);_cj.copy(b).applyMatrix4(cam.matrixWorldInverse);const n=-.08;
  if(_ci.z>n&&_cj.z>n)return null;if(_ci.z>n)return[a.clone().lerp(b,(n-_ci.z)/(_cj.z-_ci.z)),b];if(_cj.z>n)return[a,b.clone().lerp(a,(n-_cj.z)/(_ci.z-_cj.z))];return[a,b]}
 function segHits(a,b,c,r){const cl=clipNear(a,b);if(!cl)return false;a=cl[0];b=cl[1];_sa.copy(a).project(cam);_sb.copy(b).project(cam);const asp=innerWidth/innerHeight;_sa.x*=asp;_sb.x*=asp;const dx=_sb.x-_sa.x,dy=_sb.y-_sa.y,l=dx*dx+dy*dy||1e-6,k=clamp(((c.x-_sa.x)*dx+(c.y-_sa.y)*dy)/l,0,1);return Math.hypot(_sa.x+dx*k-c.x,_sa.y+dy*k-c.y)<r}
-function setFade(f){const M=window.__B&&__B.G.mats;if(!M)return;const o=f<.99?f:1;for(const m of M)m.opacity=o}
+function setFade(f){if(window.__B&&!__B.G.mats&&__B.fadeMats&&PLAY.me)__B.fadeMats(PLAY.me);const M=window.__B&&__B.G.mats;if(!M)return;/* audit 2: works even if buff never ran (a 'continue from job 3') */const o=f<.99?f:1;for(const m of M)m.opacity=o}
 function seeThrough(P,B,dt){const F=PLAY.bodyFx;_so.set(0,PY,0).project(cam);const asp=innerWidth/innerHeight;_so.x*=asp;const rr=_sb.set(PR,PY,0).project(cam),r=Math.hypot(rr.x*asp-_so.x,rr.y-_so.y)*.95;
- let hit=false;for(const sd of['r','l']){const u=F.wp(B['upperarm_'+sd]),e=F.wp(B['lowerarm_'+sd]),h=F.wp(B['hand_'+sd]);if(segHits(u,e,_so,r)||segHits(e,h,_so,r)){hit=true;break}}
+ let hit=false;for(const sd of['r','l']){const u=F.wp(B['upperarm_'+sd]),e=F.wp(B['lowerarm_'+sd]),h=F.wp(B['hand_'+sd]);if(segHits(u,e,_so,r)||segHits(e,h,_so,r)||h.distanceTo(cam.position)<.56){hit=true;break}}/* audit 2: a hand right up at your eyes (the file, held sideways) goes see-through too */
  const want=hit&&G.dir>0?.3:1;G.fade=(G.fade??1)+(want-(G.fade??1))*(1-Math.exp(-dt*10));setFade(G.fade)}
 function grind(dt,t,live){const PRi=PR-WT,k0=binOf(G.ph),Lmm=G.land[k0],L=Lmm/1000;
  G.spin+=(((G.touch||G.bot)&&live?1:0)-G.spin)*(1-Math.exp(-dt*(G.touch||G.bot?6:1.5)));

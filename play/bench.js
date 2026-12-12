@@ -44,7 +44,7 @@ function mark(){for(const e of bar.children){const k=e.dataset.k;if(!k)continue;
 function setView(v){B.view=v;const P=PLAY.me;if(P)P.root.visible=v!=='tool';B.stand.visible=v==='tool';
  if(v==='tool'){B.dist=.75;B.pitch=.35;B.yaw=.7}else{B.dist=.6;B.pitch=.3;B.yaw=.3}mark()}
 // ---------- the bench takes over the camera and your thumbs, like a job does
-const TOOL={body:true,crouch:false,
+const TOOL={body:true,wholeBody:true,crouch:false,
  ptr(type,e){const P=B.ptrs;if(type==='down')P.set(e.pointerId,[e.clientX,e.clientY]);else if(type==='up'){P.delete(e.pointerId);B.pinch=null;return}
   if(type!=='move'||!P.has(e.pointerId))return;const[px,py]=P.get(e.pointerId);P.set(e.pointerId,[e.clientX,e.clientY]);
   if(P.size>=2){const[a,b]=[...P.values()],d=Math.hypot(a[0]-b[0],a[1]-b[1]);if(B.pinch)B.dist=clamp(B.dist*B.pinch/d,.25,2.5);B.pinch=d;return}

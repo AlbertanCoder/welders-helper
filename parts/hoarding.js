@@ -5,6 +5,29 @@
 // with the pipe and Griff throwing shadows on the cloth (worked out per pixel from where the arc is) and the frame, hems and tape showing as dark
 // lines. Snow crusted on the lower edges, drifted against the skirt, sandbags and timbers holding the skirt down, a heater with its duct going in.
 // Textures (CC0, ambientCG / Poly Haven, see _assets_src/tex2): parts/tex/hoard_*.
+ /* Shad 11 Dec: "that propane bottle doesn't even look like a propane bottle". A 100 lb cylinder as used for the preheat torch: white steel
+    shell with rounded (elliptical) heads, a foot ring it stands on, a collar round the valve with two hand holes, the brass valve and its
+    handwheel, a regulator on the outlet facing the joint (the torch hose, play/torch.js, ends there), a PROPANE label and the red
+    flammable-gas diamond. About 1.1 m tall and 0.37 m across; the valve sits where the hose ends (1.85, 1.03, -0.9). */
+function propaneKit(k,x,z){propaneMats();const fa=Math.atan2(-x,-z),ox=Math.sin(fa),oz=Math.cos(fa)/* facing the joint */,R=.185,y0=.07,y1=.93,LA=(a,b)=>{const pts=[];/* the shell's outline: bottom head, straight side, top head */
+   for(let i=0;i<=8;i++){const t=i/8*Math.PI/2;pts.push(new T.Vector2(Math.max(.001,R*Math.sin(t)),y0+.07-.07*Math.cos(t)))}
+   for(let i=0;i<=8;i++){const t=i/8*Math.PI/2;pts.push(new T.Vector2(Math.max(.001,R*Math.cos(t)),y1+.07*Math.sin(t)))}return pts};
+  k.add('bottle',new T.LatheGeometry(LA(),20),V(x,0,z));
+  k.add('bottleFoot',new T.CylinderGeometry(.168,.172,.085,20,1,true),V(x,.0425,z));/* foot ring, scuffed and muddy */
+  k.add('bottle',new T.CylinderGeometry(.122,.122,.075,18,1,true),V(x,.99,z));/* collar: the solid lower band */
+  for(const a0 of[.35,.35+Math.PI])k.add('bottle',new T.CylinderGeometry(.122,.122,.07,8,1,true,a0,Math.PI-.7),V(x,1.06,z));/* the upper band, split by the two hand holes */
+  k.add('bottle',new T.TorusGeometry(.122,.007,5,20),V(x,1.095,z),[Math.PI/2,0,0]);/* rolled top edge of the collar */
+  k.cylY('valve',.022,.075,x,1.03,z,10).cylY('valve',.012,.03,x,1.08,z,8);/* valve body and stem */
+  k.add('dark',new T.TorusGeometry(.03,.006,5,14),V(x,1.095,z),[Math.PI/2,0,0]).rod('dark',V(x-.03,1.095,z),V(x+.03,1.095,z),.004,4).rod('dark',V(x,1.095,z-.03),V(x,1.095,z+.03),.004,4);/* handwheel */
+  k.rod('valve',V(x,1.03,z),V(x+ox*.07,1.03,z+oz*.07),.009,8).cylY('dark',.03,.05,x+ox*.1,1.03,z+oz*.1,12);/* outlet fitting and the regulator toward the joint */
+  k.add('propLabel',new T.CylinderGeometry(R+.002,R+.002,.3,16,1,true,fa-.8,1.6),V(x,.6,z));/* label on the side facing the joint */
+}
+function propaneMats(){if(M.propLabel)return;{const c=document.createElement('canvas');c.width=256;c.height=256;const g=c.getContext('2d');g.fillStyle='#e9e7e1';g.fillRect(0,0,256,256);
+  g.fillStyle='#c4231c';g.font='bold 46px sans-serif';g.textAlign='center';g.fillText('PROPANE',128,60);g.font='bold 18px sans-serif';g.fillText('FLAMMABLE GAS',128,86);
+  g.save();g.translate(128,168);g.rotate(Math.PI/4);g.fillStyle='#c4231c';g.fillRect(-50,-50,100,100);g.strokeStyle='#fff';g.lineWidth=4;g.strokeRect(-44,-44,88,88);g.restore();
+  g.fillStyle='#fff';g.beginPath();g.moveTo(128,128);g.bezierCurveTo(150,155,146,180,128,196);g.bezierCurveTo(110,180,106,160,128,128);g.fill();g.font='bold 16px sans-serif';g.fillText('2',128,226);
+  const tx=new T.CanvasTexture(c);tx.encoding=T.sRGBEncoding;M.propLabel=new T.MeshStandardMaterial({map:tx,roughness:.6})}
+ M.bottleFoot=new T.MeshStandardMaterial({color:0x6d675e,roughness:.85,metalness:.2,side:T.DoubleSide});M.bottle.color.setHex(0xe4e3de);M.bottle.roughness=.55;M.bottle.metalness=.1;M.bottle.side=T.DoubleSide;}
 PARTS.hoarding=function(){
  const X=1.45,Z=1.6,H=2.3,D0=-.3,TOP=H+.03,GIRT=1.15,RT='parts/tex/';
  const ld=(n,rep,srgb)=>{const t=TL.load(RT+n+'.jpg');t.wrapS=t.wrapT=T.RepeatWrapping;t.repeat.set(rep[0],rep[1]);t.anisotropy=(window.LOW_GFX?1:4);if(srgb)t.encoding=T.sRGBEncoding;return t};
@@ -18,7 +41,7 @@ PARTS.hoarding=function(){
  M.hsnow=M.snowcap||new T.MeshStandardMaterial({color:0xaab2bd,roughness:.95,map:tex('snow_soft',[2,2],true)});
  if(window.SHACK){try{build()}catch(e){console.error('hoarding',e)}}
  else{// in the open: just the propane bottle, the rod can and the bucket of stubs beside the joint
-  const pk=new Kit();pk.cylY('bottle',.19,1.0,1.85,.5,-.9,16).cylY('valve',.09,.14,1.85,1.06,-.9,10).cylY('rodcan',.05,.5,1.0,.25,2.05,10).cylY('bucket',.15,.36,1.25,.18,2.15,14,.17);pk.build(scene)}
+  const pk=new Kit();propaneKit(pk,1.85,-.9);pk.cylY('rodcan',.05,.5,1.0,.25,2.05,10).cylY('bucket',.15,.36,1.25,.18,2.15,14,.17);pk.build(scene)}
  // ---------- the work light on a stand: a tripod with a telescoping mast and two LED heads, aimed down at the joint (+x side, clear of the
  // work at the joint and of the sideboom on -x). Its one spot light is on at night and built at zero by day (scene.js DAY), never added later.
  function stand(){const P=V(3.1,0,-2.1),top=2.75,k=new Kit(),aim=V(0,PY,0);
@@ -29,7 +52,7 @@ PARTS.hoarding=function(){
   const heads=[];for(const s of[-.24,.24]){const c=V(P.x,top+.02,P.z).addScaledVector(side,s);heads.push(c.clone().addScaledVector(dir,.07));
    const rot=[pitch,yaw,0,'YXZ'];k.add('yellow',new T.BoxGeometry(.3,.22,.08),c,rot).add('dark',new T.BoxGeometry(.26,.04,.12),c.clone().addScaledVector(dir,-.06),rot).add('lamp',new T.PlaneGeometry(.26,.18),c.clone().addScaledVector(dir,.041),rot)}// head, cooling fins, lens
   k.build(scene);
-  for(const h of heads){dayOff(glowSprite([3.2,3.0,2.7],.45,h));dayOff(glowSprite([.5,.48,.44],2.6,h))}
+  for(const h of heads){dayOff(glowSprite([3.2,3.0,2.7],.45,h));dayOff(glowSprite([.5,.48,.44],2.6,h));if(typeof glare==='function')glare([.9,.86,.8],4.5,h)}
   const L=new T.SpotLight(0xfff2e0,DAY?0:+(QS.get('flood')||110),18,.72,.65,2);L.position.copy(V(P.x,top,P.z).addScaledVector(dir,.1));L.target.position.copy(aim);scene.add(L,L.target);
   L.userData.flood=true;return L}
  function build(){
@@ -264,7 +287,7 @@ float segD2(vec2 a,vec2 b,vec2 c){vec2 ab=b-a;float t=clamp(dot(c-a,ab)/dot(ab,a
  const lk=new Kit();lk.box('hdark',-1.02,-.78,2.08,2.22,-1.3,-1.2);lk.build(scene);
  glowSprite([3,2.6,2],.35,V(-.9,2.12,-1.18));
  // a propane bottle against the wall, a rod can and a bucket of stubs by the door
- const pk=new Kit();pk.cylY('bottle',.19,1.0,1.85,.5,-.9,16).cylY('valve',.09,.14,1.85,1.06,-.9,10).cylY('rodcan',.05,.5,1.0,.25,2.05,10).cylY('bucket',.15,.36,1.25,.18,2.15,14,.17);pk.build(scene);
+ const pk=new Kit();propaneKit(pk,1.85,-.9);pk.cylY('rodcan',.05,.5,1.0,.25,2.05,10).cylY('bucket',.15,.36,1.25,.18,2.15,14,.17);pk.build(scene);
 
  const GH={head:null,next:0};
  STEPS.push((dt,t)=>{U.time.value=t;
