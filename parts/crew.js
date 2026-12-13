@@ -639,7 +639,8 @@ function overFrame(P,dt){const D=P.drv,o=D.ov,r=P.root;
 // chest, neck and head turn the face straight at P.drv.gaze, within what a neck can do measured from the chest (not the feet),
 // so bent over the top he looks down at the puddle and under the pipe he tips his head right back to look up at it
 const _gz=new THREE.Vector3(),_gc=new THREE.Quaternion(),_gq=new THREE.Quaternion(),_gq2=new THREE.Quaternion();
-function gaze(P){const D=P.drv,B=P.bones,eye=P.sock.Head.localToWorld(new T.Vector3(0,.07,.09));
+const _ep=new THREE.Vector3(),_eq=new THREE.Quaternion(),_es=new THREE.Vector3(),eyeW=P=>{P.sock.Head.matrixWorld.decompose(_ep,_eq,_es);return new T.Vector3(0,.07,.09).applyQuaternion(_eq).add(_ep)};/* his eyes, whatever the head's scale (the welder role through the hood shrinks it out of the lens: there localToWorld put his eyes at the base of his skull and his face aimed from there sat up to 10 deg off its full-size line: the hood trim learned the wrong lean from it, his hood 19 cm off the arc at 7 o'clock) */
+function gaze(P){const D=P.drv,B=P.bones,eye=eyeW(P);
  _gz.copy(D.gaze).sub(eye);if(_gz.lengthSq()<1e-4)return;_gz.normalize();
  // clamp in the chest's frame: up to ~70 deg up, ~80 down, ~75 each side
  _gc.copy(wq(B.spine_03));const l=_gz.clone().applyQuaternion(_gc.clone().invert());
@@ -654,7 +655,7 @@ function gaze(P){const D=P.drv,B=P.bones,eye=P.sock.Head.localToWorld(new T.Vect
  const fwd=()=>new T.Vector3(0,0,1).applyQuaternion(wq(P.sock.Head));
  rotTo(B.spine_03,fwd(),D.gw.clone(),.15);rotTo(B.neck_01,fwd(),D.gw.clone(),.5);rotTo(B.Head,fwd(),D.gw.clone(),1);
  // turning the head moved the eyes: one more small correction from where they are now (head only, at most ~20 deg)
- const e2=P.sock.Head.localToWorld(new T.Vector3(0,.07,.09)),d2=D.gaze.clone().sub(e2).normalize(),f2=fwd(),a2=f2.angleTo(d2);
+ const e2=eyeW(P),d2=D.gaze.clone().sub(e2).normalize(),f2=fwd(),a2=f2.angleTo(d2);
  if(a2>.01)rotTo(B.Head,f2,d2,Math.min(1,.12/a2))}
 function leanFrame(P){const D=P.drv,B=P.bones,k=1-Math.exp(-(P.dtl||.033)*3);/* pose fix: 5/s straightened him up in a lurch at every stop */
  // a person bends over a pipe at the hips with a fairly flat back, not by curling the spine (anatomy check: the back curled up to

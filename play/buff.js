@@ -14,7 +14,7 @@ const EW=1024,EH=256,ROW={bore:[0,.30],face:[.30,.40],cut:[.40,1]},NB=180;
 const RATE=5.2,W_MAX=22,HW=6;// clean per second under the cup; fastest the grinder follows your thumb (rad/s); disc half-width in bins
 const G={on:false,ph:.6,target:.6,c:0,w:0,touch:false,pid:null,sx:0,sy:0,clean:new Float32Array(NB),heat:new Float32Array(NB),flats:[],warned:false,
  t:0,glide:0,dir:1,done:false,result:null,spin:0,lastComp:0,dirtyAt:0};
-let T=THREE,endMesh,GR,SLR,SLL,SPARKS,SPARKL,FILL,ARROW,PCT=null,ready=false;
+let T=THREE,endMesh,GR,SLR,SLL,SPARKS,SPARKL,FILL,ARROW,PCT=null,ready=false;const LKS={value:0};
 const rowPx=r=>r*EH;
 // ---------- the pipe end: bore, land, 30 degree bevel, bare cutback, wearing a canvas we buff clean in real time
 function endUV(r,a){const PRi=PR-WT;
@@ -132,6 +132,15 @@ function build(){T=THREE;TC.set(.12+Math.sin(G.ph)*.36,PY+.3+Math.cos(G.ph)*.45,
  const et=new T.CanvasTexture(C.end);et.encoding=T.sRGBEncoding;et.anisotropy=4;et.wrapS=T.RepeatWrapping;const rt=new T.CanvasTexture(C.rm);rt.wrapS=T.RepeatWrapping;
  endMesh=new T.Mesh(endGeo(),new T.MeshStandardMaterial({side:T.DoubleSide,map:et,roughnessMap:rt,metalnessMap:rt,roughness:1,metalness:1,envMapIntensity:1}));
  endMesh.position.set(0,PY,0);endMesh.castShadow=endMesh.receiveShadow=true;scene.add(endMesh);
+ /* the comic look reads every texture from a tiny mip level (parts/looks.js). On this end that mixes the black bore, the bevel and the
+    buffed band into one colour. For the helper's close-up jobs on the open end (buff, land) that's what shows the rust coming off: the whole
+    mouth of the pipe turns from rusty to bright. Once the next joint's lined up it made the freshly ground end a dull dark and the V between
+    the two ends read as an open slot (Shad, 12 Dec). From the line-up on (LKS) it reads a level that keeps the bands apart and still loses the
+    fine scratches: the bevel bright steel, the bore black. Its normals pass draws the bevel's lines faint (LOOK.bevelN). */
+ {const em=endMesh.material;em.onBeforeCompile=sh=>{sh.uniforms.lkS=LKS;sh.fragmentShader=sh.fragmentShader.replace('#include <common>','#include <common>\nuniform float lkS;').replace('#include <map_fragment>',
+   '#ifdef LOOK_FLAT\n{float lkb=mix(7.,2.5,lkS);\n#if __VERSION__>=300\ndiffuseColor*=texture(map,vUv,lkb);\n#else\ndiffuseColor*=texture2D(map,vUv,lkb);\n#endif\n}\n#else\n#include <map_fragment>\n#endif')};
+  em.customProgramCacheKey=()=>'buffEnd';if(window.LOOK&&LOOK.bevelN)em.lookN=LOOK.bevelN(T.DoubleSide);
+  if(window.LOOK&&LOOK.steel)LOOK.steel(em,LKS)}/* from the line-up on, the bevel and land never fall into shadow: freshly ground steel (parts/looks.js) */
  // the bore: the line pipe's coat is one-sided, so looking into the open end you'd see straight through it; line it, darkening into the pipe
  const bg=new T.CylinderGeometry(PR-WT-.0003,PR-WT-.0003,3,40,1,true);bg.rotateX(Math.PI/2);bg.translate(0,0,1.75);
  const bt=canvasTex(8,256,(d,w,h)=>{const gr=d.createLinearGradient(0,0,0,h);gr.addColorStop(0,'#000');gr.addColorStop(.85,'#1b1612');gr.addColorStop(1,'#3a2e24');d.fillStyle=gr;d.fillRect(0,0,w,h)});
@@ -233,7 +242,7 @@ const TOOL={
   LO.position.copy(TC);LO.lookAt(.01,PY-.03,.03);g1.q.copy(LO.quaternion);cam.position.lerpVectors(g0.p,g1.p,f);cam.quaternion.copy(g0.q).slerp(g1.q,f);
   if(G.dir<0&&G.glide<=0){PLAY.tool=null;G.on=false;setFade(1);GR.visible=SLR.visible=SLL.visible=false;SPARKL.intensity=0;FILL.intensity=0;$('camb').style.display='';
    window.SITE_SOUND&&SITE_SOUND.tool&&SITE_SOUND.tool('grinder.mp3',false)}}};
-function stepBuff(dt,t){if(SPARKS)stepSparks(dt);if(!G.on)return;
+function stepBuff(dt,t){LKS.value=PLAY.job.lineup?1:0;if(SPARKS)stepSparks(dt);if(!G.on)return;
  if(G.dir>0&&G.glide>=1)G.t+=dt;
  // the grinder chases your thumb round the rim, with weight
  // Shad 10 Dec: "it doesn't follow my finger so well": he chose the disc right under his finger. Wherever your finger is, the disc sits

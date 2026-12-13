@@ -183,7 +183,9 @@ function rehire(id,now){const f=DY.fire;if(f.victim===id)f.victim=null;if(!FIRED
  crewSay('Dylan: '+pick(REHIRE).replace('{N}',WHO_NAME[id]||id),4,{pri:1,calm:1,ttl:now?40:30});
  const h=HOME[id],p=P[id];if(h&&p){if(h.mode)p.setMode(h.mode);const r=p.root.position;p.go([[(r.x+h.pts[h.pts.length-1][0])/2-.2,(r.z+h.pts[h.pts.length-1][1])/2],...h.pts],h.ry)}}
 // strikes: your small mistakes. One per kind of mistake per job step; three and you're run off (PLAY.runOff, built elsewhere)
-const RANT={bang:["That's steel on steel! You know what a bevel costs?!","I heard that clang from my truck! Feather it in!"],
+const RANT={fitup:["Three times he's sent that fit-up back! Set a gap, it's not rocket science!","Gap gauge! Use the fucking gap gauge!"],
+ fitmiss:["You almost struck on that?! Your helper's got better eyes than you!","You check it, you own it! Look at the whole joint!"],
+ bang:["That's steel on steel! You know what a bevel costs?!","I heard that clang from my truck! Feather it in!"],
  underload:["UNDER THE LOAD?! Not on my spread! Not today, not ever!"],overheat:["You're cooking it like a frozen pizza! Keep that torch MOVING!"],
  slow:["I've seen glaciers move faster! Pick it up!","Are we welding today or just looking at it?!"],
  hammer:["You're beating on the BEVEL?! Hit the WEDGE!","That's the bevel, not the wedge! Griff has to weld that!"]};

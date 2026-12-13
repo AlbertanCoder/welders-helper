@@ -9,7 +9,8 @@ const PLAY=window.PLAY,TOUCH=matchMedia('(pointer:coarse)').matches;
 const UI=window.UI={on:true,screen:'title'};
 // ---------- settings, kept on this device
 const SET=Object.assign({sound:true,look:1,third:false,fps:false},(()=>{try{return JSON.parse(localStorage.getItem('wh-settings')||'{}')}catch(e){return{}}})());
-const GAPS={'1/16':1.6,'3/32':2.4,'1/8':3.2};// the root gap you set it to, in mm
+const GAPS={'1/16':1.6,'3/32':2.4};// the root gap you set it to, in mm (no 1/8: Shad, 12 Dec, nobody welds a gap like that; a saved 1/8 reads as 1/16)
+PLAY.level=()=>{const q=new URLSearchParams(location.search).get('level');return q==='journeyman'||q==='apprentice'?q:SET.level==='journeyman'?'journeyman':'apprentice'};/* Settings > Welding; ?level= for tests */
 PLAY.gapMM=()=>GAPS[SET.gap]||1.6;PLAY.gapName=()=>(GAPS[SET.gap]?SET.gap:'1/16')+'"';
 function save(){try{localStorage.setItem('wh-settings',JSON.stringify(SET))}catch(e){}}
 function apply(){PLAY.lookMul=SET.look;document.body.classList.toggle('comic',!!(window.LOOK&&LOOK.n));if(window.SITE_SOUND&&SITE_SOUND.setVol)SITE_SOUND.setVol(SET.sound?1:0);
@@ -195,12 +196,18 @@ function settings(box,done){const rows=div('','uiPanel');
   for(const[k,t]of[['comic','Comic book'],['real','Realistic']]){const b=document.createElement('button');b.className='uiTog';b.textContent=t;b.dataset.k=k;bs.push(b);w.appendChild(b);
    b.addEventListener('click',e=>{e.stopPropagation();SET.art=k;save();if(window.LOOK)LOOK.set(k==='comic'?1:0);apply();paint()})}
   paint();r.appendChild(w);rows.appendChild(r)}
+ {// welding (Shad 12 Dec): Apprentice (wider windows, the HOT/COLD meter, your helper calls it) or Journeyman (real tolerances, read the puddle)
+  const r=div('<span>Welding<br><small style="font-weight:500;color:#9aa3ad">Journeyman: real tolerances, no meter.</small></span>','uiRow'),w=div('','uiSeg'),bs=[];
+  const paint=()=>{for(const b of bs)b.classList.toggle('on',b.dataset.k===PLAY.level())};
+  for(const[k,t]of[['apprentice','Apprentice'],['journeyman','Journeyman']]){const b=document.createElement('button');b.className='uiTog';b.textContent=t;b.dataset.k=k;bs.push(b);w.appendChild(b);
+   b.addEventListener('click',e=>{e.stopPropagation();SET.level=k;save();paint()})}
+  paint();r.appendChild(w);rows.appendChild(r)}
  {// graphics: light (phones) or the full look; changing it restarts the page
   const r=div('<span>High graphics<br><small style="font-weight:500;color:#9aa3ad">Glow, shadows, the whole crew. Restarts the game.</small></span>','uiRow'),b=document.createElement('button');b.className='uiTog';
   const hi=window.GFX!=='low';b.classList.toggle('on',hi);b.textContent=hi?'On':'Off';
   b.addEventListener('click',e=>{e.stopPropagation();SET.gfx=hi?'low':'high';save();location.reload()});r.appendChild(b);rows.appendChild(r)}
  {// root gap: what Kurt and Griff call a good gap (play/fitup.js reads PLAY.gapMM()); saved as wh-settings.gap
-  const r=div('<span>Root gap</span>','uiRow'),w=div('','uiSeg'),bs=[];const paint=()=>{for(const b of bs)b.classList.toggle('on',b.dataset.k===(SET.gap||'1/16'))};
+  const r=div('<span>Root gap</span>','uiRow'),w=div('','uiSeg'),bs=[];const paint=()=>{for(const b of bs)b.classList.toggle('on',b.dataset.k===(GAPS[SET.gap]?SET.gap:'1/16'))};
   for(const k of Object.keys(GAPS)){const b=document.createElement('button');b.className='uiTog';b.textContent=k+'"';b.dataset.k=k;bs.push(b);w.appendChild(b);
    b.addEventListener('click',e=>{e.stopPropagation();SET.gap=k;save();paint()})}
   paint();r.appendChild(w);rows.appendChild(r)}
@@ -231,19 +238,21 @@ JOBDEF.tack={get t(){return PLAY.welder()?'Tack it':'Help Griff tack it'},has:()
 JOBDEF.bays={get t(){return PLAY.welder()?'Root between the bars':'Help Griff root the bays'},has:()=>!!window.__TK&&PLAY.JOBS.includes('bays'),on:()=>__TK.on(),s:()=>JOBDEF.root.s(),walk:'Back to the joint. Root goes in between the clamp bars first.',
  ban:r=>`${r.bays||4} bays rooted`+(r.faults&&r.faults.length?` · rough at ${[...new Set(r.faults.map(f=>f.clock))].slice(0,2).join(', ')} o'clock`:', all good')};
 JOBDEF.root={get t(){return PLAY.welder()?'Run the root':'Help Griff on the root'},has:()=>!!window.__W,on:()=>{const p=__W.G.ph;return p!=='idle'&&p!=='done'},
- s:()=>__W.G.gm?({rod:'Your helper\'s bringing you a rod.',strike:'Hood down.',stub:'Your helper\'s knocking your stub out.',final:'Your helper\'s knocking your stub out.',feather:'Your helper\'s feathering your stop.',switch:'Over to the far side.'}[__W.G.ph]||'Watch your puddle. The eye button flips to over your shoulder.'):({stub:'Catch his hot stub when he holds it out. Tap it.',final:'Catch his hot stub when he holds it out. Tap it.',rod:'Hand him a rod, butt first: drag it from the can to his glove.',feather:(TOUCH?'Circle your finger':'Drag round')+' on the stop to feather it.',clamp:'Halfway: knock the clamp off. Tap it.',switch:'Over to the other side.'})[__W.G.ph]||'Watch the puddle. Be ready when he calls "Rod!"',
+ s:()=>__W.G.gm?((window.RUNROD&&RUNROD.card()))||({rod:'Your helper\'s bringing you a rod.',strike:'Hood down.',stub:'Your helper\'s knocking your stub out.',final:'Your helper\'s knocking your stub out.',feather:'Your helper\'s feathering your stop.',switch:'Over to the far side.'}[__W.G.ph]||'Watch your puddle. The eye button flips to over your shoulder.'):({stub:'Catch his hot stub when he holds it out. Tap it.',final:'Catch his hot stub when he holds it out. Tap it.',rod:'Hand him a rod, butt first: drag it from the can to his glove.',feather:(TOUCH?'Circle your finger':'Drag round')+' on the stop to feather it.',clamp:'Halfway: knock the clamp off. Tap it.',switch:'Over to the other side.'})[__W.G.ph]||'Watch the puddle. Be ready when he calls "Rod!"',
  walk:'Back to the joint. Griff\'s ready to strike.',ban:r=>r.faults&&r.faults.length?`${r.faults.length} spot${r.faults.length>1?'s':''} for the X-ray to find`:'clean root, both sides'};
 for(const n of['rootgrind','hot','brush1','fill','brush2','cap','buffcap','mark'])JOBDEF[n]={t:n,has:()=>!!(window.__W&&__W.jobs&&__W.jobs[n]),on:()=>__W.jobs[n].on(),s:()=>__W.jobs[n].hint(),bar:()=>__W.jobs[n].bar&&__W.jobs[n].bar(),walk:'',ban:r=>r.line?'':''};
 const SPOTS=(a,ok,bad)=>a&&a.length?`${bad} at ${a.slice(0,4).join(', ')} o'clock`:ok;
 JOBDEF.rootgrind.ban=r=>SPOTS([...(r.tracksLeft||[]),...(r.humpsLeft||[])],(r.thin&&r.thin.length?'ground thin at '+r.thin.join(', '):'tracks open, stops down'),'left');
 JOBDEF.hot.ban=r=>(r.late?'late start · ':'')+SPOTS(r.faults&&r.faults.map(f=>f.clock),'clean hot pass','trouble');
 JOBDEF.brush1.ban=r=>SPOTS(r.slagLeft,'slag off all round','slag left');
+for(const n of['fill','cap'])JOBDEF[n].ban=r=>SPOTS(r.faults&&r.faults.map(f=>f.clock),`clean ${n}`,'trouble')+(r.repairs&&r.repairs.length?` · ${r.repairs.length} fixed`:'');
+JOBDEF.brush2.ban=r=>SPOTS(r.slagLeft,'slag off all round','slag left');JOBDEF.buffcap.ban=r=>SPOTS(r.slagLeft,'bright all round','crust left');JOBDEF.mark.ban=r=>r.text||'marked';
 
 // the welding jobs describe themselves (play/weld.js: __W.jobs[name]={title,on(),hint(),bar(),walk}); fill in titles as they load
 function jdef(n){const d=JOBDEF[n];if(window.__W&&__W.jobs&&__W.jobs[n]){const w=__W.jobs[n];d.t=w.title||d.t;d.walk=w.walk||d.walk}return d}
 function tracker(){const list=(PLAY.JOBS||[]).filter(n=>JOBDEF[n]&&JOBDEF[n].has()),cur=PLAY._bl;
  let k,t,s,bar=null,done=false;const idx=list.findIndex(n=>!PLAY.job[n]);
- if(idx<0){k='Shift done';t='That\'s the joint so far';s='The next step of the weld is being built. More soon.';done=true}
+ if(idx<0){k='Shift done';t='Weld\'s marked';s='The X-ray crew shoots it tonight.';done=true}
  else{const n=list[idx],d=jdef(n);k=`Job ${idx+1} of ${list.length}`;t=d.t;
   let on=false;try{on=!!d.on()}catch(e){}
   if(on){try{s=d.s()}catch(e){s=''}try{const b=d.bar&&d.bar();bar=b==null||isNaN(b)?null:b}catch(e){}}
@@ -280,7 +289,7 @@ addEventListener('DOMContentLoaded',()=>{
 const st0=PLAY.start;PLAY.start=function(){st0();apply();setTimeout(()=>STEPS.push(placeSay),0)};// placed last in each frame, after every job has shown or hidden its buttons
 // one message strip (audit findings 17-19): the caption always sits just above whatever's at the bottom of the screen (the orange button,
 // Griff's weld button, the signal pad, the amps panel), never over the middle of the work; a caption from before a job opened clears
-const LOW=['tstrip','act','wbtn','sigpad','apanel','fchip','fpanel','ldpanel','hpanel','rglens','rgpanel','tpanel','tdone','hint'];
+const LOW=['tstrip','act','wbtn','sigpad','apanel','fchip','fpanel','ldpanel','hpanel','rglens','rgpanel','bcpanel','tpanel','tdone','hint'];
 const RIGHT=['fpanel','ldpanel','lpanel','hpanel','rgpanel','tpanel','bpanel','wtip'];
 function placeSay(){
  /* audit 2 (sideways, buff: a two-line card ran into Done): the Done button sits just under the card, whatever the card's height */

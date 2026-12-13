@@ -31,7 +31,7 @@ const TOUCH=matchMedia('(pointer:coarse)').matches;
 const SKID={x:1.05,z:1.85};// the clamps' skid: your side, a step back from the joint
 const CENTRE=.03;// set within 3 cm of the joint, a ring sits on each pipe end
 const HOK=1.6,HMAX=3.2,KH=.5;// hi-lo target (1/16"), hard limit (1/8"), mm the jack screw moves the joint per turn
-const gapT=()=>PLAY.gapMM?PLAY.gapMM():1.6,GLO=()=>gapT()-.4,GHI=()=>gapT()+.8,gapName=()=>PLAY.gapName?PLAY.gapName():'1/16"';
+const gapT=()=>PLAY.gapMM?PLAY.gapMM():1.6,GLO=()=>gapT()-.4,GHI=()=>Math.min(gapT()+.8,2.6),gapName=()=>PLAY.gapName?PLAY.gapName():'1/16"';
 const HK={drill:1,peen:.22,chip:0};// how far a blow moves things, against the 4 lb drilling hammer
 // where a wedge can go: the gap wedge between the cross plates (2, 4, 8, 10 o'clock: the plates sit at the odd clocks, the toggle at 12, the
 // hinge at 6); the hi-lo wedge and jack screw between the pads at the half-hours (1:30, 4:30, 7:30, 10:30), clear of plates and handles
@@ -118,7 +118,9 @@ const wrong=k=>{G.wrong[k]=(G.wrong[k]||0)+1};
 const JT={on:false,f:0,p0:V(0,0,0),q0:new THREE.Quaternion()};
 const _m=new THREE.Matrix4(),_mi=new THREE.Matrix4(),_q=new THREE.Quaternion(),_q2=new THREE.Quaternion(),_v=V(0,0,0),_w=V(0,0,0),_u=V(0,0,0),_s=V(1,1,1),_o=new THREE.Object3D();
 function startJoint(){const J=window.NEXTJ;if(!J)return;J.updateMatrixWorld(true);J.matrixWorld.decompose(JT.p0,JT.q0,_s);JT.on=true}
-function jointVis(){const J=window.NEXTJ;if(!JT.on||!J||!J.parent)return;JT.f=G.shutDone?1:sm(G.lev);
+function jointVis(){const J=window.NEXTJ;if(!JT.on||!J||!J.parent)return;JT.f=G.shutDone||PLAY.job.tack||PLAY.job.bays?1:sm(G.lev);
+ /* once it's tacked (or the bays are in) the weld holds the joint where the clamp set it: pulling the clamp used to slide it back out to where it
+    hung, and in the welder role you ran the root across a 32 mm gap (Shad, 12 Dec: "welder never weld with that much gap") */
  const{c0,c1,s1}=gapCoef();
  // the end face tips so the gap round it is c0 + c1 cos + s1 sin (mm), and shifts by the hi-lo
  _q.setFromUnitVectors(_w.set(0,0,1),_v.set(s1/(1000*PR),c1/(1000*PR),1).normalize());
@@ -298,6 +300,8 @@ function doneBtn(){if(G.ph==='check')ckPass();else if(G.ph==='hilo'&&worst().w<H
 const CHK={n:0,on:false,t:0,done:false,reopen:[]};
 const jobIx=n=>PLAY.JOBS.indexOf(n);
 PLAY.wait=n=>!CHK.done&&jobIx(n)>jobIx('amps')&&(CHK.on||CHK.reopen.some(h=>!PLAY.job[h]));// play.js ready(): hold the welding till it's checked
+PLAY.gapSeen=()=>{const J=window.NEXTJ;if(!J||!J.parent)return null;J.updateMatrixWorld(true);const z0=window.NEXTJ_Z0||0,o=[];
+ for(let i=0;i<12;i++){const ph=i*TAU/12;o.push(+(-V(Math.sin(ph)*PR,PY+Math.cos(ph)*PR,z0).applyMatrix4(J.matrixWorld).z*1000).toFixed(2))}return o};
 function fitBad(){const tight=[],loose=[],hl=[];for(let i=0;i<12;i++){const ph=i*TAU/12,c=i||12,k=gapKind(gapAt(ph));if(k==='tight')tight.push(c);else if(k==='loose')loose.push(c);if(Math.abs(hiloAt(ph))>=HOK)hl.push(c)}
  return{tight,loose,hl,bad:tight.length+loose.length+hl.length>0}}
 const clist=a=>a.slice(0,3).join(' and ');
@@ -306,14 +310,14 @@ function checkStep(dt){if(CHK.done)return;
  CHK.t+=dt;if(CHK.t<3.5)return;CHK.on=false;const f=fitBad();
  if(!f.bad){CHK.done=true;PLAY.job.fitup={ok:true,checks:CHK.n+1,faults:[],card:CHK.n?'fixed after Griff sent you back':'Griff passed it first look'};
   say(CHK.n?"Griff: That's better. Now we weld.":`Griff: ${gapName()} gap, no hi-lo to speak of. That's a fit-up. Let's weld.`,3.5);return}
+ /* Shad 12 Dec: "in real life a welder would never weld pipe with a gap that big": a bad fit-up goes back as often as it takes */
  const bits=[],card=[];if(f.tight.length){bits.push(`gap's tight at ${clist(f.tight)}`);card.push(`tight at ${clist(f.tight)}`)}
  if(f.loose.length){bits.push(`gap's wide open at ${clist(f.loose)}`);card.push(`open at ${clist(f.loose)}`)}if(f.hl.length){bits.push(`I've got hi-lo at ${clist(f.hl)}`);card.push(`hi-lo at ${clist(f.hl)}`)}
  const said=bits.join(', ').replace(/^./,c=>c.toUpperCase());
- if(CHK.n===0){CHK.n=1;const re=[];if(f.tight.length||f.loose.length)re.push('fit');if(f.hl.length)re.push('hilo');CHK.reopen=re;for(const j of re)delete PLAY.job[j];
-  say(`Griff: Whoa. ${said}. ${re.length>1?'Fix the gap, then the hi-lo.':re[0]==='fit'?'Fix that gap.':'Take it out.'} I'm not striking on that.`,5);return}
- CHK.done=true;const faults=[];for(const c of f.tight)faults.push({clock:c,kind:'lof',why:'tight gap'});for(const c of f.loose)faults.push({clock:c,kind:'bt',why:'open gap'});
- for(const c of f.hl)faults.push({clock:c,kind:'hilo',why:'hi-lo'});
- PLAY.job.fitup={ok:false,checks:2,faults,card:'welded as it was: '+card.join(', ')};say(`Griff: Still no good. ${said}. Fine, I'll weld it. That's on you when the X-ray comes back.`,5)}
+ CHK.n++;const re=[];if(f.tight.length||f.loose.length)re.push('fit');if(f.hl.length)re.push('hilo');CHK.reopen=re;for(const j of re)delete PLAY.job[j];
+ const fix=re.length>1?'Fix the gap, then the hi-lo.':re[0]==='fit'?'Fix that gap.':'Take it out.';
+ say(CHK.n===1?`Griff: Whoa. ${said}. ${fix} I'm not striking on that.`:`Griff: Still no good. ${said}. ${fix} Nobody welds a gap like that.`,5);
+ if(CHK.n>=3&&window.DYLAN)DYLAN.strike('fitup')}
 // ---------- the welder role: you check your helper's fit-up before you strike (Shad 12 Dec: walk up, check the fit-up, weld). A rod stub
 // in the gap goes round under your thumb; the gauge reads the gap and the hi-lo at that clock, and each clock you've looked at goes green
 // or red. Good, I'll strike passes it (a bad spot you passed goes into the root's faults, as Griff's own check does in the helper role);
@@ -325,14 +329,17 @@ const ckKind=ph=>Math.abs(hiloAt(ph))>=HOK?'hilo':gapKind(gapAt(ph));
 function ckRead(){const i=((Math.round(CK.ph/TAU*12))%12+12)%12;CK.seen[i]=ckKind(i/12*TAU)}
 function ckDrag(){const ph=CK.ph,a=scr(seam(ph-.06)),b=scr(seam(ph+.06)),tx=b.x-a.x,ty=b.y-a.y,L=Math.hypot(tx,ty)||1,mv=((PT.x-PT.lx)*tx+(PT.y-PT.ly)*ty)/L;
  PT.lx=PT.x;PT.ly=PT.y;CK.ph=wrapA(ph+cl(mv/L*.12,-.25,.25))}
-function ckPass(){if(G.ph!=='check')return;const f=fitBad(),faults=[],card=[];for(const c of f.tight)faults.push({clock:c,kind:'lof',why:'tight gap'});
+function ckPass(){if(G.ph!=='check')return;const f=fitBad(),faults=[],card=[];
+ if(f.tight.length||f.loose.length||f.hl.length){/* you missed it: your helper won't let you strike on that (Shad: a welder never welds a gap like that) */
+  const bit=f.loose.length?`that's wide open at ${clist(f.loose)}`:f.tight.length?`that's tight at ${clist(f.tight)}`:`I left hi-lo at ${clist(f.hl)}`;
+  CK.missed=(CK.missed||0)+1;ckFix(`Helper: Griff, ${bit}. I'm not letting you strike on that. Gimme a minute.`);window.DYLAN&&DYLAN.strike('fitmiss');return}for(const c of f.tight)faults.push({clock:c,kind:'lof',why:'tight gap'});
  for(const c of f.loose)faults.push({clock:c,kind:'bt',why:'open gap'});for(const c of f.hl)faults.push({clock:c,kind:'hilo',why:'hi-lo'});
  if(f.tight.length)card.push(`tight at ${clist(f.tight)}`);if(f.loose.length)card.push(`open at ${clist(f.loose)}`);if(f.hl.length)card.push(`hi-lo at ${clist(f.hl)}`);
- const bad=faults.length>0;PLAY.job.fitup={ok:!bad,checks:CK.n+1,faults,card:bad?'you passed it as it was: '+card.join(', '):CK.wasted?'good, sent back for nothing':CK.n?'fixed after you sent it back':'good first look'};
+ const bad=faults.length>0;PLAY.job.fitup={ok:!bad,checks:CK.n+1,faults,card:bad?'you passed it as it was: '+card.join(', '):CK.missed?'your helper caught what you missed':CK.wasted?'good, sent back for nothing':CK.n?'fixed after you sent it back':'good first look'};
  PLAY.job.check={ok:!bad,sentBack:CK.n,looked:CK.seen.filter(Boolean).length,wasted:CK.wasted,line:''};G.ph='done';leave();
  say(bad?'Helper: Your call, Griff.':CK.wasted?"Helper: Told you she was good.":'Helper: Hood down then. Let\'s burn some rod.',3)}
-function ckFix(){if(G.ph!=='check'||CK.n)return;CK.n=1;CK.wasted=!FL.k;CK.fix={st:0,t:0,w:0,dur:FL.k?14:9,ph:FL.k?FL.ph:CK.ph,hits:0};G.ph='done';leave();
- say(FL.k?"Helper: Ah fuck, yeah. I see it. Gimme a minute.":"Helper: That's good, Griff. ...Fine, I'll go over 'er again.",3.5)}
+function ckFix(line){if(G.ph!=='check')return;CK.n++;if(!FL.k)CK.wasted=true;CK.fix={st:0,t:0,w:0,dur:FL.k?14:9,ph:FL.k?FL.ph:CK.ph,hits:0};G.ph='done';leave();
+ say(line||(FL.k?"Helper: Ah fuck, yeah. I see it. Gimme a minute.":"Helper: That's good, Griff. ...Fine, I'll go over 'er again."),3.5)}
 // him working it: he walks to the clock (over the pipe if it's on the far side), gets down to it and drives it with the hammer
 function ckStep(dt){const F=CK.fix;if(!F)return;const CH=window.CREWHAND,H=CH&&CH.on()&&CH.H();F.t+=dt;if(!H){F.w+=dt;if(F.w>=F.dur)ckFixed();return}
  const ph=F.ph,sn=Math.sin(ph),s=Math.abs(sn)>.25?Math.sign(sn):(Math.sign(H.root.position.x)||1),pt=seam(ph,PR+.012),n=V(sn,Math.cos(ph),0);
@@ -367,6 +374,7 @@ function cpStep(dt){const CH=window.CREWHAND;
 function swingHam(H,at){if(!CHAM)return;const hand=H.bones.hand_r.getWorldPosition(V(0,0,0)),d=at.clone().sub(hand),L=d.length()||1;d.multiplyScalar(1/L);
  CHAM.position.copy(hand).addScaledVector(d,Math.min(L,CHAM.userData.grip||.25));CHAM.quaternion.setFromUnitVectors(V(0,-1,0),d.clone().negate());CHAM.visible=true;CHAM.updateMatrixWorld(true)}
 function ckFixed(){const CH=window.CREWHAND,H=CH&&CH.on()&&CH.H();CK.fix=null;FL.k=null;CK.seen.fill(null);G.ph='check';if(CHAM)CHAM.visible=false;
+ {const f=fitBad();if(f.tight.length||f.loose.length){G.gp.gm=gapT();G.gp.ga=0}if(f.hl.length){G.d.x=G.d.y=0;G.ov.a=Math.min(G.ov.a,HOK*.4)}}/* he hammers the lot right */
  if(H){H.reach('r',null);H.lean&&H.lean(0);H.setMode('idle');CH.done('check');CH.to(.8,-1.05,Math.atan2(.1-.8,1.05))}
  say(CK.wasted?"Helper: Same as she was. Have another look, Griff.":"Helper: Try 'er now, Griff.",3.5)}
 // ---------- the camera: close on your hands at the clamp; for the wedges and the stub it swings round the joint to where you're working
@@ -551,7 +559,7 @@ function bot(dt){const b=G.bot,good=b.good;b.w=(b.w||0)-dt;const ph=G.ph,str=k=>
   if(g>GHI()-.2){str('drill');blow('side',.5);return}
   if(g<T_-.35){str('drill');blow('drive',.5);return}if(g<T_-.05){str('peen');blow('drive',.6);return}doneBtn()}
  else if(ph==='stub')G.stub.ph=wrapA(G.stub.ph+dt*2.6);
- else if(ph==='check'){b.sw=(b.sw||0)+dt*1.6;CK.ph=wrapA(HP+b.sw);if(b.sw<TAU+.3)return;b.sw=0;if(CK.seen.some(v=>v&&v!=='good')&&!CK.n&&good)ckFix();else ckPass()}
+ else if(ph==='check'){b.sw=(b.sw||0)+dt*1.6;CK.ph=wrapA(HP+b.sw);if(b.sw<TAU+.3)return;b.sw=0;if(CK.seen.some(v=>v&&v!=='good')&&good)ckFix();else ckPass()}
  else if(ph==='wout'){if(G.hw.out)return;if(G.hw.k==='jack'){str('jack');jackOut(-dt*2)}else{str('drill');knockHw(.6);b.w=1}}
  else if(ph==='lift')liftTo(G.lev-dt*1.4);
  else if(ph==='off'){liftOff();b.w=1}

@@ -24,8 +24,10 @@ function spot(n){const F=window.__F;
  if(n==='check')return{...JOINT,stand:{x:.85,z:.35}};
  if(n==='amps')return welder();
  if(n==='hot'&&window.__HP&&__HP.H.ph==='amps')return welder();
- if((n==='rootgrind'||n==='brush1'||n==='unclamp')&&PLAY.welder&&PLAY.welder())return null;// the welder role: your helper's job, nowhere for you to go
- if(n==='tack'||n==='bays'||n==='unclamp'||n==='root'||n==='rootgrind'||n==='hot'||n==='brush1')return JOINT;
+ if((n==='fill'||n==='cap')&&window.__FC&&__FC.JS[n].ph==='amps')return welder();
+ if((n==='rootgrind'||n==='brush1'||n==='brush2'||n==='buffcap'||n==='unclamp')&&PLAY.welder&&PLAY.welder())return null;
+ if(n==='mark'&&!(PLAY.welder&&PLAY.welder()))return null;// the helper role: Griff walks over and marks it himself// the welder role: your helper's job, nowhere for you to go
+ if(n==='tack'||n==='bays'||n==='unclamp'||n==='root'||n==='rootgrind'||n==='hot'||n==='brush1'||n==='fill'||n==='brush2'||n==='cap'||n==='buffcap'||n==='mark')return JOINT;
  return null}
 function build(){const T=THREE,mat=new T.MeshBasicMaterial({color:0xff8a2a,fog:false,transparent:true,opacity:.9,depthWrite:false});
  ARW=new T.Mesh(new T.ConeGeometry(.07,.16,16),mat);ARW.rotation.x=Math.PI;ARW.visible=false;ARW.renderOrder=5;scene.add(ARW);

@@ -61,7 +61,8 @@ function bevelNext(){const J=window.NEXTJ,z0=window.NEXTJ_Z0;if(!J||z0==null||J.
  const b1=J.children.find(o=>o.isMesh&&Math.abs(o.position.z-(z0-.05))<.002);if(!b1)return;J.userData.bevelled=true;
  const len=.1-BEV-.0004;b1.scale.z=len/.1;b1.position.z=z0-.1+len/2;
  const g=new THREE.LatheGeometry([[PRi,.012],[PRi,0],[PRi+LAND,0],[PR,BEV],[PR+.0006,BEV+.0004]].map(p=>new THREE.Vector2(p[0],p[1])),96);g.rotateX(-Math.PI/2);
- const m=new THREE.Mesh(g,new THREE.MeshStandardMaterial({color:0xc2c5c9,roughness:.45,metalness:.3,side:THREE.DoubleSide}));m.position.set(0,PY,z0);m.castShadow=m.receiveShadow=true;J.add(m)}
+ const m=new THREE.Mesh(g,new THREE.MeshStandardMaterial({color:0xc2c5c9,roughness:.45,metalness:.3,side:THREE.DoubleSide}));m.position.set(0,PY,z0);
+ if(window.LOOK&&LOOK.bevelN)m.material.lookN=LOOK.bevelN(THREE.DoubleSide);if(window.LOOK&&LOOK.steel)LOOK.steel(m.material);/* its bevel and land never fall into shadow: freshly ground steel *//* the comic look draws this bevel's edges faint, as on the string's end (play/buff.js) */m.castShadow=m.receiveShadow=true;J.add(m)}
 function build(){const W=window.WELD;if(!W||!W.BEAD.length)return;try{bevelNext()}catch(e){console.error('next joint bevel',e)}
  GR=window.TOOLS?TOOLS.grinder({size:4.5,disc:'wheel',side:'left'}):new THREE.Group();GR.visible=false;scene.add(GR);
  for(const B of W.BEAD)UV0.push(Float32Array.from(B.g.attributes.uv.array));
