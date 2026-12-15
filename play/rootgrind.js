@@ -34,6 +34,7 @@ function seedRoot(){const r=PLAY.job.root||{};G.tr.fill(1);G.cr.fill(1);G.th.fil
  if(!humps.length)humps=[.9,2.2,-1.0,-2.3];// started here (?at=): stops where a root's rods usually run out
  humps.push(0,Math.PI);
  for(const h of humps)for(let k=0;k<NB;k++){let d=Math.abs(phOfBin(k)-((h%TAU)+TAU)%TAU);d=Math.min(d,TAU-d);G.hu[k]=Math.min(1,G.hu[k]+Math.exp(-Math.pow(d/.075,2)))}
+ if(window.BEADLOG&&BEADLOG.L)for(let k=0;k<NB;k++){const p=phOfBin(k),t=BEADLOG.at('tr',p);if(t>0)G.tr[k]=t;/* the slag's as deep as your hand left it: off to one side, cold or undercut, and it's in there good */G.cr[k]=Math.max(.6,Math.min(1.3,BEADLOG.at('w',p)||1))}
  G.dirty=true}
 // the root's ribbons, reshaped and repainted from the bins: the crown comes down to a shallow U, the toes turn from slag to bright, a
 // thin spot sinks and goes blue. Ground metal loses the bead's ripples (its uv parks on one bright spot of the ripple texture).
@@ -42,7 +43,7 @@ function seedRoot(){const r=PLAY.job.root||{};G.tr.fill(1);G.cr.fill(1);G.th.fil
 const WV=.0017,RF=.001;// (RF: how far the root's toes sit below the pipe's outside)
 function paintRoot(){const W=window.WELD;if(!W)return;const M=7,rb=PR-RF;
  for(let s=0;s<2;s++){const B=W.BEAD[s],P=B.g.attributes.position,C=B.g.attributes.color,U=B.g.attributes.uv,U0=UV0[s];
-  for(let i=0;i<=W.N;i++){const ph=W.phAt(s+1,i/W.N),tr=at(G.tr,ph),cr=at(G.cr,ph),hu=at(G.hu,ph),tn=at(G.th,ph);
+  for(let i=0;i<=W.N;i++){const ph=W.phAt(s+1,i/W.N),tr=Math.min(1,at(G.tr,ph)),cr=at(G.cr,ph),hu=at(G.hu,ph),tn=at(G.th,ph);
    const hgt=.0008*(-.12+1.12*cr)+.0024*hu-.001*Math.min(tn,1.4),sn=Math.sin(ph),cs=Math.cos(ph);
    for(let k=0;k<M;k++){const th=k/(M-1)*Math.PI,r=rb+hgt*Math.sin(th),o=i*M+k,trk=k===1||k===M-2,edge=k===0||k===M-1;
     P.setXYZ(o,sn*r,PY+cs*r,-WV*Math.cos(th));// toe to toe across the root gap, so the toes (and the tracks in them) meet the bevel walls in view
@@ -142,7 +143,7 @@ function lens(){LZ.want=false;const el=LZ.el;if(!el||!G.on)return;const r=el.get
  LZ.busy=true;const ac=R.autoClear,su=R.shadowMap.autoUpdate,tm=R.toneMapping,ex=R.toneMappingExposure;
  try{R.autoClear=false;R.shadowMap.autoUpdate=false;if(tm===THREE.NoToneMapping){R.toneMapping=THREE.ACESFilmicToneMapping;R.toneMappingExposure=.6*((typeof fin!=='undefined'&&fin&&fin.uniforms&&fin.uniforms.exp.value)||1)}
   const x=r.left+2,y=H-r.bottom+2,w=r.width-4,h=r.height-4;R.setScissorTest(true);R.setScissor(x,y,w,h);R.setViewport(x,y,w,h);R.clear(true,true,false);
-  LC.aspect=w/h;LC.updateProjectionMatrix();lensCam();R0(scene,LC)}
+  if(window.GEYE&&G.mode==='grind'){const e=GEYE.draw(w/h,G,at),oe=R.outputEncoding,t2=R.toneMapping;R.outputEncoding=THREE.LinearEncoding;R.toneMapping=THREE.NoToneMapping;try{R0(e.S,e.C)}finally{R.outputEncoding=oe;R.toneMapping=t2}}/* down in the groove (play/grindeye.js) */else{LC.aspect=w/h;LC.updateProjectionMatrix();lensCam();R0(scene,LC)}}
  catch(e){console.error('close-up',e)}
  finally{R.setScissorTest(false);R.setViewport(0,0,W,H);R.setScissor(0,0,W,H);R.autoClear=ac;R.shadowMap.autoUpdate=su;R.toneMapping=tm;R.toneMappingExposure=ex;LZ.busy=false}}
 // what the close-up can see, all the way round the joint: the loading screen builds their plain-look shaders when the game is in comic (scene.js)
@@ -188,7 +189,9 @@ function pose(dt){const ph=G.ph,s=Math.sin(ph),c=Math.cos(ph),brush=G.mode==='br
 // ---------- the welder role (Shad 12 Dec: you're Griff all game, a crew hand does the helper's work): your helper grinds the root and
 // wire-brushes the hot pass on his own. Nothing goes into your hands. He takes the half of the joint on his side, 12 down to 6, back and
 // forth till it's clean, steps over the pipe and does the other half. His wheel wears the same bins the same way your thumb would.
-const crewRole=()=>!!(PLAY.welder&&PLAY.welder()),CRW=()=>window.CREWHAND&&CREWHAND.on()?CREWHAND:null;
+// your own weld, your own grinding (Shad 15 Dec: "you do all welding, grinding and brushing"): the crew hand only does it when a bot's welding
+const OWNG=()=>!!(window.RUNROD&&(RUNROD.RR.bot==null||RUNROD.RR.bot==='off')&&window.WELD&&WELD.G.bot==null&&!window.NO_OWN_RODS);
+const crewRole=()=>!!(PLAY.welder&&PLAY.welder())&&!OWNG(),CRW=()=>window.CREWHAND&&CREWHAND.on()?CREWHAND:null;
 const EDGE=.15,HALF_MAX=60,wr=a=>Math.atan2(Math.sin(a),Math.cos(a));/* how far past 12 and 6 he runs into the other half (rad); most he spends on a half (s) */
 const inHalf=(ph,s)=>{const u=wr(ph)*s;return u>=-EDGE||u<=-Math.PI+EDGE};
 const binClean=k=>G.mode==='brush'?G.sl[k]<.1:G.tr[k]<.08&&G.cr[k]<.08&&G.hu[k]<.05;

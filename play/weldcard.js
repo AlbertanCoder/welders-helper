@@ -6,7 +6,7 @@
 // ground out and you re-welded costs time only, never an X-ray spot (Shad's pick).
 (function(){
 const PLAY=window.PLAY;
-const XR={lof:'lack of fusion',bt:'burn-through',slag:'slag',tie:'cold tie-in',lap:'cold lap',crack:'crack',hilo:'hi-lo'};
+const XR={lof:'lack of fusion',bt:'burn-through',slag:'slag',tie:'cold tie-in',lap:'cold lap',crack:'crack',drip:'a drip inside',sb:'sucked back inside',xp:'too much inside',hilo:'hi-lo'};
 const LOOKS={uc:'undercut',crown:'crown too high',low:'underfilled',high:'sagged high'};
 const PASSES=[['root','Root'],['hot','Hot pass'],['fill','Fill'],['cap','Cap']];
 const pick=a=>a[Math.floor(Math.random()*a.length)];
@@ -15,8 +15,9 @@ const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;',
 // a pass's line: clean, or what went wrong and where, and the blow-throughs that were ground out and fixed
 function passLine(j){if(!j)return null;if(j.skipped)return'done before you got here';const by={};
  for(const x of j.faults||[]){const n=XR[x.kind]||LOOKS[x.kind]||x.kind;(by[n]=by[n]||[]).push(x.clock)}
- const bits=Object.keys(by).map(n=>`${n} at ${clk(by[n])}`),rp=(j.repairs||[]).map(r=>r.clock);
+ const bits=Object.keys(by).map(n=>`${n} at ${clk(by[n])}`),rq=k=>(j.repairs||[]).filter(r=>(r.kind||'bt')===k).map(r=>r.clock),rp=rq('bt'),rs=rq('stick');
  if(rp.length)bits.push(`${rp.length} blow-through${rp.length>1?'s':''} ground out and fixed (${clk(rp)})`);
+ if(rs.length)bits.push(`${rs.length} stuck rod${rs.length>1?'s':''} ground out and fixed (${clk(rs)})`);
  return bits.length?bits.join('; '):'clean'}
 // the X-ray: clock -> what's buried there
 function xray(){const at={},add=(c,w)=>{(at[c]=at[c]||new Set()).add(w)};

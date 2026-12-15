@@ -30,13 +30,13 @@ function build(){const W=window.WELD;if(!W||!W.beadMat())return;windows();const 
   for(let i=0;i<=W.N;i++){const u=i/W.N;if(WINS[s-1].some(w=>u>=w[0]-.5/W.N&&u<=w[1]+.5/W.N))continue;const ph=W.phAt(s,u);
    for(let k=0;k<B.M;k++)P.setXYZ(i*B.M+k,Math.sin(ph)*(RB-.0008),PY+Math.cos(ph)*(RB-.0008),0)}
   P.needsUpdate=true;B.g.computeVertexNormals();
-  B.mesh=new THREE.Mesh(B.g,W.beadMat());B.mesh.visible=false;scene.add(B.mesh);const L=new THREE.Mesh(B.gg,gm);L.visible=false;L.renderOrder=3;scene.add(L);TB.push(B);TG.push(L)}
+  B.mesh=new THREE.Mesh(B.g,W.beadMat());B.mesh.visible=false;WELD.jf().add(B.mesh);const L=new THREE.Mesh(B.gg,gm);L.visible=false;L.renderOrder=3;WELD.jf().add(L);TB.push(B);TG.push(L)}
  // the bays' root: root-sized (a hair under, so the finishing root's ribbon covers it), flat outside the bays
  for(const s of[1,2]){const B=W.beadGeo(s,{r:RB,h:W.H0*.97,w:W.W0*.97}),P=B.g.attributes.position;
   for(let i=0;i<=W.N;i++){const u=i/W.N;if(BWINS[s-1].some(w=>u>=w[0]-.5/W.N&&u<=w[1]+.5/W.N))continue;const ph=W.phAt(s,u);
    for(let k=0;k<B.M;k++)P.setXYZ(i*B.M+k,Math.sin(ph)*(RB-.0008),PY+Math.cos(ph)*(RB-.0008),0)}
   P.needsUpdate=true;B.g.computeVertexNormals();
-  B.mesh=new THREE.Mesh(B.g,W.beadMat());B.mesh.visible=false;scene.add(B.mesh);const L=new THREE.Mesh(B.gg,gm);L.visible=false;L.renderOrder=3;scene.add(L);BB.push(B);BG.push(L)}
+  B.mesh=new THREE.Mesh(B.g,W.beadMat());B.mesh.visible=false;WELD.jf().add(B.mesh);const L=new THREE.Mesh(B.gg,gm);L.visible=false;L.renderOrder=3;WELD.jf().add(L);BB.push(B);BG.push(L)}
  built=true;
  if(PLAY.before('bays')){PLAY.job.bays={skipped:true,bays:4,faults:[],line:''};W.ROOTP.tacks=FIN;if(!PLAY.before('root'))showBays()}// started past them: in, clamp off
  STEPS.push(()=>{if(PLAY.job.root&&BB[0]&&BB[0].mesh.visible)for(const B of BB)B.mesh.visible=false});/* under the finished root now (the grind lowers the root's crown) */

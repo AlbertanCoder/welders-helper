@@ -242,7 +242,7 @@ function markGeo(){const nu=16,nv=6,pos=[],uv=[],idx=[];for(let j=0;j<=nv;j++)fo
  const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(pos,3));g.setAttribute('uv',new THREE.Float32BufferAttribute(uv,2));g.setIndex(idx);g.computeVertexNormals();return g}
 function markBuild(){const T=THREE;MR=PR+.0012;MTEX=canvasTex(MW,MH,()=>{});MCV=MTEX.image;MTEX.generateMipmaps=false;MTEX.minFilter=T.LinearFilter;// no mip levels: the letters keep their strokes at a distance (and the comic look's blur leaves them be)
  MARK=new T.Mesh(new T.PlaneGeometry(.01,.01),new T.MeshStandardMaterial({map:MTEX,alphaTest:.5,roughness:.85,metalness:0,polygonOffset:true,polygonOffsetFactor:-2,polygonOffsetUnits:-2}));
- MARK.visible=false;MARK.receiveShadow=true;scene.add(MARK);
+ MARK.visible=false;MARK.receiveShadow=true;WELD.jf().add(MARK);
  // the paint stick: a 13 mm stick of yellow paint out of a grey holder; its tip at the group's origin, the holder up its y
  STICK=new T.Group();const hold=new T.Mesh(new T.CylinderGeometry(.0085,.0085,.11,10),new T.MeshStandardMaterial({color:0x585c60,roughness:.55,metalness:.4}));hold.position.y=.08;
  const tip=new T.Mesh(new T.CylinderGeometry(.0065,.0068,.026,10),new T.MeshStandardMaterial({color:0xf2c21b,roughness:.7,metalness:0}));tip.position.y=.013;STICK.add(hold,tip);

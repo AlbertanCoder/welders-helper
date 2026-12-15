@@ -7,12 +7,12 @@
 //  - a glow pass: the arc, its haze, sparks and light glare, depth-tested against the scene.
 // A full-screen pass then smooths the flat colours (keeping their edges), cuts the light into a lit, a shadow and a deep tone with halftone
 // dots, draws thick black outlines, a flat sky, and the arc as a flat yellow and white burst. In comic, scene.js draws only this (one draw
-// a frame, not the realistic frame and then this). Settings' Art style picks Comic book (the default) or Realistic, saved as
-// wh-settings.art ('comic' or 'real'); ?look=0 or ?look=1 overrides for tests. ?boil=8 redraws the line wobble 8 times a second.
+// a frame, not the realistic frame and then this). Settings' Art style picks Realistic (the default since 15 Dec 2026: Shad wanted the site to match the weld) or Comic book, saved as
+// wh-settings.style ('comic' or 'real'); ?look=0 or ?look=1 overrides for tests. ?boil=8 redraws the line wobble 8 times a second.
 // window.LOOK.set(1|0) switches it live; LOOK.ls is the light scale.
 (function(){
-const QS=new URLSearchParams(location.search),saved=(()=>{try{return JSON.parse(localStorage.getItem('wh-settings')||'{}').art}catch(e){return null}})();
-const L={n:QS.has('look')?(+QS.get('look')?1:0):saved==='real'?0:1,boil:+(QS.get('boil')||0),ls:+(QS.get('ls')||.3)};
+const QS=new URLSearchParams(location.search),saved=(()=>{try{return JSON.parse(localStorage.getItem('wh-settings')||'{}').style}catch(e){return null}})();
+const L={n:QS.has('look')?(+QS.get('look')?1:0):saved==='comic'?1:0,boil:+(QS.get('boil')||0),ls:+(QS.get('ls')||.3)};
 let rtA=null,rtN=null,rtG=null,quad=null,qs=null,qc=null,W=0,H=0;
 const FS=`uniform sampler2D tA,tN,tD,tG;uniform vec2 res;uniform float dp,time,look,cn,cf,boil,ls,nt,lq;varying vec2 vUv;
 float h21(vec2 p){p=fract(p*vec2(123.34,456.21));p+=dot(p,p+45.32);return fract(p.x*p.y);}

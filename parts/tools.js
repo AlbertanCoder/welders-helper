@@ -24,7 +24,8 @@ function M(name){if(mats[name])return mats[name];const T=THREE;let m;
    for(let i=0;i<56;i++){d.save();d.rotate(i/56*2*PI);d.fillStyle=`hsl(${16+Math.random()*10},${38+Math.random()*12}%,${24+Math.random()*10}%)`;d.fillRect(70,-16,186,30);d.fillStyle='rgba(0,0,0,.45)';d.fillRect(70,12,186,4);d.fillStyle='rgba(255,230,200,.08)';d.fillRect(70,-16,186,3);d.restore()}
    d.fillStyle='#3a3a3a';d.beginPath();d.arc(0,0,64,0,7);d.fill();d.fillStyle='#777b80';d.beginPath();d.arc(0,0,40,0,7);d.fill();d.fillStyle='#222';d.beginPath();d.arc(0,0,16,0,7);d.fill()})})}
  else if(name==='flapEdge')m=new T.MeshStandardMaterial({color:0x5a3a26,roughness:.95});
- else if(name==='wheel'){m=new T.MeshStandardMaterial({roughness:.95,map:noise(256,256,(d)=>{d.fillStyle='#3b3c3d';d.fillRect(0,0,256,256);for(let i=0;i<3000;i++){const g=40+Math.random()*50|0;d.fillStyle=`rgb(${g},${g},${g})`;d.fillRect(Math.random()*256,Math.random()*256,1,1)}
+ else if(name==='wheelLabel')m=new T.MeshStandardMaterial({color:0xa8741f,roughness:.9});
+ else if(name==='wheel'){m=new T.MeshStandardMaterial({color:0x6a6662,roughness:.95,map:noise(256,256,(d)=>{d.fillStyle='#3b3c3d';d.fillRect(0,0,256,256);for(let i=0;i<3000;i++){const g=40+Math.random()*50|0;d.fillStyle=`rgb(${g},${g},${g})`;d.fillRect(Math.random()*256,Math.random()*256,1,1)}
    d.fillStyle='#d9d4c4';d.beginPath();d.arc(128,128,46,0,7);d.fill();d.fillStyle='#2a2a2a';d.font='bold 11px sans-serif';d.textAlign='center';d.fillText('7 x 1/8 x 7/8',128,112);d.fillText('PIPELINE',128,150);d.fillStyle='#888';d.beginPath();d.arc(128,128,14,0,7);d.fill()})})}
  else if(name==='wire')m=new T.MeshStandardMaterial({color:0x9ea3a8,roughness:.35,metalness:.9});
  else if(name==='cord')m=new T.MeshStandardMaterial({color:0x1a1b1c,roughness:.75});
@@ -82,10 +83,10 @@ function grinder(o={}){const T=THREE,g=new T.Group();g.name='grinder';
  disc.add(mesh(new T.CylinderGeometry(.0175,.0175,.009,6),'steel',V(0,-.004,0)));// the flange nut
  const discs={};
  {const d=new T.Group();// flap disc: 178 mm, dished centre, the shingled flap pack showing on the edge
-  d.add(mesh(new T.CylinderGeometry(.089,.089,.004,56),[M('flapEdge'),M('flaps'),M('flapEdge')],V(0,-.015,0)));
+  /* one material a piece: the comic look (looks.js) leaves out anything with a list of them, and the disc was gone */d.add(mesh(new T.CylinderGeometry(.089,.089,.004,56),'flapEdge',V(0,-.015,0)));{const fg=new T.RingGeometry(.034,.0885,56,1);fg.rotateX(Math.PI/2);d.add(mesh(fg,'flaps',V(0,-.0172,0)))}d.add(mesh(new T.CylinderGeometry(.0165,.0165,.006,6),'steel',V(0,-.018,0)));
   d.add(mesh(new T.CylinderGeometry(.089,.086,.012,56,1,true),'flapEdge',V(0,-.008,0)));
   d.add(mesh(new T.CylinderGeometry(.034,.034,.008,32),'flapEdge',V(0,-.004,0)));discs.flap=d}
- {const d=new T.Group();d.add(mesh(new T.CylinderGeometry(.089,.089,.0032,64),[M('wheel'),M('wheel'),M('wheel')],V(0,-.012,0)));discs.wheel=d}
+ {const d=new T.Group();/* 1/8 wheel: black grit, a paper label round the middle, the nut proud of it on the open face */d.add(mesh(new T.CylinderGeometry(.089,.089,.0032,64),'wheel',V(0,-.012,0)));d.add(mesh(new T.CylinderGeometry(.045,.045,.0007,48),'wheelLabel',V(0,-.0138,0)));d.add(mesh(new T.CylinderGeometry(.0225,.0225,.0016,32),'steel',V(0,-.0146,0)));d.add(mesh(new T.CylinderGeometry(.0165,.0165,.007,6),'steel',V(0,-.018,0)));discs.wheel=d}
  {const d=new T.Group();// knotted stringer wheel: 102 mm, 6 mm face, twisted knots 22 mm out of a steel hub
   d.add(mesh(new T.CylinderGeometry(.029,.029,.012,28),'steel',V(0,-.016,0)));
   const n=40,kg=new T.CylinderGeometry(.0018,.0011,.022,5);kg.translate(0,.011,0);const km=new T.InstancedMesh(kg,M('wire'),n),m4=new T.Matrix4(),q=new T.Quaternion();

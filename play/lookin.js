@@ -1,0 +1,53 @@
+'use strict';
+// play/lookin.js: the flashlight look at the inside of your root (Shad 15 Dec, his pick: after the root, never live). It draws what play/beadlog.js
+// remembers: how far the bead stands in, where it sucked back, where a land never melted, a side that didn't tie in, the drips. Its own small
+// scene, like the hood's. Drag up or down to go round. Nothing is pointed out: you look. On Apprentice Griff says what he sees when you're done.
+(function(){
+const T=THREE,PLAY=window.PLAY,V=(x,y,z)=>new T.Vector3(x,y,z),TAU=Math.PI*2,cl=(v,a,b)=>Math.max(a,Math.min(b,v)),WT=.00635,NR=720,M=13;let RI=0;
+let on=false,S=null,C=null,U=null,bead=null,el=null,btn=null,lab=null,ph=0,tp=0,v=0,pid=null,ly=0,seen=false,t0=0;
+const ready=()=>!!(PLAY.job.root&&!PLAY.job.root.skipped&&!PLAY.job.hot&&window.BEADLOG&&BEADLOG.L&&PLAY.welder&&PLAY.welder());
+const NZ=`float h1(vec2 p){p=fract(p*vec2(123.34,456.21));p+=dot(p,p+45.32);return fract(p.x*p.y);}float ns(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(h1(i),h1(i+vec2(1.,0.)),f.x),mix(h1(i+vec2(0.,1.)),h1(i+1.),f.x),f.y);}float fb(vec2 p){return ns(p)*.55+ns(p*2.1+7.)*.3+ns(p*4.3+3.)*.15;}`;
+const VS=`attribute vec4 aQ;varying vec3 vP,vN;varying vec2 vU;varying vec4 vQ;void main(){vP=position;vN=normal;vU=uv;vQ=aQ;gl_Position=projectionMatrix*viewMatrix*vec4(position,1.);}`;
+const LT=`uniform vec3 uE,uL,uD;vec3 shade(vec3 b,vec3 N,float gl){vec3 L=uL-vP;float d=length(L);L/=d;float sp=dot(-L,uD),c=smoothstep(.962,.997,sp)*1.15+.035*smoothstep(.6,.96,sp);vec3 E=normalize(uE-vP);
+ float nl=max(0.,dot(N,L)),s=pow(max(0.,dot(N,normalize(L+E))),38.)*gl;return (b*(nl*.95+.03)+s)*c*(.011/(d*d+.002))*vec3(1.,.97,.90);}`;
+const mat=fs=>new T.ShaderMaterial({uniforms:U,vertexShader:VS,fragmentShader:`precision highp float;varying vec3 vP,vN;varying vec2 vU;varying vec4 vQ;${NZ}${LT}${fs}`,side:T.DoubleSide});
+function build(){RI=PR-WT;S=new T.Scene();C=new T.PerspectiveCamera(30,1,.005,2);U={uE:{value:V(0,0,0)},uL:{value:V(0,0,0)},uD:{value:V(0,0,1)}};
+ // both pipe walls, with the land's edge at the gap
+ for(const s of[1,-1]){const pos=[],nor=[],uv=[],q=[],ix=[],z=[.0008,.0009,.004,.02,.09],r=[RI+.0016,RI,RI,RI,RI];for(let i=0;i<=NR;i++){const a=i/NR*TAU,x=Math.sin(a),y=Math.cos(a);for(let k=0;k<5;k++){pos.push(x*r[k],PY+y*r[k],z[k]*s);k?nor.push(-x,-y,0):nor.push(-x*.2,-y*.2,-s);uv.push(a*RI,z[k]*s);q.push(0,0,0,0)}}
+  for(let i=0;i<NR;i++)for(let k=0;k<4;k++){const a=i*5+k;ix.push(a,a+1,a+5,a+1,a+6,a+5)}S.add(new T.Mesh(geo(pos,nor,uv,q,ix),mat(`void main(){float z=abs(vU.y);vec3 N=normalize(vN);if(dot(N,uE-vP)<0.)N=-N;
+   float n=fb(vU*vec2(420.,900.)),r=fb(vU*140.+9.),f=ns(vU*2600.);vec3 b=mix(vec3(.085,.088,.095),vec3(.17,.165,.16),n);b=mix(b,vec3(.20,.105,.055),smoothstep(.52,.74,r)*.55);/* mill scale, a bit of rust */
+   float h=z+(n-.5)*.004;b=mix(b,vec3(.10,.115,.155),smoothstep(.0125,.0075,h)*smoothstep(.004,.007,h)*.6);b=mix(b,vec3(.19,.16,.115),smoothstep(.018,.012,h)*smoothstep(.0085,.0115,h)*.4);b=mix(b,vec3(.14,.14,.145),smoothstep(.006,.003,h)*.7);/* the heat's colours either side */
+   N=normalize(N+vec3(ns(vU*1500.)-.5,ns(vU*1500.+5.)-.5,f-.5)*.16);b*=.5;gl_FragColor=vec4(pow(1.-exp(-shade(b,N,.02+.07*f)*2.2),vec3(.4545)),1.);}`)))}
+ // the bead, coming through
+ const n=(NR+1)*M;bead=new T.Mesh(geo(new Float32Array(n*3),new Float32Array(n*3),new Float32Array(n*2),new Float32Array(n*4),(()=>{const ix=[];for(let i=0;i<NR;i++)for(let k=0;k<M-1;k++){const a=i*M+k;ix.push(a,a+1,a+M,a+1,a+M+1,a+M)}return ix})()),mat(`void main(){vec3 N=normalize(vN);if(dot(N,uE-vP)<0.)N=-N;float v=vU.y,ip=vQ.x,x=vU.x*1000.;
+  float rp=sin((x*1.15+(1.-v*v)*-1.7+fb(vec2(x*.22,v*1.5))*3.2)*6.283/1.5),lu=fb(vec2(x*.8,v*2.4));vec3 tg=normalize(cross(N,vec3(0.,0.,1.)));
+  float lf=v<0.?vQ.y:vQ.z;if(ip>.5+.35*(lu-.5)){/* never burned through: the two lands still there, a black line of gap between them */float g=smoothstep(.10,.17,abs(v));vec3 b=mix(vec3(.004),vec3(.10,.095,.09)*(.6+.8*lu),g);gl_FragColor=vec4(pow(1.-exp(-shade(b,N,.06*g)*2.2),vec3(.4545)),1.);return;}
+  N=normalize(N+tg*rp*.20+vec3(lu-.5)*.55);vec3 b=mix(vec3(.16,.165,.18),vec3(.30,.30,.31),lu);float gs=smoothstep(.66,.74,fb(vec2(x*.9+40.,v*2.2)));b=mix(b,vec3(.07,.045,.03),gs*.8);/* specks of brown glass off the rod */
+  float toe=smoothstep(.80,.97,abs(v));b*=1.-.55*toe;b*=1.-.62*vQ.w*(1.-v*v);b=mix(b,vec3(.006),lf*smoothstep(.55,.74,abs(v))*smoothstep(1.,.9,abs(v)));/* a side that never tied in: a black line along it */
+  gl_FragColor=vec4(pow(1.-exp(-shade(b,N,.30+.5*gs)*2.2),vec3(.4545)),1.);}`));bead.frustumCulled=false;S.add(bead);
+ const css=document.createElement('style');css.textContent=`body.lkon>:not(#lkE):not(canvas):not(:has(canvas)){visibility:hidden!important}#lkE{position:fixed;inset:0;z-index:30;display:none;touch-action:none}#lkE .c{position:absolute;left:50%;top:max(18px,env(safe-area-inset-top));transform:translateX(-50%);font:800 18px/1.2 system-ui,sans-serif;color:#f2efe8;text-shadow:0 1px 3px #000}
+#lkE .h{position:absolute;left:0;right:0;bottom:calc(max(22px,env(safe-area-inset-bottom)) + 66px);text-align:center;font:600 14px/1.3 system-ui,sans-serif;color:rgba(242,239,232,.7)}#lkE button,#lkB{font:800 16px/1 system-ui,sans-serif;color:#170800;background:#ffb13b;border:0;border-radius:14px;height:50px;padding:0 26px}
+#lkE button{position:absolute;left:50%;bottom:max(22px,env(safe-area-inset-bottom));transform:translateX(-50%)}#lkB{position:fixed;z-index:5;right:max(14px,calc(env(safe-area-inset-right) + 8px));top:34%;display:none;background:rgba(14,16,18,.85);color:#f2efe8;border:2px solid rgba(255,177,59,.8);font-size:14px;padding:0 14px}`;document.head.appendChild(css);
+ el=document.createElement('div');el.id='lkE';el.innerHTML='<div class="c"></div><div class="h">Drag up or down to go round</div><button>Done</button>';document.body.appendChild(el);lab=el.querySelector('.c');
+ el.addEventListener('pointerdown',e=>{e.stopPropagation();if(e.target.tagName==='BUTTON')return;pid=e.pointerId;ly=e.clientY;v=0;try{el.setPointerCapture(pid)}catch(_){}});
+ el.addEventListener('pointermove',e=>{e.stopPropagation();if(e.pointerId!==pid)return;const d=(e.clientY-ly)/innerHeight;ly=e.clientY;tp-=d*.62;el.querySelector('.h').style.opacity=0});
+ for(const k of['pointerup','pointercancel'])el.addEventListener(k,e=>{e.stopPropagation();if(e.pointerId===pid)pid=null});el.querySelector('button').addEventListener('click',e=>{e.stopPropagation();close()});
+ btn=document.createElement('button');btn.id='lkB';btn.textContent='Look inside';btn.addEventListener('pointerdown',e=>e.stopPropagation());btn.addEventListener('click',e=>{e.stopPropagation();open()});document.body.appendChild(btn)}
+function geo(p,n,u,q,ix){const g=new T.BufferGeometry(),f=(a,k)=>new T.BufferAttribute(a instanceof Float32Array?a:new Float32Array(a),k);g.setAttribute('position',f(p,3));g.setAttribute('normal',f(n,3));g.setAttribute('uv',f(u,2));g.setAttribute('aQ',f(q,4));g.setIndex(ix);return g}
+// the ribbon from the record: how proud, how wide, and what's wrong there
+function shape(){const g=bead.geometry,P=g.attributes.position,Q=g.attributes.aQ,A=g.attributes.uv,B=BEADLOG,nz=(i,s)=>{const f=i/7+s*31,j=Math.floor(f),u=f-j,h=a=>{const x=Math.sin((a%103)*127.1+s*9)*43758.5;return x-Math.floor(x)};return h(j)*(1-u)+h(j+1)*u-.5},R=(k,a)=>{let s=0;for(let j=-4;j<=4;j++)s+=B.at(k,a+j*.009)*(5-Math.abs(j));return s/25},RR=new Float32Array((NR+1)*M);
+ for(let i=0;i<=NR;i++){const a=i/NR*TAU,x=Math.sin(a),y=Math.cos(a),pen=R('pen',a),ip=R('ip',a),dr=R('drip',a),w=(1.75+.35*R('w',a)+.25*Math.max(0,pen)+.55*nz(i%NR,1))*.001*(ip>.5?1:1),h=(ip>.5?-1.3:pen*(1+.28*nz(i%NR,2))+5.5*dr)*.001,sh=.0003*nz(i%NR,3);
+  for(let k=0;k<M;k++){const v=k/(M-1)*2-1,c=ip>.5?1:h>0?Math.pow(Math.max(0,1-v*v),.62):Math.pow(Math.max(0,1-v*v),.8),o=i*M+k,r=RI-h*c;RR[o]=Math.min(r,RI-.00005);P.setXYZ(o,x*r,PY+y*r,v*w+sh);A.setXY(o,a*RI,v);Q.setXYZW(o,ip,R('lf0',a),R('lf1',a),cl(-pen/1.2,0,1)*(ip>.5?0:1))}}
+ P.needsUpdate=Q.needsUpdate=A.needsUpdate=true;g.computeVertexNormals();/* sucked back: shaded as the hollow it is, but drawn at the wall, where the lands melted away */for(let i=0;i<=NR;i++){const a=i/NR*TAU;for(let k=0;k<M;k++){const o=i*M+k;P.setX(o,Math.sin(a)*RR[o]);P.setY(o,PY+Math.cos(a)*RR[o])}}P.needsUpdate=true}
+function open(){if(!S||on||!ready()||PLAY.tool)return;shape();on=true;ph=tp=.25;t0=0;el.style.display='block';el.querySelector('.h').style.opacity=1;btn.style.display=btn._d='none';document.body.classList.add('lkon')}
+const list=a=>[...new Set(a)].slice(0,3).map(c=>c+" o'clock").join(', ').replace(/, ([^,]*)$/,' and $1');
+function close(){if(!on)return;on=false;pid=null;document.body.classList.remove('lkon');el.style.display='none';if(seen||PLAY.level()==='journeyman')return;seen=true;const f=BEADLOG.faults(),b={};for(const x of f)(b[x.why]=b[x.why]||[]).push(x.clock);const k=Object.keys(b);
+ PLAY.say(k.length?`Griff: See it? ${k.map(w=>`${w[0].toUpperCase()+w.slice(1)} at ${list(b[w])}`).join('. ')}. That's on the film.`:"Griff: Look at that. Nice even bead all the way round. That's a fuckin' root.",6)}
+function step(dt){if(!S)return;const sh=ready()&&!on&&!PLAY.tool&&!PLAY.state.busy&&!(window.__RG&&(__RG.G.on||__RG.G.cw))?'block':'none';if(btn._d!==sh){btn._d=sh;btn.style.display=sh}if(!on)return;t0+=dt;ph+=(tp-ph)*(1-Math.exp(-dt*9));const c=Math.round((((ph/TAU)*12)%12+12)%12);lab.textContent=`${c||12} o'clock`}
+function draw(){const s=Math.sin(ph),c=Math.cos(ph),n=V(s,c,0),t=V(c,-s,0),P=innerWidth/innerHeight<1,wob=Math.sin(t0*1.3)*.0008;C.aspect=innerWidth/innerHeight;C.fov=P?34:24;C.updateProjectionMatrix();
+ const at=V(0,PY,0).addScaledVector(n,RI);C.position.copy(at).addScaledVector(n,-.105).addScaledVector(t,-.030).add(V(.016+wob,0,0).set(0,0,.020+wob));C.up.copy(t).multiplyScalar(-1);C.lookAt(at);C.updateMatrixWorld();
+ U.uE.value.copy(C.position);U.uL.value.copy(C.position).addScaledVector(t,-.030).add(V(0,0,-.034+wob*2));U.uD.value.copy(at).addScaledVector(t,.004+wob*3).sub(U.uL.value).normalize();
+ const oe=R.outputEncoding,tm=R.toneMapping,ac=R.autoClear,bg=new T.Color(),al=R.getClearAlpha();R.getClearColor(bg);R.outputEncoding=T.LinearEncoding;R.toneMapping=T.NoToneMapping;R.autoClear=true;R.setClearColor(0x000000,1);R.setRenderTarget(null);R.render(S,C);R.outputEncoding=oe;R.toneMapping=tm;R.autoClear=ac;R.setClearColor(bg,al)}
+const st=PLAY.start;PLAY.start=function(){st();try{build();STEPS.push(step)}catch(e){console.error('lookin',e)}};
+window.LOOKIN={on:()=>on,draw,open,close,ready,go:p=>{ph=tp=p}};
+})();

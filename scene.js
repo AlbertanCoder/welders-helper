@@ -11,7 +11,7 @@ const GFX=window.GFX=window.GFX||(()=>{const q=QS.get('gfx');if(q)return q;if(!w
  return matchMedia('(pointer:coarse)').matches?'low':'high'})(),LOW=window.LOW_GFX=GFX==='low';
 // the Comic book look (parts/looks.js, play page only) is decided here too: on light graphics it still gets the sun's shadow, smaller and
 // cheaper, because its halftone shadow shapes are part of the look (the slow-phone step there can switch it off)
-const COMIC0=!!window.PLAY&&(()=>{if(QS.has('look'))return!!+QS.get('look');try{return JSON.parse(localStorage.getItem('wh-settings')||'{}').art!=='real'}catch(e){return true}})();
+const COMIC0=!!window.PLAY&&(()=>{if(QS.has('look'))return!!+QS.get('look');try{return JSON.parse(localStorage.getItem('wh-settings')||'{}').style==='comic'}catch(e){return false}})();
 // day or night shift: the play page sets window.SHIFT from its title card (saved) before anything builds; the stills page is night unless ?shift=day.
 // Both shifts build the very same lights (the sun is there at night at zero, the lamps are there by day at zero), so nothing rebuilds shaders later.
 const DAY=(window.SHIFT=window.SHIFT||(QS.get('shift')==='day'?'day':'night'))==='day';
@@ -406,7 +406,7 @@ function step(dt,draw=true){simT+=dt;const t=simT;if(PLAY)PLAY.cam(dt,t);else ca
  if(!HOARD_L.userData.flood){HOARD_L.color.setRGB(1,.6+k*.3,.32+k*.62);HOARD_L.intensity=DAY?0:16+k*46}/* (open air: it's the work light on the stand, set once in parts/hoarding.js) */ARC_SPR[0].material.color.setRGB(30*k,30*k,36*k);ARC_SPR[1].material.color.setRGB(2.2*k,2.6*k,4*k);
  const on=!DAY&&(t*1.6)%1<.18,bo=DAY?0:Math.max(0,Math.sin(t*5.2));BEACON.material.color.setRGB(5*bo+.3,2.2*bo+.12,.3*bo);STROBE_S.material.color.setRGB(...(DAY?[.25,.12,.02]:on?[9,4.2,.6]:[.6,.25,.04]));STROBE_L.intensity=on?60:0;// strobes and beacons off by day
  for(const s of VAPOUR){const u=s.userData;u.l+=dt;if(u.l>3.5)u.l-=3.5;const f=u.l/3.5;s.position.copy(RIG_STACK).add(V(f*1.2+Math.sin(u.l*2)*.08,f*1.3,f*.5));s.scale.setScalar(.15+f*1.5);s.material.opacity=.42*Math.sin(f*Math.PI)*(1-f*.3)}
- fin.uniforms.time.value=t;if(draw){if(window.LOOK&&LOOK.n)LOOK.apply(t);/* the Comic book look draws the frame itself (parts/looks.js) */else if(comp)comp.render();else{R.toneMappingExposure=fin.uniforms.exp.value*.6*DAYX*(window.GRADE_EXP||1);R.render(scene,cam)}}}
+ fin.uniforms.time.value=t;if(draw){if(window.LOOKIN&&LOOKIN.on())LOOKIN.draw(t);/* the flashlight inside the pipe (play/lookin.js) */else if(window.HOOD&&HOOD.on())HOOD.draw(t);/* inside the hood (play/hood.js) */else if(window.LOOK&&LOOK.n)LOOK.apply(t);/* the Comic book look draws the frame itself (parts/looks.js) */else if(comp)comp.render();else{R.toneMappingExposure=fin.uniforms.exp.value*.6*DAYX*(window.GRADE_EXP||1);R.render(scene,cam)}}}
 window.renderAt=t=>{while(simT<t-1/30)step(1/30,false);step(1/30,true);return simT};
 function setView(v){VIEW=v;document.querySelectorAll('#views button').forEach(b=>b.classList.toggle('on',b.dataset.v===v))}
 // ---------- boot
@@ -477,6 +477,10 @@ async function boot(){
      see (window.LENS_OBJS), or they were built mid-job (32 of them) */
   if(lk&&window.LENS_OBJS){for(const o of LENS_OBJS()){scene.traverse=cb=>cb(o);try{R.compile(scene,cam)}catch(e){}delete scene.traverse;
    if(performance.now()-t>60){await new Promise(r=>setTimeout(r,0));t=performance.now()}}}
+  /* the weld is drawn in the realistic look whatever the art style (play/hood.js): build that too */
+  const hw=window.HOOD&&HOOD.warm&&HOOD.warm();if(hw){for(let k=0;k<hw.objs.length;k++){const o=hw.objs[k];scene.traverse=cb=>cb(o);try{R.compile(scene,cam)}catch(e){}delete scene.traverse;
+   if(performance.now()-t>60){if(window.whLoadStep)whLoadStep('Loading the site… getting the weld ready '+Math.round(100*k/hw.objs.length)+'%');await new Promise(r=>setTimeout(r,0));t=performance.now()}}
+   hw.done()}
   /* the shadow's own shaders are built the first time it's drawn: draw one frame here, behind the loading screen */
   if(R.shadowMap.enabled){try{if(lk)LOOK.apply(0);else if(comp)comp.render();else R.render(scene,cam)}catch(e){console.warn('shadow warm-up',e)}}}
  // light graphics: no bump (normal) maps, and no clear-coat or sheen, so there are far fewer kinds of shader to build and each one is cheaper.
