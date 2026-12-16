@@ -22,6 +22,7 @@ PLAY.at=new URLSearchParams(location.search).get('at');
 PLAY.role=window.ROLE==='welder'?'welder':'helper';PLAY.welder=()=>PLAY.role==='welder';
 // the welder role (Shad 12 Dec: "you should be able to switch to Griff and weld"): you're Griff, and you walk up to a joint your helper's
 // already prepped and clamped, so everything before the amps is his, done before you get there (the jobs' own 'start past it' states)
+if(window.MODE==='weld'&&!PLAY.at)PLAY.at='root';// the weld by itself (play/weldsim.js): fitted, preheated, tacked and the clamp off before you strike
 if(PLAY.welder()&&!PLAY.at){PLAY.at='amps';PLAY.griffStart=true}
 // ...and you check his fit-up at the joint once your amps are set, before you strike (play/fitup.js: the check job)
 if(PLAY.welder())PLAY.JOBS.splice(PLAY.JOBS.indexOf('amps')+1,0,'check');

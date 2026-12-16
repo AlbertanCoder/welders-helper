@@ -91,7 +91,7 @@ vec2 tailor(vec3 p,float kV){float ax=abs(p.x),d=0.,h=0.;
  return vec2(clamp(d,0.,1.),h);}
 vec3 tri(sampler2D t,vec3 p,vec3 n,float s){vec3 w=pow(abs(n),vec3(4.));w/=w.x+w.y+w.z+1e-4;return texture2D(t,p.yz*s).rgb*w.x+texture2D(t,p.xz*s).rgb*w.y+texture2D(t,p.xy*s).rgb*w.z;}`;
 function crewMat(P){const m=new T.MeshStandardMaterial({vertexColors:true,roughness:1,metalness:0,normalMap:S.tex.canN,normalScale:new T.Vector2(1,1)});
- m.customProgramCacheKey=()=>'crew-v4';
+ m.customProgramCacheKey=()=>'crew-v5';
  m.onBeforeCompile=sh=>{Object.assign(sh.uniforms,{tSkin:{value:S.tex.skin},tCanD:{value:S.tex.canD},tLeaD:{value:S.tex.leaD},tLeaN:{value:S.tex.leaN},tGlD:{value:S.tex.glD},
    uTape:P.uTape,uVest:P.uVest,uLP:P.uLP,uLC:P.uLC,uHasVest:{value:P.w.vest!=null?1:0},uFrost:{value:P.w.head==='hood'?0:.32},uLth:{value:P.w.lth!=null?1:0}});
   sh.vertexShader=sh.vertexShader.replace('#include <common>','#include <common>\nattribute float puff;attribute vec4 ka;attribute vec2 kb,kc;varying vec4 vKa;varying vec2 vKb,vKc;varying vec3 vB,vBN;varying vec2 vUv0;')
@@ -103,7 +103,7 @@ function crewMat(P){const m=new T.MeshStandardMaterial({vertexColors:true,roughn
     float fade=ss(26.,4.,length(vViewPosition));
     float fold=folds(vB)*(kC+kV*.6+kL*.75+kB*.3+kK*.2)*fade;vec2 tl=tailor(vB,kV)*(kC+kV+kL*.6)*fade;
     float canL=mix(1.,dot(texture2D(tCanD,vUv).rgb,vec3(.333))/.5,.6);
-    float leaT=clamp(1.+(dot(tri(tLeaD,vB,vBN,4.),vec3(.333))-.304)*11.,.4,1.6),leaL=leaT;
+    float leaT=clamp(1.+(dot(tri(tLeaD,vB,vBN,4.),vec3(.333))-.304)*3.6,.72,1.26),leaL=leaT;/* split leather, not fur (the grain was pushed three times too hard) */
     float glL=clamp(1.+(dot(tri(tGlD,vB,vBN,13.),vec3(.333))-.323)*5.,.6,1.35);// finer, softer grain: it's seen close up in your own hands
     vec3 sk=vec3(.52,.29,.2);// skin in the eye slot: wind-reddened over the cheekbones and the bridge of the nose, shadowed in the sockets
     {float ch=exp(-pow(length(vec2(abs(vB.x)-.042,(vB.y-1.672)*1.4))/.02,2.)),br=exp(-pow(length(vec2(vB.x,(vB.y-1.688)*.7))/.011,2.));
@@ -116,8 +116,13 @@ function crewMat(P){const m=new T.MeshStandardMaterial({vertexColors:true,roughn
      gr*=ss(.3,.72,gn)*(kC+kV+kL*.6);
      float gg=kG*(ss(.25,-.6,vBN.y)*.55+ss(.8,.9,abs(vB.x))*.4)*ss(.2,.7,vn(vB*90.));
      diffuseColor.rgb=mix(diffuseColor.rgb,diffuseColor.rgb*.5+vec3(.03,.024,.017),clamp(gr*.85+gg,0.,1.));
-     diffuseColor.rgb*=1.-.55*kG*gCr;// creases across the finger joints
-     diffuseColor.rgb*=1.-kL*step(.93,h3(floor(vB*320.)))*step(-.2,vBN.z)*.6;// spatter burns on the leathers
+     diffuseColor.rgb*=1.-.6*kG*gCr;// creases across the finger joints
+     {float ax=abs(vB.x),fg=ss(.765,.80,ax),sd=abs(vBN.z);// between the fingers it's dark, with a raised seam down each side; three darts run back over the hand; the wrist bunches
+      float gap=fg*ss(.55,.98,sd),seam=fg*exp(-pow((sd-.62)/.07,2.)),back=ss(.2,.7,vBN.y)*(1.-fg)*ss(.69,.715,ax);
+      float dz=abs(fract((vB.z+.2)/.0225)-.5)*.0225,dart=back*exp(-pow(dz/.0011,2.)),wr=kG*(1.-ss(.70,.735,ax))*ss(.35,.8,sin(ax*720.+vn(vB*55.)*5.)*.5+.5);
+      diffuseColor.rgb*=1.-kG*clamp(gap*.62+seam*.3+dart*.45+wr*.3,0.,.8);
+      diffuseColor.rgb=mix(diffuseColor.rgb,diffuseColor.rgb*vec3(.5,.46,.43),kG*ss(.42,.78,vn(vB*38.)*.65+vn(vB*140.)*.35)*.6);}// grease and soot worked into the leather
+     diffuseColor.rgb*=1.-kL*ss(.80,.88,vn(vB*210.))*ss(.45,.6,vn(vB*31.))*step(-.2,vBN.z)*.6;// spatter burns on the leathers
      diffuseColor.rgb*=1.+kG*ss(.5,.9,vBN.y)*ss(.8,.86,abs(vB.x))*.35*ss(.4,.8,vn(vB*120.));}// scuffed knuckles
     diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.5,.52,.52)*(.9+.1*canL),kT);
     diffuseColor.rgb*=1.-kK*(.3*pow(.5+.5*sin(atan(vB.x,vB.z+.017)*38.),2.)+.15*smoothstep(.3,.9,sin(vB.y*260.)));// knit ribs
@@ -151,7 +156,7 @@ function dress(root,w,P){let body=null;
   if(n==='Head'){v.set(x,y,z).sub(hb);// the shell covers the head; skin shows only round the eyes (a margin under the rim)
    if(v.z>.02&&slotD(v.x*.82,SLOT.y+(v.y-SLOT.y)*.66)<1){c=white;p=0;k=[0,0,0,1,0,0]}else{hide=1;p=0}}
   else if(n==='neck_01'){if(y<1.548)p=.032;else{c=knit;p=.009;k[4]=1}}// the coverall's stand-up collar, the balaclava's neck
-  else if(/hand|index|middle|ring|pinky|thumb/.test(n)){c=glv;p=(/hand/.test(n)?.0062:.0042)*(w.gauntlet?1.2:1);gl=1;
+  else if(/hand|index|middle|ring|pinky|thumb/.test(n)){c=glv;p=(/hand/.test(n)?.0056:.0026)*(w.gauntlet?1.15:1);gl=1;/* thinner on the fingers: fatter, they ran together into a mitten */
    // a crease where two finger bones share the vertex about equally (the knuckles of the glove)
    const ws=[0,1,2,3].map(q=>[SW['get'+'XYZW'[q]](i),BN[SI['get'+'XYZW'[q]](i)].name]).sort((a,b)=>b[0]-a[0]);if(/index|middle|ring|pinky|thumb/.test(ws[1][1])&&ws[1][0]>.05)gl+=Math.max(0,1-Math.abs(ws[0][0]-ws[1][0])*2.2)}
   else if(/foot|ball/.test(n)||(/calf/.test(n)&&y<.17)){c=boot;p=.017+(y<.035?.008:0);k[5]=1}
@@ -300,9 +305,10 @@ function headgear(P,w){const s=P.sock.Head,hg=new T.Group();s.add(hg);P.hg=hg;
 // ---------- Griff's pipeliner hood: fibreglass, narrow and deep, a small dark lens, stickers, on a headgear band; leather bib below
 function cr(v,k){const n=k.length-1,f=Math.min(n-1e-6,Math.max(0,v*n)),i=Math.floor(f),t=f-i,a=k[Math.max(0,i-1)],b=k[i],c=k[i+1],d=k[Math.min(n,i+2)];// Catmull-Rom through even knots
  return .5*(2*b+(-a+c)*t+(2*a-5*b+4*c-d)*t*t+(-a+3*b-3*c+d)*t*t*t)}
-const HY=[.205,.17,.12,.07,.02,-.03,-.085],HZ=[.04,.13,.168,.177,.172,.158,.128],HW=[.07,.096,.107,.11,.108,.103,.092],HB=[-.005,0,.01,.015,.018,.025,.035];
+// the shell off photos of real pipeliner hoods (15 Dec): up over the crown of the toque, back to the pivots, in a little at the lens, then scooped out round the chin
+const HY=[.236,.228,.2,.16,.112,.062,.01,-.045,-.092,-.118],HZ=[-.03,.07,.122,.149,.159,.164,.176,.184,.168,.13],HW=[.001,.062,.103,.123,.129,.125,.117,.109,.095,.074],HB=[-.048,-.046,-.045,-.03,-.012,.004,.018,.034,.055,.072];
 function hoodPt(s,v,off=0){const y=cr(v,HY),zf=cr(v,HZ),W=cr(v,HW),zb=cr(v,HB),th=s*Math.PI/2,c=Math.cos(th);
- let x=W*Math.sin(th),z=zb+(zf-zb)*Math.pow(Math.max(c,0),.62)+.007*Math.max(0,1-Math.abs(s)*6)*ss(.08,.22,v);// a crease down the centre
+ let x=W*Math.sin(th),z=zb+(zf-zb)*Math.pow(Math.max(c,0),.62)+.003*Math.max(0,1-Math.abs(s)*3)*ss(.62,.8,v);// a soft ridge down the chin
  const nx=x/W,nz=(z-zb)/(zf-zb+1e-6),l=Math.hypot(nx,nz)||1;return new T.Vector3(x+nx/l*off,y,z+nz/l*off)}
 function patch(s0,s1,v0,v1,off,ns=10,nv=8,f=hoodPt){const pos=[],uv=[],idx=[];
  for(let j=0;j<=nv;j++)for(let i=0;i<=ns;i++){const p=f(s0+(s1-s0)*i/ns,v0+(v1-v0)*j/nv,off);pos.push(p.x,p.y,p.z);uv.push(i/ns,1-j/nv)}
@@ -317,6 +323,13 @@ function stickerTex(kind){return canvasTex(128,128,(g,W,H)=>{g.clearRect(0,0,W,H
  else{g.fillStyle='#2552a8';g.beginPath();g.arc(0,0,56,0,7);g.fill();g.strokeStyle='#f2f2f2';g.lineWidth=6;g.beginPath();g.arc(0,0,48,0,7);g.stroke();// round sticker: a crossed wrench and lightning bolt
   g.fillStyle='#f2f2f2';g.beginPath();g.moveTo(6,-36);g.lineTo(-14,4);g.lineTo(0,4);g.lineTo(-8,36);g.lineTo(16,-6);g.lineTo(2,-6);g.closePath();g.fill()}
  g.restore();g.globalCompositeOperation='source-over';for(let i=0;i<60;i++){g.fillStyle=`rgba(0,0,0,${rr(.05,.25)})`;g.fillRect(rr(0,W),rr(0,H),rr(1,5),1)}})}
+// its finish: black fibreglass, dulled by weather, pale scratches, spatter burnt on round the lens and chin, rubbed grey at the edges
+function hoodTex(){return canvasTex(512,512,(g,W,H)=>{g.fillStyle='#1b1a1a';g.fillRect(0,0,W,H);const r=Math.random;
+ for(let i=0;i<5200;i++){const l=r()*13,a=r()*6.3,x=r()*W,y=r()*H;g.strokeStyle=r()<.5?`rgba(255,250,240,${r()*.03})`:`rgba(0,0,0,${r()*.12})`;g.lineWidth=.7;g.beginPath();g.moveTo(x,y);g.lineTo(x+Math.cos(a)*l,y+Math.sin(a)*l);g.stroke()}/* the glass strands under the paint */
+ for(let i=0;i<44;i++){const x=r()*W,y=r()*H,R=24+r()*80,q=g.createRadialGradient(x,y,0,x,y,R);q.addColorStop(0,r()<.6?`rgba(120,110,98,${.03+r()*.08})`:`rgba(0,0,0,${.1+r()*.2})`);q.addColorStop(1,'rgba(0,0,0,0)');g.fillStyle=q;g.fillRect(x-R,y-R,2*R,2*R)}/* dust and soot */
+ g.lineCap='round';for(let i=0;i<150;i++){const x=r()*W,y=r()*H,a=(r()-.5)*1.1+(r()<.25?1.5:0),l=5+r()*38;g.strokeStyle=`rgba(205,198,186,${.06+r()*.24})`;g.lineWidth=.5+r()*.8;g.beginPath();g.moveTo(x,y);g.quadraticCurveTo(x+Math.cos(a)*l*.5,y+Math.sin(a)*l*.5+r()*4,x+Math.cos(a)*l,y+Math.sin(a)*l);g.stroke()}
+ for(let i=0;i<360;i++){const x=W*(.5+(r()+r()-1)*.42),y=H*(.42+r()*.5),q=.5+r()*1.7;g.fillStyle=r()<.6?`rgba(74,62,52,${.5+r()*.5})`:`rgba(150,140,128,${.3+r()*.4})`;g.beginPath();g.arc(x,y,q,0,7);g.fill()}/* spatter */
+ for(let i=0;i<520;i++){const e=r()<.6,x=e?(r()<.5?r()*r()*3.5:W-r()*r()*3.5):r()*W,y=e?r()*H:H-r()*r()*14;g.fillStyle=`rgba(${128+r()*50|0},${120+r()*45|0},${106+r()*40|0},${.15+r()*.35})`;g.beginPath();g.ellipse(x,y,e?.2+r()*.5:.6+r()*1.6,.5+r()*2,0,0,7);g.fill()}})}
 function pipelinerHood(P,w,hg){
  // toque (knit cap) on the balaclava, headgear band round it, crown strap over the top
  // (Shad 12 Dec: the toque sat over his eyes, so no skin showed and in the comic look his whole face read as dark skin; it now sits at the
@@ -325,23 +338,30 @@ function pipelinerHood(P,w,hg){
  const cuffG=new T.CylinderGeometry(.115,.114,.036,28,1,true);addM(cuffG,knitMat(w.cap,false,[6,1]),0,.146,-.012,hg).scale.set(1,1,1.11);
  const bm=std(0x161616,{roughness:.55});const band=addM(new T.TorusGeometry(.116,.006,6,36),bm,0,.128,-.008,hg);band.rotation.x=Math.PI/2;band.scale.set(1,1.11,1);
  const crown=addM(new T.TorusGeometry(.117,.005,6,24,Math.PI),bm,0,.12,.01,hg);crown.scale.set(1,.8,1);
- for(const sd of[-1,1]){const k=addM(new T.CylinderGeometry(.016,.018,.014,14),std(0x202020,{roughness:.4,metalness:.2}),sd*.121,.118,.018,hg);k.rotation.z=Math.PI/2}
+ // the pivots: a big ridged knob each side, outside the shell, and the tightener at the back of the band
+ const kp=[];for(let a=0;a<=48;a++){const r=.0165+(a%4<2?.0012:0),q=a/48*Math.PI*2;kp.push(new T.Vector2(Math.cos(q)*r,Math.sin(q)*r))}const kg=new T.ExtrudeGeometry(new T.Shape(kp),{depth:.011,bevelEnabled:true,bevelThickness:.002,bevelSize:.0015,bevelSegments:2}),km=std(0x1b1b1c,{roughness:.5,metalness:.05});
+ for(const sd of[-1,1]){const k=addM(kg,km,sd*.132,.118,.018,hg);k.rotation.y=sd*Math.PI/2;const c=addM(new T.CylinderGeometry(.0062,.0062,.0018,14),std(0x9a9c9f,{roughness:.35,metalness:.8}),sd*.146,.118,.018,hg);c.rotation.z=Math.PI/2}
+ const rk=addM(new T.CylinderGeometry(.017,.017,.014,20),km,0,.122,-.142,hg);rk.rotation.x=Math.PI/2;
  // the shell of the hood with its scuffed finish, on a hinge at the headgear's side knobs (P.hood: up when the arc's off, nodded down to strike)
  const hp=new T.Group();hp.position.set(0,.118,.018);hg.add(hp);const hs=new T.Group();hs.position.set(0,-.118,-.018);hp.add(hs);P.hoodG=hp;P.hoodA=1;P.hoodWant=1;
- const hd=S.tex.hoodD,hm=new T.MeshStandardMaterial({color:0xffffff,map:hd,normalMap:S.tex.hoodN,normalScale:new T.Vector2(.6,.6),roughness:.32,metalness:.05,side:T.DoubleSide,envMapIntensity:1.2});
- const hood=new T.Mesh(patch(-1,1,0,1,0,32,22),hm);hood.castShadow=true;hs.add(hood);
- // lens window: a black gasket and the dark green lens; the arc shows in it as a soft hot spot
- hs.add(new T.Mesh(patch(-.36,.36,.27,.5,.0012,8,4),std(0x0b0b0b,{roughness:.6})));
+ const hm=new T.MeshStandardMaterial({color:0xffffff,map:hoodTex(),normalMap:S.tex.hoodN,normalScale:new T.Vector2(.16,.16),roughness:.4,metalness:.03,side:T.DoubleSide,envMapIntensity:1.05});
+ const hood=new T.Mesh(patch(-1,1,0,1,0,40,34),hm);hood.castShadow=true;hs.add(hood);
+ // the lens box: a moulded holder for a 2 x 4-1/4 lens that stands out from the shell, a flip front hinged on top with its tension knob
+ const LB=new T.Group();LB.position.set(0,.094,.139);LB.rotation.x=-.06;hs.add(LB);const rr4=(w,h,r,o)=>{const a=w/2-r,b=h/2-r,P=Math.PI;o.absarc(a,b,r,0,P/2);o.absarc(-a,b,r,P/2,P);o.absarc(-a,-b,r,P,P*1.5);o.absarc(a,-b,r,P*1.5,P*2);o.closePath();return o};
+ const lp=new T.MeshStandardMaterial({color:0x1a1a1b,roughness:.56,metalness:.04}),frame=(w,h,iw,ih,d,z,r=.006)=>{const o=rr4(w,h,r,new T.Shape());o.holes.push(rr4(iw,ih,.003,new T.Path()));return addM(new T.ExtrudeGeometry(o,{depth:d-.003,bevelEnabled:true,bevelThickness:.0015,bevelSize:.0015,bevelOffset:-.0015,bevelSegments:2,curveSegments:5}),lp,0,0,z,LB)};
+ frame(.13,.07,.106,.05,.034,0);frame(.126,.066,.102,.045,.006,.0365,.005);
+ addM(new T.CylinderGeometry(.0042,.0042,.122,12),lp,0,.0345,.036,LB).rotation.z=Math.PI/2;for(const sd of[-1,1]){const k=addM(new T.CylinderGeometry(.0068,.0068,.009,14),lp,sd*.0655,.0345,.036,LB);k.rotation.z=Math.PI/2}addM(new T.BoxGeometry(.03,.006,.006),lp,0,-.0345,.041,LB);
  const lt=canvasTex(64,32,(g,W,H)=>{g.fillStyle='#000';g.fillRect(0,0,W,H);const gr=g.createRadialGradient(W*.42,H*.55,0,W*.42,H*.55,H*.5);gr.addColorStop(0,'#fff');gr.addColorStop(.25,'#9fe0b0');gr.addColorStop(1,'rgba(0,0,0,0)');g.fillStyle=gr;g.fillRect(0,0,W,H)});
  const lensM=new T.MeshStandardMaterial({color:0x0a1610,roughness:.04,metalness:.85,emissive:0x40ff90,emissiveMap:lt,emissiveIntensity:0,envMapIntensity:2.2});
- hs.add(new T.Mesh(patch(-.29,.29,.305,.465,.0022,8,4),lensM));P.lens=lensM;
+ {const l=new T.Mesh(new T.PlaneGeometry(.107,.05),lensM);l.position.z=.034;LB.add(l)}P.lens=lensM;
  // stickers: a flag on his left cheek, hazard stripe on the right, a round one up top
- if(window.TOPGUNN){const m=new T.Mesh(patch(-.46,.46,.1,.265,.0011,12,6),new T.MeshStandardMaterial({map:TOPGUNN.tex(256),color:0xd8d8d8,transparent:true,roughness:.55,polygonOffset:true,polygonOffsetFactor:-2}));hs.add(m)}// Top Gunn, from Shad's photo of the real hood
- for(const[k,s0,s1,v0,v1]of[['leaf',.38,.7,.42,.62],['stripe',-.78,-.42,.6,.72],...(window.TOPGUNN?[]:[['round',-.12,.12,.12,.26]])]){
-  const m=new T.Mesh(patch(s0,s1,v0,v1,.0009,6,4),new T.MeshStandardMaterial({map:stickerTex(k),transparent:true,roughness:.45,polygonOffset:true,polygonOffsetFactor:-2}));hs.add(m)}
+ if(window.TOPGUNN){const m=new T.Mesh(patch(-.4,.4,.2,.345,.0011,14,8),new T.MeshStandardMaterial({map:TOPGUNN.tex(256),color:0xd8d8d8,transparent:true,roughness:.55,polygonOffset:true,polygonOffsetFactor:-2}));hs.add(m)}// Top Gunn, from Shad's photo of the real hood
+ for(const[k,s0,s1,v0,v1]of[['leaf',.45,.71,.6,.69],['stripe',-.72,-.42,.74,.79],...(window.TOPGUNN?[]:[['round',-.12,.12,.12,.26]])]){
+  const m=new T.Mesh(patch(s0,s1,v0,v1,.0009,8,6),new T.MeshStandardMaterial({map:stickerTex(k),transparent:true,roughness:.45,polygonOffset:true,polygonOffsetFactor:-2}));hs.add(m)}
  // the bottom edge rolled, then the leather bib hanging back to the collar
  const edge=new T.CatmullRomCurve3(Array.from({length:17},(_,i)=>hoodPt(-1+i/8,1,0)));addM(new T.TubeGeometry(edge,40,.003,5),hm,0,0,0,hs);
- const bibPt=(s,v)=>{const a=hoodPt(s,1,-.002),k=v*v;return new T.Vector3(a.x*(1-.12*v),a.y-.11*v-.01*Math.sin(s*9)*v,a.z-.06*k-.004*Math.sin(s*14+v*3))};
+ for(const sd of[-1,1])addM(new T.TubeGeometry(new T.CatmullRomCurve3(Array.from({length:20},(_,i)=>hoodPt(sd,i/19,0))),44,.0021,5),hm,0,0,0,hs);
+ const bibPt=(s,v)=>{const a=hoodPt(s,.955,-.002),k=v*v;return new T.Vector3(a.x*(1+.1*v),a.y-.12*v-.01*Math.sin(s*9)*v,a.z-.06*k-.004*Math.sin(s*14+v*3))};
  const lm=new T.MeshStandardMaterial({color:0x6a4a2c,map:S.tex.leaD,normalMap:S.tex.leaN,roughness:.75,side:T.DoubleSide});
  const bib=new T.Mesh(patch(-1,1,0,1,0,24,6,(s,v)=>bibPt(s,v)),lm);bib.castShadow=true;hs.add(bib);
  /* hood up: the leather bib bunches up against the shell's edge instead of sticking out stiff */
@@ -477,12 +497,13 @@ function cuffs(P,w){const bg=P.body.geometry,BP=bg.attributes.position,BNm=bg.at
  for(let i=0;i<BP.count;i++){if(P.dom[i]!==ai&&P.dom[i]!==hi)continue;v.fromBufferAttribute(BP,i).addScaledVector(new T.Vector3().fromBufferAttribute(BNm,i),PF.getX(i)).sub(hw);
   const t=v.dot(dir)+.012;if(t<-.005||t>L+.01)continue;const rv=v.clone().addScaledVector(dir,-v.dot(dir)),an=Math.atan2(rv.dot(ex),rv.dot(ez)),r=rv.length();
   const ti=Math.max(0,Math.min(NT,Math.round(t/L*NT))),si=((Math.round((an/(2*Math.PI)+.5)*NS)%NS)+NS)%NS;for(const dt of[-1,0,1])for(const ds of[-1,0,1]){const tt=ti+dt,s2=(si+ds+NS)%NS;if(tt<0||tt>NT)continue;const k=tt*NS+s2;R[k]=Math.max(R[k],r)}}
+ for(let n=0;n<3;n++)for(let t=0;t<=NT;t++){const o=R.slice(t*NS,t*NS+NS);for(let k=0;k<NS;k++)R[t*NS+k]=Math.max(o[k]*.96,(o[(k+NS-1)%NS]+2*o[k]+o[(k+1)%NS])/4)}/* a round cuff, not a lumpy box */
  const geo=new T.CylinderGeometry(1,1,L,NS,NT,true),a=geo.attributes.position;
  for(let j=0;j<a.count;j++){const x=a.getX(j),y=a.getY(j),z=a.getZ(j),an=Math.atan2(x,z),f=(y+L/2)/L,ti=Math.round(f*NT),si=((Math.round((an/(2*Math.PI)+.5)*NS)%NS)+NS)%NS;
-  let r=R[ti*NS+si]*1.04+.004+(G?.016:.004)*f*f;r*=1+(G?.05:.02)*Math.sin(an*5+f*7)*Math.sin(f*Math.PI);a.setXYZ(j,x*r,y,z*r)}
+  let r=R[ti*NS+si]*1.04+.004+(G?.016:.004)*f*f;r*=1+(G?.035:.02)*Math.sin(an*5+f*7)*Math.sin(f*Math.PI);r*=1-.17*Math.pow(1-Math.min(1,f/.3),2);/* drawn in where it's sewn to the hand */a.setXYZ(j,x*r,y,z*r)}
  geo.translate(0,L/2-.012,0);geo.computeVertexNormals();
  const m=new T.MeshStandardMaterial({color:w.cuff||w.glove,map:S.tex.glDs,normalMap:S.tex.glN,normalScale:new T.Vector2(.8,.8),roughness:.72,side:T.DoubleSide});
- m.onBeforeCompile=sh=>{sh.fragmentShader=sh.fragmentShader.replace('#include <map_fragment>','diffuseColor.rgb*=clamp(1.+(dot(texture2D(map,vUv).rgb,vec3(.333))-.323)*4.,.65,1.3);').replace('#include <color_fragment>','#include <color_fragment>\n diffuseColor.rgb*=1.-.35*smoothstep(.55,1.,vUv.y)*(.6+.4*sin(vUv.x*40.))-.25*(1.-smoothstep(0.,.12,abs(vUv.y-.06)));')};
+ m.onBeforeCompile=sh=>{sh.fragmentShader=sh.fragmentShader.replace('#include <map_fragment>','diffuseColor.rgb*=clamp(1.+(dot(texture2D(map,vUv).rgb,vec3(.333))-.323)*4.,.65,1.3);').replace('#include <color_fragment>','#include <color_fragment>\n diffuseColor.rgb*=1.-.35*smoothstep(.55,1.,vUv.y)*(.6+.4*sin(vUv.x*40.))-.4*(1.-smoothstep(0.,.035,abs(vUv.y-.10)))-.45*(1.-smoothstep(0.,.02,abs(vUv.y-.93)))*step(.25,fract(vUv.x*46.));')};
  const c=new T.Mesh(geo,m);c.quaternion.setFromUnitVectors(new T.Vector3(0,1,0),dir);c.position.copy(wr0);c.castShadow=true;sock.add(c)}}
 
 // ---------- one person
@@ -500,7 +521,8 @@ async function makePerson(gltf,w,i){
  if(pose){// offsets copied from the pose library: clip at its time, then per-bone turns
   P.off=Object.entries(pose.offsets).map(([n,q])=>[P.bones[n],new T.Quaternion(...q)]).filter(e=>e[0]);P.pel=new T.Vector3(...pose.pelvisLocal)}
  else{// gloved hands at rest: half the curled grip from the pose library, so fingers and thumb sit loosely closed
-  const hw=S.poses.helper_wait_watch.offsets;P.curl=Object.entries(hw).filter(([n])=>/(index|middle|ring|pinky|thumb)_0[123]_[lr]$/.test(n)).map(([n,q])=>[P.bones[n],Q().slerp(new T.Quaternion(...q),.55)]).filter(e=>e[0])}
+  const hw=S.poses.helper_wait_watch.offsets;P.curl=Object.entries(hw).filter(([n])=>/(index|middle|ring|pinky|thumb)_0[123]_[lr]$/.test(n)).map(([n,q])=>[P.bones[n],Q().slerp(new T.Quaternion(...q),.55)]).filter(e=>e[0]);
+  /* the crew's empty hands: loose, each finger a little different (they stood about in clenched fists) */P.loose=P.curl.map(([b,q],k)=>[b,q.clone().invert(),/thumb/.test(b.name)?.35:.62+.12*Math.sin(k*2.3+i)])}
  if(w.pose==='griff_side_crouch'||w.pose==='griff_brace_two_hand'){// pose world: pipe along x, Griff's side +z. Site: pipe along z, Griff on the -x side facing the lane
   const p=pose.root.pos;root.position.set(-p[2],0,p[0]);root.rotation.y=(pose.root.yaw-90)*Math.PI/180}
  else if(w.loop){P.idleAct=sampler(P,S.clips.Idle_Loop);P.ws=rr(0,5);P.sp=walkSpeed(P)*(w.scale||.96);
@@ -526,8 +548,9 @@ function tools(P,w){const pose=P.pose;if(!pose)return;
   if(ts.type==='stinger'){g=new T.Group();// rod tip at origin, rod runs +z back to the jaw, handle beyond
    const rod=addM(new T.CylinderGeometry(.0027,.0027,.22,6),std(0xb79a92,{roughness:.85}),0,0,.11,g);rod.rotation.x=Math.PI/2;
    addM(new T.SphereGeometry(.0034,8,6),std(0xff9a40,{emissive:0xffb070,emissiveIntensity:3}),0,0,0,g);// the glowing end of the rod
+   if(window.TOOLS&&TOOLS.stinger)addM(TOOLS.stinger(),std(0xffffff,{vertexColors:true,roughness:.55,metalness:.3}),0,0,.23,g);else{
    addM(new T.BoxGeometry(.03,.026,.06),std(0xb8733f,{roughness:.35,metalness:.9}),0,0,.245,g);
-   addM(new T.CylinderGeometry(.019,.021,.15,12),std(0x1b1c1e,{roughness:.6}),0,0,.35,g).rotation.x=Math.PI/2;
+   addM(new T.CylinderGeometry(.019,.021,.15,12),std(0x1b1c1e,{roughness:.6}),0,0,.35,g).rotation.x=Math.PI/2}
    const a=ts.at.clock/12*Math.PI*2,pw=new T.Vector3(0,.78+Math.cos(a)*.162,Math.sin(a)*.162),bw=new T.Vector3(...ts.back);
    at=new T.Vector3(-pw.z,pw.y,pw.x);z=new T.Vector3(-bw.z,bw.y,bw.x).normalize();const y0=new T.Vector3(0,1,0);x=new T.Vector3().crossVectors(y0,z).normalize();y=new T.Vector3().crossVectors(z,x)}
   else if(ts.type==='grinder'){g=new T.Group();// gearhead at origin, spindle +y, body +z, side handle +x
@@ -605,6 +628,7 @@ function jobFrame(P,dt){const D=P.drv,r=P.root;let tw=0,moved=0;
  if(D.fade<1&&D.old){sample(A[D.old],D.bt[D.old],1);D.fade=Math.min(1,D.fade+dt/(D.fadeT||.6));sample(A[md],D.bt[md],sm(D.fade))}else sample(A[md],D.bt[md],1);
  if(D.wg>0){D.wt=(D.wt+(moved>0?moved/P.wsp:dt*.7))%P.cd.walk;sample(A.walk,D.wt,D.wg)}
  if(P.curl)for(const[b,q]of P.curl)b.quaternion.multiply(q);
+ loosen(P,D.hands.l.on||D.hands.r.on||md!=='idle'?0:1);{const fr=!D.hands.l.on&&!D.hands.r.on&&D.hands.l.w<.02&&D.hands.r.w<.02&&md==='idle'&&!P.stinger&&D.fade>=1?1:0;/* eases in and out, so letting go mid-step never jerks him */P.sk=(P.sk||0)+clampN(fr-(P.sk||0),-dt*2.2,dt*1.4);if(P.sk>.01&&D.wg>.01)stroll(P,sm(P.sk)*sm(D.wg))}
  r.updateMatrixWorld(true);
  if(md==='sit'&&D.sitAt&&!D.sitFix&&D.fade>=1){r.position.add(D.sitAt.clone().sub(wp(P.sock.Head)));r.updateMatrixWorld(true);D.sitFix=true}
  // stopped (and settled into the stance): pin the feet where they are now
@@ -674,7 +698,7 @@ function leanFrame(P){const D=P.drv,B=P.bones,k=1-Math.exp(-(P.dtl||.033)*3);/* 
 const _nq=new THREE.Quaternion(),_nm=new THREE.Matrix4();
 // the hood on its hinge: drops in .18 s (the nod throws it), lifts in .3 s; up, it rides forward and up off his toque the way the
 // headgear's ratchet holds it. The nod: his head pitches forward and back in .32 s as the hood drops
-const HOOD_UP=1.75,HOOD_LY=.045,HOOD_LZ=.02;
+const HOOD_UP=1.28,HOOD_LY=.05,HOOD_LZ=.012;
 function hoodFrame(P){const dt=P.dtl||.033;
  if(P.hoodG){let a=P.hoodA??1;const w=P.hoodWant??1;a+=Math.max(-dt/.18,Math.min(dt/.3,w-a));P.hoodA=a;const e=sm(a);
   P.hoodG.rotation.x=-e*HOOD_UP;P.hoodG.position.set(0,.118+e*HOOD_LY,.018+e*HOOD_LZ);if(P.bibF&&Math.abs(e-(P._bibE??-1))>.03){P._bibE=e;P.bibF(e)}}
@@ -752,10 +776,46 @@ function handsFrame(P){const D=P.drv,B=P.bones,dt=P.dtl||.033,k=1-Math.exp(-dt*5
 // ---------- the walker: walks a long loop up the lane and back (no turning on the spot), at the clip's own stride so his feet plant
 function walkFrame(P,dt,t){P.ws+=dt*P.sp;const u=(P.ws/P.plen)%1,pos=P.path.getPointAt(u),tg=P.path.getTangentAt(u);
  P.root.position.copy(pos);P.root.rotation.y=Math.atan2(tg.x,tg.z);
- sample(P.act,(P.ws/P.sp)%P.dur,1);if(P.curl)for(const[b,q]of P.curl)b.quaternion.multiply(q);
+ sample(P.act,(P.ws/P.sp)%P.dur,1);if(P.curl)for(const[b,q]of P.curl)b.quaternion.multiply(q);loosen(P,1);
  // lean a touch into the bends
  const tg2=P.path.getTangentAt((u+.01)%1),turn=Math.atan2(tg.x*tg2.z-tg.z*tg2.x,tg.x*tg2.x+tg.z*tg2.z)/(P.plen*.01);
- P.root.rotation.z=0;P.root.updateMatrixWorld(true);rotW(P.bones.pelvis,charAxis(P,0,0,1),-Math.max(-.12,Math.min(.12,turn*.18)));P.walking=true}
+ P.root.rotation.z=0;P.root.updateMatrixWorld(true);rotW(P.bones.pelvis,charAxis(P,0,0,1),-Math.max(-.12,Math.min(.12,turn*.18)));stroll(P,1);P.walking=true}
+
+// empty hands fall open (k eases in and out, so a hand that takes hold of something closes first)
+function loosen(P,k){if(!P.loose||P.me)return;if(P.bones.hand_r.children.length>(P.kids?P.kids[1]:99)||P.bones.hand_l.children.length>(P.kids?P.kids[0]:99))k=0;P.lk=(P.lk??k)+(k-(P.lk??k))*(1-Math.exp(-(P.dtl||.033)*6));if(P.lk<.01)return;
+ for(const[b,q,a]of P.loose)b.quaternion.multiply(_lq.identity().slerp(q,a*P.lk))}
+const _lq=new THREE.Quaternion();
+// loosens the walk clip's march: the arms hang and swing from the shoulder instead of pumping with the elbows bent, the shoulders turn against the
+// hips, and everyone carries himself a bit differently (k: how much he's walking)
+function stroll(P,k){if(!(k>.02))return;const B=P.bones,g=P.gait||(P.gait={len:rr(.955,.985),dn:rr(.2,.36),hip:rr(.04,.08),hunch:rr(-.01,.07),out:rr(.02,.05)});P.root.updateMatrixWorld(true);
+ const up=new T.Vector3(0,1,0),fw=charAxis(P,0,0,1),ax=charAxis(P,1,0,0),sp=wp(B.foot_l).sub(wp(B.foot_r)).dot(fw)*.9;/* which leg's ahead, about -.5 to .5 */
+ rotW(B.pelvis,up,clampN(-sp,-.5,.5)*g.hip*2*k);rotW(B.spine_02,up,clampN(sp,-.5,.5)*g.hip*3.2*k);rotW(B.spine_03,ax,g.hunch*k);P.root.updateMatrixWorld(true);
+ for(const sd of['l','r']){const u=B['upperarm_'+sd],l=B['lowerarm_'+sd],h=B['hand_'+sd],q=wq(h),a=wp(u),e=wp(l),c=wp(h),L=a.distanceTo(e)+e.distanceTo(c),d=c.clone().sub(a),n=d.length();d.multiplyScalar(1/n);
+  const s=sd==='l'?1:-1,sw=d.dot(fw),t=d.clone().addScaledVector(up,-1.15).normalize();t.addScaledVector(fw,sw*g.dn-.03).addScaledVector(ax,s*g.out).normalize();
+  const tg=a.clone().addScaledVector(t,n+(L*g.len-n)*.95);ik2(u,l,h,c.lerp(tg,k),fw.clone().negate().addScaledVector(ax,s*.25));
+  const q2=wq(h),q3=q2.clone().slerp(q,.25);setWorldQ(h,q3)}
+ P.root.updateMatrixWorld(true)}
+// ---------- cold-day habits while a man stands with nothing to do: hands on his hips, rubbing his gloves together, hands warming in front of him, a tug at
+// his hat, stamping his feet. Never with something in his hands, never while the job has him (a hand on a hold, walking, crouched, crossing the pipe)
+const HABITS=['hang','hips','rub','hang','clasp','stomp','hat','hang'];
+function habitFree(P){const D=P.drv;if(P.me||P.w.loop||P.pose||P.w.signal||P.w.clip==='Idle_Talking_Loop')return false;if(P.kids==null)P.kids=['l','r'].map(s=>P.bones['hand_'+s].children.length);
+ for(const[i,s]of['l','r'].entries())if(P.bones['hand_'+s].children.length>P.kids[i])return false;
+ return!D||(D.mode==='idle'&&D.fade>=1&&!D.moving&&!D.ov&&!D.path.length&&!D.hands.l.on&&!D.hands.r.on&&D.hands.l.w<.02&&D.hands.r.w<.02&&Math.abs(D.lean||0)<.03&&Math.abs(D.drop||0)<.01)}
+function habit(P,t){const dt=P.dtl||.033,H=P.hab||(P.hab={k:Math.floor(rr(0,HABITS.length)),n:t+rr(2,7),w:0,l:null,r:null,t0:t});if(!habitFree(P)){H.w=Math.max(0,H.w-dt*2.5);if(!(H.w>0)){H.l=H.r=null;return}}else H.w=Math.min(1,H.w+dt*1.2);
+ if(H.force){const k=HABITS.indexOf(H.force);if(k!==H.k){H.k=k;H.t0=t}H.n=t+3}/* tests pick one */
+ if(t>H.n){let k;do k=Math.floor(rr(0,HABITS.length));while(HABITS[k]===HABITS[H.k]);H.k=k;H.t0=t;H.n=t+({hat:2.6,stomp:4.2,rub:5}[HABITS[k]]||rr(6,13))}
+ const B=P.bones,name=HABITS[H.k],up=new T.Vector3(0,1,0),fw=charAxis(P,0,0,1),ax=charAxis(P,1,0,0),at=(b,x,y,z)=>wp(B[b]).addScaledVector(ax,x).addScaledVector(up,y).addScaledVector(fw,z),e=t-H.t0,kw=sm(H.w);
+ for(const sd of['l','r']){const s=sd==='l'?1:-1,u=B['upperarm_'+sd],l=B['lowerarm_'+sd],h=B['hand_'+sd],a=wp(u),c=wp(h),L=a.distanceTo(wp(l))+wp(l).distanceTo(c);let g=null,pole=fw.clone().multiplyScalar(-1).addScaledVector(ax,s*.35);
+  if(name==='hips'){g=at('pelvis',s*.215,.10,.035);pole=ax.clone().multiplyScalar(s).addScaledVector(fw,-.35)}
+  else if(name==='rub'){const q=Math.sin(t*7+P.ph)*.028;g=at('spine_03',s*.052,-.13+q*s,.33);pole=ax.clone().multiplyScalar(s*.8).addScaledVector(up,-1)}
+  else if(name==='clasp'){g=at('pelvis',s*.065,.07+(s>0?.02:0),.27);pole=ax.clone().multiplyScalar(s).addScaledVector(up,-.5)}
+  else if(name==='hat'&&sd==='r'){g=at('Head',-.17,.13,.12);pole=ax.clone().multiplyScalar(-1).addScaledVector(up,-.6)}
+  if(!g){/* arms hanging: a soft bend, a little out from his sides, swaying with his weight */const sway=Math.sin(t*2*Math.PI/P.sw+P.ph)*.02;g=a.clone().addScaledVector(up,-L*.965).addScaledVector(ax,s*(.075+.015*Math.sin(P.ph*3))).addScaledVector(fw,.055+sway*s+.03*Math.sin(P.ph*5+s))}
+  const o=H[sd]||(H[sd]=P.root.worldToLocal(c.clone())),gl=P.root.worldToLocal(g),st=gl.sub(o),m=st.length(),mx=Math.min(1,(1-Math.exp(-dt*4.5)),m>1e-5?.9*dt/m*1.0:1);o.addScaledVector(st,mx);
+  const q0=wq(h);ik2(u,l,h,c.lerp(P.root.localToWorld(o.clone()),kw),pole);setWorldQ(h,wq(h).slerp(q0,name==='hips'||name==='hang'?.15:0))}
+ H.stomp=name==='stomp'&&H.w>.9?e:null}
+// how far each foot is off the ground while he stamps the cold out (0 left, 1 right)
+function stompUp(P,i){const e=P.hab&&P.hab.stomp;if(e==null||e<.5||e>3.9)return 0;const c=((e-.5)/.85),k=c%1;return(Math.floor(c)%2===i)?.075*Math.sin(Math.PI*Math.min(1,k*1.5)):0}
 
 // ---------- life on top of the base: weight shift with the feet pinned, breathing, cold shoulders, signals, head turns
 // a hanging arm keeps a soft bend (audit 2: the idle clip hangs them dead straight): the hand comes up and forward a few cm
@@ -783,10 +843,10 @@ function lifeFrame(P,t){const DB=DBG();if(DB.includes('nolife'))return;const B=P
  if(P.drv){const D=P.drv;D.kw=(D.kw||0)+capV((D.mode==='kneel'?1:0)-(D.kw||0),.65*(P.dtl||.033));/* a steady 1.5 s down onto the knee (smoothed at both ends below), not a drop */if(D.kw<.002)D.kw=0;
   if(D.kw){const pel=B.pelvis,w=wp(pel),ex=Math.max(0,w.y-KNEEL_HIP)*sm(D.kw);if(ex>.002){w.y-=ex;pel.position.copy(pel.parent.worldToLocal(w));pel.updateMatrixWorld(true)}}}
  if(P.drv)leanFrame(P);
- if(still&&!DB.includes('noik'))for(const f of P.feet){ik2(f.th,f.ca,f.ft,f.p,f.pole);setWorldQ(f.ft,f.q)}
+ if(still&&!DB.includes('noik'))for(const[i,f]of P.feet.entries()){const u=stompUp(P,i);ik2(f.th,f.ca,f.ft,u?f.p.clone().add(new T.Vector3(0,u,0)):f.p,f.pole);setWorldQ(f.ft,f.q)}
  if(P.drv&&P.drv.kw&&still)kneelLeg(P,sm(P.drv.kw));
  if(P.drv&&P.drv.gaze)gaze(P);/* pose fix: the chest turns to the work first, then the arms are solved from where the shoulders are (solved before, the chest's turn carried the hands 2-5 cm off what they held) */
- if(P.drv)handsFrame(P);else if(!P.w.loop&&!P.pose&&!P.me){relax(P,'l');relax(P,'r')}
+ habit(P,t);if(P.drv)handsFrame(P);else if(!P.w.loop&&!P.pose&&!P.me&&!(P.hab&&P.hab.w>0)){relax(P,'l');relax(P,'r')}
  neckLimit(P);hoodFrame(P);
  if(P.stinger&&!DB.includes('noarc'))onTheArc(P)}
 

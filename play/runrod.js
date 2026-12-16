@@ -22,8 +22,8 @@ const RR={tr:[],jab:false,endRod:false,warm:1,run:0,bot6:0,ahead:0,sag:0,drips:0
 let W=null,G=null,PUD=null,KEY=null,meter=null,mk=null,ring=null,lane=null,built=false;
 const _p=V(0,0,0),_q=V(0,0,0),_a=V(0,0,0),_n=V(0,0,0);
 const pick=a=>a[Math.floor(Math.random()*a.length)];
-function scr(v){_p.copy(v).project(cam);return[(_p.x+1)/2*innerWidth,(1-_p.y)/2*innerHeight,_p.z<1]}
-const PAD=()=>KEYED()&&window.RODPAD||null;/* your second thumb: the root only, so far */
+function scr(v){_p.copy(v).project(W&&W.thumbCam?W.thumbCam():cam);return[(_p.x+1)/2*innerWidth,(1-_p.y)/2*innerHeight,_p.z<1]}
+const PAD=()=>pass().name!=='tack'&&window.RODPAD||null;/* your second thumb: rod angle and arc length, on every pass */
 const pass=()=>W.pass(),v0=()=>1/(pass().rods*W.ROD),SPM=()=>W.SPAN*PR;// Griff's pace in sides a second; metres in a side
 const PASSES=['root','tack','bays','hot','fill','cap'];// the passes your thumb runs
 // the fill and cap (Shad: "weave it yourself", zigzag side to side): your thumb swings across the joint as you drag down. How far it swings
@@ -79,7 +79,7 @@ function strike(dt){bot(dt);if(G.ph==='lift')RR.liftT+=dt;
  if(G.u>.001&&gap>TIE)fault('tie',clk,'struck ahead of the crater');
  else if(G.ph==='lift'&&RR.liftT>COLD&&!G.top)fault('tie',clk,'crater went cold','c');
  if(G.top>G.u){/* already on the bead, or you broke the arc on the way up it: carry on warming it */}else{G.top=0;RR.warm=1}if(back1&&!G.top){G.top=G.u;G.u=Math.max(0,Math.min(G.u,Math.max(G.u-back1*1.6,su)));RR.warm=0}
- RR.k=.9;RR.v=v0();RR.off=RR.lag=clampO(b.off);RR.bal=RR.lng=0;RR.climb=false;RR.hot=RR.cold=RR.wan=0;RR.kh=KEYED()?1.4:0;RR.danger=0;RR.opened=false;RR.liftT=0;RR.logU=null;RR.lastU=G.u;RR.strikeU=G.top||G.u;WV.hist.length=0;WV.t=0;WV.short=[0,0];return true}
+ RR.k=.9;RR.v=v0();RR.off=RR.lag=clampO(b.off);RR.bal=RR.lng=RR.air=RR.gas=0;RR.climb=false;RR.hot=RR.cold=RR.wan=0;RR.kh=KEYED()?1.4:0;RR.danger=0;RR.opened=false;RR.liftT=0;RR.logU=null;RR.lastU=G.u;RR.strikeU=G.top||G.u;WV.hist.length=0;WV.t=0;WV.short=[0,0];return true}
 /* a restart on the root (not after you just lifted): how far back of the crater to strike, as a piece of the side: an inch */
 const INCH=.0254,RUNBACK=()=>pass()===W.ROOTP&&G.ph==='strike'&&G.u>.06&&G.stops.length?INCH/SPM():0;
 // a quick flick down the joint as you lift, near the end of the rod: that jab leaves the keyhole open for the next one
@@ -91,36 +91,42 @@ function weld(dt){bot(dt);if(RR.stuck){stuck(dt);return{u:G.u,off:RR.off}}if(!RR
  if(b){RR.tu=b.u;const tgt=ahead(b,LEAD);u=Math.min(1,G.u+Math.max(0,Math.min(tgt-G.u,2.6*V0*dt)));/* forward only, and no faster than a rod can melt */RR.off+=(clampO(b.off)-RR.off)*(1-Math.exp(-dt/(WEAVE()?.03:.07)))}
  RR.v+=((u-G.u)/dt-RR.v)*(1-Math.exp(-dt/.25));follow(dt);if(G.top&&u<G.top){/* on the bead: warming it. The arc's not down in the gap here, so it's bright and loud */RR.warm=Math.min(1,RR.warm+dt/(G.cold?3.2:2.4));RR.lng=Math.max(RR.lng,.55);RR.k=1;RR.kh=1.2;return{u,off:RR.off}}if(G.top){const w=RR.warm,c=W.clockOf(W.phAt(G.side,u));G.top=0;if(w<(JM()?.8:.6))fault('tie',c,'rushed the tie-in','r');else if(!JM()){PLAY.say(pick(LINES.tied),1.6);RR.nagT=3}}heat(dt,u);
  if(WEAVE()){const c=weave(dt,u);return{u,off:c+RR.off}}
- if(KEYED()&&window.BEADLOG&&!RR.stuck){const p=PAD()||{};BEADLOG.add(G.side,RR.logU!=null&&RR.logU<u&&u-RR.logU<.05?RR.logU:u,u,{e:RR.k*(p.dig||1),bal:RR.bal,lng:RR.lng,c:Math.abs(W.phAt(G.side,u))*6/Math.PI,over:p.over||0,err:p.err||0});RR.logU=u}
+ if(!KEYED())logPass(pass().name,u);
+ if(KEYED()&&window.BEADLOG&&!RR.stuck){const p=PAD()||{};BEADLOG.add(G.side,RR.logU!=null&&RR.logU<u&&u-RR.logU<.05?RR.logU:u,u,{air:RR.air||0,v:RR.v/v0(),amp:(window.AMPS?AMPS.amps:G.want)/(G.want||1),e:RR.k*(p.dig||1),bal:RR.bal,lng:RR.lng,c:Math.abs(W.phAt(G.side,u))*6/Math.PI,over:p.over||0,err:p.err||0});RR.logU=u}
  return{u,off:RR.off}}
+// the hot pass, fill and cap go in the record too (play/beadlog.js)
+function logPass(n,u){if(!window.BEADLOG||RR.stuck||!['hot','fill','cap'].includes(n))return;const amp=(window.AMPS?AMPS.amps:G.want)/(G.want||1),v=RR.v/v0(),er=PAD()?PAD().err:0;const q=RR.wv&&WEAVE()?{...RR.wv,s0:RR.wv.s0+(n==='cap'?1.5*(RR.air||0):0),s1:RR.wv.s1+(n==='cap'?1.5*(RR.air||0):0)/* a long arc on the cap eats the edges */}:{/* off to one side, it's the other wall that's left cold */s0:Math.max(0,RR.bal-.62)*2.2,s1:Math.max(0,-RR.bal-.62)*2.2,h:Math.pow(RR.k,.8),off:RR.off*1000};
+ BEADLOG.put(n,G.side,RR.logU!=null&&RR.logU<u&&u-RR.logU<.05?RR.logU:u,u,{e:RR.k,lng:RR.lng,air:RR.air||0,v,amp,err:er,...q});RR.logU=u}
 // ---------- the root's a drag with small moves (Shad, 15 Dec): the puddle goes where your hand goes, a moment behind it. Off to one side, that
 // bevel takes the heat (RR.bal, -1..1 across the gap) and the other one's left cold; come back and it evens out. Get ahead of it and the arc
 // pulls long (RR.lng, 0..1): brighter, harsher, and not down in the gap any more.
 function follow(dt){RR.lag+=(RR.off-RR.lag)*(1-Math.exp(-dt/.38));const w=WIN().wan,b=WEAVE()?0:Math.max(-1,Math.min(1,RR.lag/w));RR.bal=b;
  RR.lng+=(Math.max(0,Math.min(1,(RR.v/v0()-1.4)/.9),PAD()?-PAD().push*1.1:0)-RR.lng)*(1-Math.exp(-dt/.14));
+ /* held off it with your second thumb: that lets air in. Moving too fast doesn't, it just won't burn in */RR.air=(RR.air||0)+((PAD()?Math.max(0,Math.min(1,-PAD().push*1.1)):0)-(RR.air||0))*(1-Math.exp(-dt/.2));
  if(Math.abs(b)>.62&&!RR.climb){RR.climb=true;if(!JM()){PLAY.say(pick(LINES.climb),1.8);RR.nagT=3}}else if(Math.abs(b)<.3)RR.climb=false}
 // ---------- the weave: the last second of your swing shapes the bead at the tip; a wall it doesn't reach for a while is a fault
 const WV={hist:[],t:0,short:[0,0]};
 function weave(dt,u){const FC=window.FILLCAP,name=pass().name;if(!FC)return 0;const i=Math.max(0,Math.min(W.N,Math.round(u*W.N))),D=FC.dims(name,G.side,i),pw=PW[name];
  WV.t+=dt;WV.hist.push([WV.t,RR.off]);while(WV.hist.length>2&&WV.hist[0][0]<WV.t-1.2)WV.hist.shift();let mx=-1,mn=1;for(const h of WV.hist){if(h[1]>mx)mx=h[1];if(h[1]<mn)mn=h[1]}
- const half=Math.max(pw,(mx-mn)/2+pw),h=Math.max(.3,Math.min(1.9,Math.pow(RR.k,.8)));RR.reach=[D.hw-(mx+pw),D.hw-(pw-mn)];/* how short of each wall, m (minus: past it) */
+ const half=Math.max(pw,(mx-mn)/2+pw),h=Math.max(.3,Math.min(1.9,Math.pow(RR.k,.8)));RR.reach=[D.hw-(mx+pw),D.hw-(pw-mn)];/* how short of each wall, m (minus: past it) */const sw=WV.t>1.2?1000:0;/* the first second of a rod you haven't swung across yet */RR.wv={s0:Math.max(0,RR.reach[1])*sw,s1:Math.max(0,RR.reach[0])*sw,h,off:(mx+mn)*500};logPass(name,u);
  FC.upTo(name,G.side,i,{w:half/D.hw,h,off:(mx+mn)/2});
  if(WV.t>1.2){const c=W.clockOf(W.phAt(G.side,u)),tol=TOL();for(let s=0;s<2;s++){WV.short[s]=RR.reach[s]>tol?WV.short[s]+dt:0;
   if(WV.short[s]>.8)fault(name==='fill'?'lap':'uc',c,name==='fill'?'cold lap: the weave didn\'t reach the wall':'undercut: the weave fell short of the edge',s?'n':'p')}}
  return D.c}
 // ---------- the keyhole
-function heat(dt,u){const A=window.AMPS?AMPS.amps:G.want,ar=Math.pow(Math.max(.5,A/(G.want||A)),2.2),kt=Math.min(3,ar/Math.max(.25,RR.v/v0())*(1+(KEYED()&&JM()?.12*RR.run:0)));if(PAD())PAD().step(dt,Math.abs(W.phAt(G.side,u))*6/Math.PI);place(dt,u);
- RR.k+=(kt-RR.k)*(1-Math.exp(-dt/.45));cold(dt,A/(G.want||A));if(RR.stuck)return;const c=W.clockOf(W.phAt(G.side,u));
+function heat(dt,u){const A=window.AMPS?AMPS.amps:G.want,ar=Math.pow(Math.max(.5,A/(G.want||A)),2.2),kt=Math.min(3,ar/Math.max(.25,RR.v/v0())*(1+(KEYED()&&JM()?.12*RR.run:0)));if(PAD())PAD().step(dt,Math.abs(W.phAt(G.side,u))*6/Math.PI,KEYED());place(dt,u);
+ /* past the root there's no keyhole to dig: angle and arc length go straight into how hot it runs */RR.k+=(kt*(!KEYED()&&PAD()?PAD().dig:1)-RR.k)*(1-Math.exp(-dt/.45));cold(dt,A/(G.want||A));if(RR.stuck)return;const c=W.clockOf(W.phAt(G.side,u));
  const w=WIN(),RG=window.__RG,thin=pass().name==='hot'&&RG&&RG.thinAt&&RG.thinAt(W.phAt(G.side,u))?1:0;/* the hot pass over a spot the grind left thin: it goes through quicker, keep moving */
  const root=KEYED(),cl=Math.abs(Math.sin(W.phAt(G.side,u)));keyhole(dt,w,root,cl);
  const bt=w.bt*(thin?.82:1),btT=w.btT*(thin?.6:1);RR.thin=thin;RR.hot=root?(RR.kh>=KHB?btT+1:0):RR.k>bt?RR.hot+dt:0;RR.cold=RR.k<w.cold?RR.cold+dt:0;RR.wan=Math.abs(RR.off)>w.wan?RR.wan+dt:0;
  if(RR.hot>btT&&WEAVE()){RR.hot=0;fault(pass().name==='fill'?'high':'crown',c,pass().name==='fill'?'too slow: the fill sagged high':'too slow: the crown\'s too tall')}
  else if(RR.hot>btT){if(active()){/* the hole's open: weld.js stops you, your helper grinds it out, you weld the repair (Shad: "grind out, fix it") */RR.hot=0;RR.blown={u,clock:c};PLAY.say(pick(LINES.bt),3);RR.nagT=4.5}else fault('bt',c,'too slow, blew through')}
  if(RR.cold>w.coldT){if(WEAVE())fault('low',c,'too fast: underfilled');else fault('lof',c,A/(G.want||A)<.94?'too cold, it didn\'t burn in':'too fast, it didn\'t burn in',pass().name==='hot'?'h':'')}
+ /* held off it too long: air gets in, and that's gas pockets in the bead */RR.gas=RR.air>.7&&!G.top?(RR.gas||0)+dt:0;if(RR.gas>.7)fault('por',c,'long arc, gas pockets');
  if(RR.wan>w.wanT&&!WEAVE())fault('lof',c,'wandered onto the bevel','w');
  RR.nagT-=dt;if(RR.nagT<=0&&!JM()){const k=RR.k;let l=null;if(k>w.hi)l=pick(["Helper: Little faster, Griff.","Helper: Pick 'er up a bit."]);else if(k<w.lo)l=pick(["Helper: Slow down a hair.","Helper: Easy. Let 'er burn in."]);else if(WEAVE()&&RR.reach&&Math.max(...RR.reach)>TOL()*.6)l=pick(["Helper: Wider, Griff. Wall to wall.","Helper: Get out to your edges."]);else if(!WEAVE()&&Math.abs(RR.off)>w.wan*.7)l="Helper: Stay in the gap, Griff.";
   if(l){PLAY.say(l,2.2);RR.nagT=4.5}else RR.nagT=.5}}
-const LINES={tied:["Griff: There. Right in the keyhole.","Griff: Nice tie-in."],tier:["Griff: Too quick. You gotta warm 'er up before you drop in.","Griff: That tie-in's cold. Run up on it next time."],jab:["Griff: Rod's about done. Jab 'er and snap out.","Griff: Short rod. Little jab and out."],side:["Griff: Here's where she runs on you. Keep 'er moving.","Griff: Side now. She'll want to run. Stay ahead of it."],bottom:["Griff: Bottom now. Stay tight, don't let 'er sag."],sag:["Griff: She's sagging! Move!","Griff: She's gonna drip! Go!"],drip:["Griff: There's a drip. You cooked the bottom.","Griff: She dripped on you. Little quicker down there."],climb:["Griff: Puddle's climbing on you. Back to the middle.","Griff: You're heating one side. Come back over."],freeze:["Griff: She's freezing up! Bring 'er up!","Griff: You're too cold, she's gonna stick!"],stuck:["Griff: You're stuck! Wiggle it!","Griff: Stuck 'er! Twist it off!"],snap:["Griff: There. Grind that out and tie back in.","Griff: She's off. Clean that out, then back in."],left:["Griff: Let go of it! Rod's cooked. Grind it out."],open:["Griff: Keyhole's opening! Move!","Griff: She's opening up on you! Speed up!","Griff: Big keyhole. Go, go!"],saved:["Griff: There you go. Saved 'er.","Griff: Nice save, bud."],bt:["Helper: You blew through, Griff! Hold up, I'll grind it out.","Helper: Too slow! She fell through. Let me grind that out."],lof:["Helper: Way too fast. It's sitting on top.","Helper: That's not burning in, Griff."],
+const LINES={tied:["Griff: There. Right in the keyhole.","Griff: Nice tie-in."],tier:["Griff: Too quick. You gotta warm 'er up before you drop in.","Griff: That tie-in's cold. Run up on it next time."],jab:["Griff: Rod's about done. Jab 'er and snap out.","Griff: Short rod. Little jab and out."],side:["Griff: Here's where she runs on you. Keep 'er moving.","Griff: Side now. She'll want to run. Stay ahead of it."],bottom:["Griff: Bottom now. Stay tight, don't let 'er sag."],sag:["Griff: She's sagging! Move!","Griff: She's gonna drip! Go!"],drip:["Griff: There's a drip. You cooked the bottom.","Griff: She dripped on you. Little quicker down there."],climb:["Griff: Puddle's climbing on you. Back to the middle.","Griff: You're heating one side. Come back over."],freeze:["Griff: She's freezing up! Bring 'er up!","Griff: You're too cold, she's gonna stick!"],stuck:["Griff: You're stuck! Wiggle it!","Griff: Stuck 'er! Twist it off!"],snap:["Griff: There. Grind that out and tie back in.","Griff: She's off. Clean that out, then back in."],left:["Griff: Let go of it! Rod's cooked. Grind it out."],open:["Griff: Keyhole's opening! Move!","Griff: She's opening up on you! Speed up!","Griff: Big keyhole. Go, go!"],saved:["Griff: There you go. Saved 'er.","Griff: Nice save, bud."],bt:["Helper: You blew through, Griff! Hold up, I'll grind it out.","Helper: Too slow! She fell through. Let me grind that out."],por:["Helper: Long arc, Griff. She's full of gas there. Get in tight.","Helper: You're holding off it. That's gonna be porosity."],lof:["Helper: Way too fast. It's sitting on top.","Helper: That's not burning in, Griff."],
  lofh:["Helper: Too fast, Griff. You're leaving slag in the tracks.","Helper: Slow down, that's not digging in."],
  high:["Helper: Too slow, Griff, she's piling up.","Helper: Move it, that fill's sagging."],crown:["Helper: Crown's getting tall. Move it."],low:["Helper: Too fast, you're starving it.","Helper: Slow down, it's coming out low."],
  lap:["Helper: Get out to the wall, Griff! That's a cold lap."],uc:["Helper: Hit your edges or you'll undercut it.","Helper: Wider on the cap, Griff."],
@@ -189,7 +195,7 @@ function step(dt){if(!built)return;const show=on();stepCalls(dt||0);if(CALL.el){
   PUD.position.copy(ap).addScaledVector(_n,.0015);const k=Math.max(.3,Math.min(2.2,RR.k)),fl=.85+.15*Math.sin(performance.now()*.03);PUD.scale.setScalar((.006+.006*k)*fl);PUD.material.color.setRGB(40*fl,15*fl,3);
   const tv=W.toWD(_q.set(Math.cos(ph),-Math.sin(ph),0).multiplyScalar(s));KEY.position.copy(ap).addScaledVector(_n,.003).addScaledVector(tv,.002+.002*k);KEY.scale.setScalar(.0025+.003*k);
   const[x1,y1]=scr(ap),[x2,y2]=scr(_p.copy(ap).add(tv));KEY.material.rotation=Math.atan2(-(y2-y1),x2-x1)-Math.PI/2/* the V's point leads, the way you're running */}
- if(show){const w=WIN(),f=Math.max(0,Math.min(1,RR.k*(PAD()?PAD().dig:1)/2));mk.style.bottom=(f*100).toFixed(1)+'%';mk.style.background=RR.k>w.bt||RR.k<w.cold?'#ff4a3a':RR.k>w.hi||RR.k<w.lo?'#ffd23a':'#fff'}
+ if(show){const w=WIN(),f=Math.max(0,Math.min(1,RR.k*(KEYED()&&PAD()?PAD().dig:1)/2));mk.style.bottom=(f*100).toFixed(1)+'%';mk.style.background=RR.k>w.bt||RR.k<w.cold?'#ff4a3a':RR.k>w.hi||RR.k<w.lo?'#ffd23a':'#fff'}
  // the ring: where to put your thumb so the rod strikes on the crater
  let rv=null;if(show&&RR.settled&&(G.ph==='strike'||G.ph==='lift')&&!RR.down&&(!JM()||G.ph==='strike'&&G.rodT<.05||G.ph==='lift'&&RR.liftT<-1/* Griff just handed it to you */)){line();const rb=RUNBACK();rv=back(G.u-rb,LEAD);if(!rv&&rb)rv=back(G.u,LEAD+30)}
  let lanes=null;if(show&&WEAVE()&&!JM()&&G.ph==='weld'&&window.FILLCAP){line();const n=pass().name,D=FILLCAP.dims(n,G.side,Math.max(0,Math.min(W.N,Math.round(G.u*W.N)))),A=Math.max(0,D.hw-PW[n])*1000*PXW,b=back(G.u,LEAD);
@@ -203,7 +209,7 @@ function card(){if(window.MYROD&&(MYROD.busy()||MYROD.demoing()))return MYROD.ca
   weld:WEAVE()?(pass().name==='fill'?'Zigzag your thumb wall to wall as you go down.':'Zigzag out past both edges as you go down.')+(jm?'':' Keep the meter green.'):
    (jm?'Read the puddle.':'Keep the meter green.')+(RR.thin?' Thin here: keep moving!':' Lift your thumb to stop.'),
   stub:G.repair?(G.repair.stick?'Rod stuck. Griff\'s getting you a fresh one.':'You blew through. Griff\'s knocking your stub out.'):undefined,feather:G.repair?(G.repair.stick?'Griff\'s grinding out what the rod left. Then tie back in.':'Griff\'s grinding out the hole. Fresh rod next.'):undefined}[ph]}
-function reset(){window.RODPAD&&RODPAD.reset();RR.logU=null;RR.run=RR.bot6=RR.ahead=RR.sag=RR.drips=0;RR.told={};RR.lag=RR.bal=RR.lng=0;RR.climb=false;RR.stk=RR.chill=RR.sticks=0;RR.stuck=RR.snapped=null;RR.froze=false;RR.kh=null;RR.danger=0;RR.saves=0;RR.opened=false;CALL.q.length=0;RR.tu=null;WV.hist.length=0;WV.t=0;WV.short=[0,0];RR.reach=null;RR.blown=null;RR.strikeU=0;RR.said={};RR.k=1;RR.v=0;RR.off=0;RR.hot=RR.cold=RR.wan=0;RR.liftT=0;RR.pid=null;RR.down=false;RR.b={t:0,u:0,lifted:false};RR.nagT=3}
+function reset(){window.RODPAD&&RODPAD.reset();RR.logU=null;RR.run=RR.bot6=RR.ahead=RR.sag=RR.drips=0;RR.told={};RR.lag=RR.bal=RR.lng=RR.air=RR.gas=0;RR.climb=false;RR.stk=RR.chill=RR.sticks=0;RR.stuck=RR.snapped=null;RR.froze=false;RR.kh=null;RR.danger=0;RR.saves=0;RR.opened=false;CALL.q.length=0;RR.tu=null;WV.hist.length=0;WV.t=0;WV.short=[0,0];RR.reach=null;RR.blown=null;RR.strikeU=0;RR.said={};RR.k=1;RR.v=0;RR.off=0;RR.hot=RR.cold=RR.wan=0;RR.liftT=0;RR.pid=null;RR.down=false;RR.b={t:0,u:0,lifted:false};RR.nagT=3}
 // a rod change or a jump to the next piece: your thumb has to come up and go down again on the ring
 function lift(){RR.tu=null;RR.pid=null;RR.down=false;RR.b.t=0}
 addEventListener('DOMContentLoaded',()=>{
@@ -223,6 +229,6 @@ addEventListener('DOMContentLoaded',()=>{
  {const a=CALL.el=document.createElement('div');a.id='rrA';for(const f of[()=>callAmps(CALL.by),nextBy,()=>callAmps(-CALL.by)]){const b=document.createElement('button');for(const ev of['pointerup','pointermove','click'])b.addEventListener(ev,e=>e.stopPropagation());b.addEventListener('pointerdown',e=>{e.stopPropagation();e.preventDefault();f()});a.appendChild(b)}a.children[1].className='by';showBy();document.body.appendChild(a)}
  lane=document.createElementNS('http://www.w3.org/2000/svg','svg');lane.id='rrL';lane.innerHTML='<polyline/><polyline/>';document.body.appendChild(lane)});
 const st0=PLAY.start;PLAY.start=function(){st0();try{build()}catch(e){console.error('runrod',e)}};
-window.RUNROD={jabbed,jabLine:()=>pick(LINES.jab),RR,WV,callAmps,KHB,KHW,ptr,strike,weld,reset,lift,active,WIN,card,bot:m=>{RR.bot=m;RR.b={t:0,u:0,lifted:false}},LEAD,PXMM,
+window.RUNROD={jabbed,dig:()=>KEYED()&&PAD()?PAD().dig||1:1,jabLine:()=>pick(LINES.jab),RR,WV,callAmps,KHB,KHW,ptr,strike,weld,reset,lift,active,WIN,card,bot:m=>{RR.bot=m;RR.b={t:0,u:0,lifted:false}},LEAD,PXMM,
  spots:()=>{if(!G)return null;line();const r=back(G.u,LEAD),ap=W.arcPoint(V(0,0,0)),[ax,ay]=scr(ap);return{ring:r?[r.x,r.y]:null,tip:[ax,ay],line:RR.line.map(p=>[+p.x.toFixed(1),+p.y.toFixed(1),+p.u.toFixed(4)])}}};
 })();

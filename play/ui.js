@@ -12,6 +12,7 @@ const SET=Object.assign({sound:true,look:1,third:false,fps:false},(()=>{try{retu
 const GAPS={'1/16':1.6,'3/32':2.4};// the root gap you set it to, in mm (no 1/8: Shad, 12 Dec, nobody welds a gap like that; a saved 1/8 reads as 1/16)
 PLAY.level=()=>{const q=new URLSearchParams(location.search).get('level');return q==='journeyman'||q==='apprentice'?q:SET.level==='journeyman'?'journeyman':'apprentice'};/* Settings > Welding; ?level= for tests */
 PLAY.gapMM=()=>GAPS[SET.gap]||1.6;PLAY.gapName=()=>(GAPS[SET.gap]?SET.gap:'1/16')+'"';
+PLAY.lessons=()=>SET.lessons!==false;/* Settings > Lessons */
 function save(){try{localStorage.setItem('wh-settings',JSON.stringify(SET))}catch(e){}}
 function apply(){PLAY.lookMul=SET.look;document.body.classList.toggle('comic',!!(window.LOOK&&LOOK.n));if(window.SITE_SOUND&&SITE_SOUND.setVol)SITE_SOUND.setVol(SET.sound?1:0);
  const S=PLAY.state;if(S&&S.fp===SET.third&&PLAY.flipCam)PLAY.flipCam();document.body.classList.toggle('showfps',SET.fps)}
@@ -148,8 +149,10 @@ function card(box,nodes){box.innerHTML='';const c=document.createElement('div');
 const div=(html,cls)=>{const d=document.createElement('div');if(cls)d.className=cls;d.innerHTML=html;return d};
 function showTitle(){UI.screen='title';PLAY.paused=!!PLAY._started;title.style.display='flex';pause.style.display='none';
  const started=!!PLAY._started;
+ const sim=window.MODE==='weld',go=m=>{SET.mode=m;save();const u=new URL(location.href);for(const k of['mode','role','at','pipe'])u.searchParams.delete(k);title.querySelector('.uiCard').style.opacity=.5;location.replace(u.href)};/* the pipe and the crew are built while it loads */
+ if(sim){card(title,[div("Welder's<br>Helper",'uiLogo'),div('','uiStripe'),div('8-inch pipe: root, hot pass, fill and cap','uiSub'),shiftPick(),btn(started?'Continue':'Start welding',play,'main'),btn('Crew day',()=>go('crew')),btn('How to play',()=>howTo(title,showTitle)),btn('Settings',()=>settings(title,showTitle))]);return}
  card(title,[div("Welder's<br>Helper",'uiLogo'),div('','uiStripe'),shiftPick(),rolePick(),...(window.TOPGUNN?[div(TOPGUNN.svg('uiTG'),'uiTGw')]:[]),
-  btn(started?'Continue':'Play',play,'main'),btn('How to play',()=>howTo(title,showTitle)),btn('Settings',()=>settings(title,showTitle))])}
+  btn(started?'Continue':'Play',play,'main'),btn('Just weld: 8-inch',()=>go('weld')),btn('How to play',()=>howTo(title,showTitle)),btn('Settings',()=>settings(title,showTitle))])}
 // day or night shift: the lights are built for one or the other while loading, so picking the other one restarts the game
 function shiftPick(){const w=div('','uiShift'),cur=window.SHIFT==='day'?'day':'night';
  for(const[v,label,ic]of[['day','Day shift',I.sun],['night','Night shift',I.moon]]){const b=document.createElement('button');b.className=v===cur?'on':'';b.innerHTML=ic+label;b.setAttribute('aria-pressed',v===cur);
@@ -202,6 +205,9 @@ function settings(box,done){const rows=div('','uiPanel');
   for(const[k,t]of[['apprentice','Apprentice'],['journeyman','Journeyman']]){const b=document.createElement('button');b.className='uiTog';b.textContent=t;b.dataset.k=k;bs.push(b);w.appendChild(b);
    b.addEventListener('click',e=>{e.stopPropagation();SET.level=k;save();paint()})}
   paint();r.appendChild(w);rows.appendChild(r)}
+ {// lessons (Shad 15 Dec: "we can even have that turn on and off"): one quick line after each pass on why it went the way it did (play/lessons.js)
+  const r=div('<span>Lessons<br><small style="font-weight:500;color:#9aa3ad">One quick line after each pass: why it went right or wrong.</small></span>','uiRow'),b=document.createElement('button');b.className='uiTog';b.id='uiLes';const paint=()=>{b.classList.toggle('on',PLAY.lessons());b.textContent=PLAY.lessons()?'On':'Off'};
+  b.addEventListener('click',e=>{e.stopPropagation();SET.lessons=!PLAY.lessons();save();paint()});paint();r.appendChild(b);rows.appendChild(r)}
  {// graphics: light (phones) or the full look; changing it restarts the page
   const r=div('<span>High graphics<br><small style="font-weight:500;color:#9aa3ad">Glow, shadows, the whole crew. Restarts the game.</small></span>','uiRow'),b=document.createElement('button');b.className='uiTog';
   const hi=window.GFX!=='low';b.classList.toggle('on',hi);b.textContent=hi?'On':'Off';
@@ -250,12 +256,13 @@ JOBDEF.brush2.ban=r=>SPOTS(r.slagLeft,'slag off all round','slag left');JOBDEF.b
 
 // the welding jobs describe themselves (play/weld.js: __W.jobs[name]={title,on(),hint(),bar(),walk}); fill in titles as they load
 function jdef(n){const d=JOBDEF[n];if(window.__W&&__W.jobs&&__W.jobs[n]){const w=__W.jobs[n];d.t=w.title||d.t;d.walk=w.walk||d.walk}return d}
-function tracker(){const list=(PLAY.JOBS||[]).filter(n=>JOBDEF[n]&&JOBDEF[n].has()),cur=PLAY._bl;
+function tracker(){const list=(PLAY.JOBS||[]).filter(n=>JOBDEF[n]&&JOBDEF[n].has()&&(!window.WELDSIM||WELDSIM.SEQ.includes(n))),cur=PLAY._bl;
  let k,t,s,bar=null,done=false;const idx=list.findIndex(n=>!PLAY.job[n]);
  if(idx<0){k='Shift done';t='Weld\'s marked';s='The X-ray crew shoots it tonight.';done=true}
  else{const n=list[idx],d=jdef(n);k=`Job ${idx+1} of ${list.length}`;t=d.t;
   let on=false;try{on=!!d.on()}catch(e){}
   if(on){try{s=d.s()}catch(e){s=''}try{const b=d.bar&&d.bar();bar=b==null||isNaN(b)?null:b}catch(e){}}
+  else if(window.WELDSIM)s=WELDSIM.next(n);
   else s=cur&&cur!=='Step over the pipe'?TAP():((d.walk||'')+(/arrow/i.test(d.walk||'')?'':' Follow the orange arrow.')).trim();
   const prev=list[idx-1]&&PLAY.job[list[idx-1]],redo=list[idx-1]&&JOBDEF[list[idx-1]].redo;// a job Griff wants touched up still shows first
   if(prev&&redo&&redo(prev)&&!on){t=redo(prev);k=`Job ${idx} of ${list.length}`;s=cur&&/Touch|Buff/.test(cur)?TAP():'Griff found spots. Back to the open pipe end.'}}

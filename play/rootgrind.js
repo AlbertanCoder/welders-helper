@@ -190,7 +190,7 @@ function pose(dt){const ph=G.ph,s=Math.sin(ph),c=Math.cos(ph),brush=G.mode==='br
 // wire-brushes the hot pass on his own. Nothing goes into your hands. He takes the half of the joint on his side, 12 down to 6, back and
 // forth till it's clean, steps over the pipe and does the other half. His wheel wears the same bins the same way your thumb would.
 // your own weld, your own grinding (Shad 15 Dec: "you do all welding, grinding and brushing"): the crew hand only does it when a bot's welding
-const OWNG=()=>!!(window.RUNROD&&(RUNROD.RR.bot==null||RUNROD.RR.bot==='off')&&window.WELD&&WELD.G.bot==null&&!window.NO_OWN_RODS);
+const OWNG=()=>window.MODE==='weld'/* weld mode: you always grind your own */||!!(window.RUNROD&&(RUNROD.RR.bot==null||RUNROD.RR.bot==='off')&&window.WELD&&WELD.G.bot==null&&!window.NO_OWN_RODS);
 const crewRole=()=>!!(PLAY.welder&&PLAY.welder())&&!OWNG(),CRW=()=>window.CREWHAND&&CREWHAND.on()?CREWHAND:null;
 const EDGE=.15,HALF_MAX=60,wr=a=>Math.atan2(Math.sin(a),Math.cos(a));/* how far past 12 and 6 he runs into the other half (rad); most he spends on a half (s) */
 const inHalf=(ph,s)=>{const u=wr(ph)*s;return u>=-EDGE||u<=-Math.PI+EDGE};

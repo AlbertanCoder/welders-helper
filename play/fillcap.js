@@ -102,7 +102,7 @@ function end(n,r){const J=JS[n],f=r.faults.map(x=>({clock:x.clock,kind:x.kind,wh
 function jobs(dt){const W=window.WELD;if(!W)return;
  for(const n of['fill','cap']){const J=JS[n];if(J.skip){J.skip=false;show(n);paint(n,()=>PLAY.before(n==='fill'?'brush2':'buffcap')?0:1)}if(J.ph==='done')continue;
   if(J.ph==='idle'){if(!prevDone(n))continue;J.ph='amps';J.nag=2.5;J.said=0;if(window.AMPS)AMPS.A.need=true}
-  if(J.ph==='amps'&&!(window.AMPS&&AMPS.on())&&!PLAY.tool){J.nag-=dt;if(J.nag<=0){J.nag=24;PLAY.say(PLAY.welder()?`Helper: ${JB[n].want} on your truck for the ${n}, Griff.`:`Griff: The welder. ${JB[n].want} for the ${n}.`,5)}}
+  if(J.ph==='amps'&&!window.WELDSIM&&!(window.AMPS&&AMPS.on())&&!PLAY.tool){J.nag-=dt;if(J.nag<=0){J.nag=24;PLAY.say(PLAY.welder()?`Helper: ${JB[n].want} on your truck for the ${n}, Griff.`:`Griff: The welder. ${JB[n].want} for the ${n}.`,5)}}
   if(J.ph==='ready'&&!PLAY.tool){J.nag-=dt;if(J.nag<=0){J.nag=20;PLAY.say(PLAY.welder()?`Helper: ${JB[n].nm}'s yours, Griff. Get on the stinger.`:"Griff: I'm hooded up. Get over here with a rod.",4)}}
   if(J.bot!=null&&!PLAY.tool){if(J.ph==='amps'&&window.AMPS){AMPS.A.bot=J.bot;amps(n)}else if(J.ph==='ready')start(n)}
   if(J.ph==='weld'&&W.pass().name===n&&!(W.TH&&W.TH())&&(W.G.ph==='weld'||W.G.ph==='strike')){/* Griff weaves it himself: wall to wall, a hand's wobble, the amps you set */
@@ -111,6 +111,7 @@ function jobs(dt){const W=window.WELD;if(!W)return;
 W_.jobs.fill={get title(){return PLAY.welder()?'Run the fill':'Fill pass'},done:'Fill in',on:()=>['amps','ready','weld'].includes(JS.fill.ph),hint:()=>hint('fill'),bar:()=>bar('fill'),get walk(){return PLAY.welder()?'Walk to the welder on your truck.':'Walk to the welder on Griff\'s truck.'}};
 W_.jobs.cap={get title(){return PLAY.welder()?'Run the cap':'Cap pass'},done:'Cap in',on:()=>['amps','ready','weld'].includes(JS.cap.ph),hint:()=>hint('cap'),bar:()=>bar('cap'),get walk(){return PLAY.welder()?'Walk to the welder on your truck.':'Walk to the welder on Griff\'s truck.'}};
 function hint(n){const J=JS[n],want=JB[n].want;
+ if(window.WELDSIM&&J.ph!=='weld')return J.ph==='amps'?`${JB[n].nm} next. 8010 rods, remote to ${want} amps.`:`${JB[n].nm}. Hood down.`;
  if(J.ph==='amps')return PLAY._bl===`Set the amps: ${want}`?(TOUCHY()?'Tap the orange button.':'Press E.'):`Walk to the welder on ${PLAY.welder()?'your':'Griff\'s'} truck: ${want} amps.`;
  if(J.ph==='ready')return PLAY._bl===RUN_L[n]()?(TOUCHY()?'Tap the orange button.':'Press E.'):PLAY.welder()?`Back to the joint. Your ${n}.`:'Back to the joint. Griff\'s ready to strike.';
  const W=window.WELD;if(W&&W.G.gm)return(window.RUNROD&&RUNROD.card())||({rod:'Your helper\'s bringing you a rod.',strike:'Hood down.',stub:'Your helper\'s knocking your stub out.',final:'Your helper\'s knocking your stub out.',switch:'Over to the far side.'})[W.G.ph]||'Watch your puddle.';

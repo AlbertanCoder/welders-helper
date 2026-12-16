@@ -30,7 +30,7 @@ function at(A,ph){const f=((ph/TAU)%1+1)%1*NB-.5,k=Math.floor(f),a=f-k;return A[
 const list=a=>[...new Set(a)].slice(0,3).map(c=>c+" o'clock").join(', ').replace(/, ([^,]*)$/,' and $1');
 const clocksWhere=(A,f)=>{const s=new Set();for(let k=0;k<NB;k++)if(f(A[k],k))s.add(clockOf(phOfBin(k)));return[...s].sort((a,b)=>a-b)};
 const pick=a=>a[Math.floor(Math.random()*a.length)],ease=f=>f<.5?2*f*f:1-2*(1-f)*(1-f);
-const crewRole=()=>!!(PLAY.welder&&PLAY.welder()),CRW=()=>window.CREWHAND&&CREWHAND.on()?CREWHAND:null;
+const crewRole=()=>!!(PLAY.welder&&PLAY.welder())&&window.MODE!=='weld'/* weld mode: you brush and buff your own */,CRW=()=>window.CREWHAND&&CREWHAND.on()?CREWHAND:null;
 const atJoint=()=>Math.abs(S.x)>.2&&Math.abs(S.x)<2.6&&S.z>-2.1&&S.z<1.6;
 const gapM=ph=>{const F=window.__F;let g=F&&F.gapAt?F.gapAt(ph):1.6;if(!(g>.2&&g<6))g=1.6;return g/1000};
 // the bead's crown off the pipe's centre (play/fillcap.js: the fill's toes sit base under the pipe's outside, its crown over them; the

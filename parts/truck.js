@@ -52,7 +52,11 @@ PARTS.rig=function(){
  // black plastic on phones; this one has a lit band of snow and a few site lights on the horizon, so chrome and the paint's edges catch light.
  const ENV=canvasTex(512,256,(d,w,h)=>{const gr=d.createLinearGradient(0,0,0,h);
   for(const[t,c]of DAY?[[0,'#6f7c90'],[.4,'#aeb8c6'],[.49,'#e4e8ee'],[.52,'#f2f3f4'],[.6,'#c8ccd2'],[1,'#8e9298']]:[[0,'#030408'],[.4,'#0a0d14'],[.475,'#2a2926'],[.495,'#e8dcc4'],[.51,'#b8b0a2'],[.53,'#6e6c6a'],[.7,'#55565a'],[1,'#2c2d30']])gr.addColorStop(t,c);
-  d.fillStyle=gr;d.fillRect(0,0,w,h);if(DAY)return;
+  d.fillStyle=gr;d.fillRect(0,0,w,h);
+  if(DAY){/* a winter day to reflect: blue overhead, a bright band low down, a dark spruce line, snow with the truck's own shadow under it (it was a blank pale sky: chrome read as white plastic, glass as grey card) */
+   const g=d.createLinearGradient(0,0,0,h);for(const[t,c]of[[0,'#27456f'],[.22,'#4a73a6'],[.38,'#a9c3dd'],[.455,'#eef3f8'],[.5,'#f4f5f6'],[.515,'#b9c1cf'],[.62,'#8b94a6'],[.8,'#3c414b'],[1,'#17191d']])g.addColorStop(t,c);d.fillStyle=g;d.fillRect(0,0,w,h);
+   let q=7;const r=()=>(q=(q*16807)%2147483647)/2147483647;d.fillStyle='#10150f';for(let x=-6;x<w+6;x+=5+r()*7){const th=h*(.07+r()*.13)*(.7+.3*Math.sin(x*.021+1)),b=3.5+r()*3.5;d.beginPath();d.moveTo(x-b,h*.502);d.lineTo(x-b*.45,h*.5-th*.55);d.lineTo(x,h*.5-th);d.lineTo(x+b*.45,h*.5-th*.55);d.lineTo(x+b,h*.502);d.fill()}d.fillRect(0,h*.462,w,h*.042);
+   const sg=d.createRadialGradient(w*.62,h*.3,0,w*.62,h*.3,34);sg.addColorStop(0,'#fff');sg.addColorStop(.25,'rgba(255,246,226,.9)');sg.addColorStop(1,'rgba(255,240,214,0)');d.fillStyle=sg;d.fillRect(w*.5,0,w*.25,h*.48);return}
   for(const[u,v,r,a]of[[.06,.48,22,1],[.2,.47,14,1],[.31,.465,18,1],[.45,.48,10,1],[.55,.475,30,1],[.7,.47,14,1],[.8,.48,10,1],[.92,.47,22,1],[.4,.2,70,.1],[.85,.25,50,.08]]){const g=d.createRadialGradient(u*w,v*h,0,u*w,v*h,r);g.addColorStop(0,`rgba(255,236,200,${a})`);g.addColorStop(1,'rgba(255,236,200,0)');d.fillStyle=g;d.fillRect(u*w-r,v*h-r,2*r,2*r)}});
  ENV.mapping=T.EquirectangularReflectionMapping;
  M.tk_paint=fx(new T.MeshPhysicalMaterial({envMap:ENV,map:tx('truck_paint_diff.jpg',1,true),roughnessMap:tx('truck_paint_rough.jpg',1),normalMap:tx('truck_paint_nor.jpg',1),normalScale:new T.Vector2(.12,.12),roughness:.9,metalness:.25,clearcoat:.75,clearcoatRoughness:.16}),{vary:1,chip:.45,chipCh:'g'});
@@ -77,7 +81,16 @@ PARTS.rig=function(){
  M.tk_tire=fx(new T.MeshStandardMaterial({color:0x161616,roughness:.88,normalMap:tx('truck_rubber_nor.jpg',3),normalScale:new T.Vector2(.8,.8)}),{top:.85,mud:[.13,.115,.1],salt:.55,snow:0});
  M.tk_dark=new T.MeshStandardMaterial({color:0x0b0b0c,roughness:.9,side:T.DoubleSide});// wheel wells, under the truck
  M.tk_frit=new T.MeshStandardMaterial({color:0x08090a,roughness:.6,side:T.DoubleSide});
- M.tk_glass=new T.MeshPhysicalMaterial({envMap:ENV,color:0x020304,roughness:.05,metalness:.2,clearcoat:1,clearcoatRoughness:.05,side:T.DoubleSide});
+ M.tk_glass=new T.MeshPhysicalMaterial({envMap:ENV,color:0x020304,roughness:.03,metalness:0,reflectivity:.85,clearcoat:1,clearcoatRoughness:.05,side:T.DoubleSide});
+ // winter glass: the dark cab behind it with the seat backs, frost creeping up from the rubber, road film, a wiped patch on the windshield
+ M.tk_glass.onBeforeCompile=sh=>{sh.vertexShader=sh.vertexShader.replace('#include <common>','#include <common>\nvarying vec3 gP,gN;').replace('#include <begin_vertex>','#include <begin_vertex>\ngP=transformed;gN=objectNormal;');
+  sh.fragmentShader=sh.fragmentShader.replace('#include <common>','#include <common>\nvarying vec3 gP,gN;\n'+NOISE).replace('#include <output_fragment>',`{vec3 an=abs(normalize(gN));float front=smoothstep(.45,.75,an.x),n=tkN(gP*9.),f=tkN(gP*46.),hy=gP.y-1.36;
+   float seat=0.;for(int i=0;i<2;i++){float c=i==0?3.42:2.62;seat=max(seat,smoothstep(.17,.13,abs(gP.x-c+hy*.22))*smoothstep(.40,.34,hy));}seat=max(seat,smoothstep(.10,.075,abs(abs(gP.z)-.42))*smoothstep(.42,.36,hy)*front);
+   float film=.5+.5*tkN(vec3(gP.x*5.,gP.y*2.,gP.z*5.)),depth=mix(.30,.75,smoothstep(.0,.5,hy));
+   outgoingLight*=mix(depth,depth*.45,seat*(1.-.3*front))*film;
+   float frost=smoothstep(.17,.0,hy+(n-.5)*.16)*(.35+.65*f);float w=front*smoothstep(.2,.5,tkN(gP*3.)+hy*.4)*.18;
+   outgoingLight=mix(outgoingLight,vec3(.50,.55,.62)*mix(.12,1.,1.-tkNight),clamp(frost*.8+w*f,0.,1.));}
+  #include <output_fragment>`).replace('void main() {','uniform float tkNight;\nvoid main() {');sh.uniforms.tkNight=NIGHT};M.tk_glass.customProgramCacheKey=()=>'tkglass1';
  M.tk_glow_head=new T.MeshBasicMaterial({color:new T.Color(3.4,3.4,3.7)});M.tk_glow_drl=new T.MeshBasicMaterial({color:new T.Color(2.4,2.5,2.8)});
  M.tk_glow_amber=new T.MeshBasicMaterial({color:new T.Color(3,1.25,.08)});M.tk_glow_tail=new T.MeshBasicMaterial({color:new T.Color(2.6,.07,.04)});
  M.tk_lens=new T.MeshPhysicalMaterial({envMap:ENV,color:0xa4aab2,roughness:.05,metalness:.9,clearcoat:1});// chrome reflector behind clear lens
@@ -158,10 +171,10 @@ PARTS.rig=function(){
   add('tk_chrome',new T.BoxGeometry(1.66,.016,.02),V(3.63,1.428,sd*.997));// chrome beltline strip (Platinum)
   // hood-to-fender shut line and the cowl
   {const pts=[];for(let x=4.6;x<=6.6;x+=.1)pts.push(V(x,yt(x)+.015*(1-Math.pow(.86/ww(x),2))+.002,sd*.86));add('tk_dark',new T.TubeGeometry(new T.CatmullRomCurve3(pts),20,.004,4))}
-  // fender vent behind the front wheel: chrome frame, dark slots
-  {const s=new T.Shape();s.moveTo(5.0,.95);s.lineTo(5.36,.95);s.lineTo(5.42,1.11);s.lineTo(5.08,1.11);s.lineTo(5.0,.95);
-   add('tk_chrome',ext(s,.02,.008,2),V(0,0,sd*(ww(5.2)+.004)));
-   for(let i=0;i<3;i++)addN('tk_dark',new T.BoxGeometry(.3,.022,.006),V(5.215+i*.02,.985+i*.045,sd*(ww(5.2)+.016)))}}
+  // fender vent behind the front wheel: a slim black one (the big chrome one read as a white slab stuck on the side)
+  {const s=new T.Shape();s.moveTo(5.08,1.0);s.lineTo(5.33,1.0);s.lineTo(5.36,1.075);s.lineTo(5.11,1.075);s.lineTo(5.08,1.0);
+   add('tk_trim',ext(s,.01,.004,2),V(0,0,sd*(ww(5.2)+.002)));
+   for(let i=0;i<3;i++)addN('tk_dark',new T.BoxGeometry(.22,.009,.004),V(5.205+i*.013,1.017+i*.021,sd*(ww(5.2)+.009)))}}
  add('tk_trim',new T.BoxGeometry(.06,.035,1.7),V(4.53,1.405,0));
  // ---------- front: 2011-16 Super Duty Platinum. Huge chrome grille (heavy surround, two thick bars, fine chrome mesh), tall stacked
  // headlamps with chrome reflectors and amber parking and side lamps, chrome bumper with a black lower valance and fogs. No badges.
@@ -488,9 +501,13 @@ PARTS.rig=function(){
  // leads: off the reels, over the tailgate, across the snow to the hoarding; ground lead to the pipe
  // each lead comes off the bottom of its drum, along the bed, up over the tailgate cap, down the tailgate and bumper, then away on the snow
  const lm=M.tk_lead,drape=(x,z)=>[[x,1.13,z],[x-.3,.996,z],[.2,.996,z+.01],[.11,1.12,z+.01],[.085,1.37,z+.02],[.03,1.44,z+.02],[-.04,1.425,z+.025],[-.072,1.28,z+.03],[-.078,.95,z+.035],[-.1,.74,z+.04],[-.19,.676,z+.05],[-.26,.664,z+.06],[-.32,.55,z+.07],[-.42,.25,z+.08]].map(p=>W(...p));
- const lead=(pts)=>{const m=new T.Mesh(new T.TubeGeometry(new T.CatmullRomCurve3(pts,false,'centripetal'),220,.018,6),lm);m.castShadow=true;scene.add(m)};
- lead([...drape(.75,.42),W(-.7,.03,.6),V(6.2,.03,-.2),V(3.5,.03,1.2),V(1.9,.03,.6),V(1.0,.3,.6)]);
- lead([...drape(1.55,.6),W(-.8,.03,.85),V(6.6,.03,-1.4),V(4.2,.03,-1.6),V(1.8,.03,-2.3),V(.6,.04,-1.9),V(.18,PY,-1.85)]);
+ /* slack: between two points on the snow the lead wanders the way it fell; coil: a couple of loose turns dropped behind the truck */
+ const slack=(pts,sd)=>{const o=[];for(let i=0;i<pts.length;i++){o.push(pts[i]);const a=pts[i],b=pts[i+1];if(!b||a.y>.06||b.y>.06)continue;const d=b.clone().sub(a),L=d.length();if(L<.9)continue;const n=Math.max(2,Math.round(L/.62)),nx=-d.z/L,nz=d.x/L;
+   for(let k=1;k<n;k++){const u=k/n,w=Math.sin(Math.PI*u)*(.13*Math.sin(k*1.9+sd)+.08*Math.sin(k*3.7+sd*2.3))*Math.min(1,L/2.5);o.push(V(a.x+d.x*u+nx*w,.022+.006*Math.sin(k*2.1+sd),a.z+d.z*u+nz*w))}}return o};
+ const coil=(c,r,n,a0)=>{const o=[];for(let i=0;i<=n*9;i++){const a=a0+i/9*Math.PI*2,q=r*(1+.10*Math.sin(i*1.3)+.05*Math.sin(i*2.9));o.push(V(c.x+Math.cos(a)*q,.022+.0021*i,c.z+Math.sin(a)*q*.86))}return o};
+ const lead=(pts,sd)=>{pts=slack(pts,sd||1);const m=new T.Mesh(new T.TubeGeometry(new T.CatmullRomCurve3(pts,false,'centripetal'),Math.min(420,pts.length*9),.0125,7),lm);m.castShadow=true;scene.add(m)};
+ lead([...drape(.75,.42),W(-.7,.03,.6),...coil(W(-1.25,0,.35),.34,2,-.4),V(6.2,.03,-.2),V(3.5,.03,1.2),V(1.9,.03,.6),V(1.0,.3,.6)],1.4);
+ lead([...drape(1.55,.6),W(-.8,.03,.85),V(6.6,.03,-1.4),V(4.2,.03,-1.6),V(1.8,.03,-2.3),V(.6,.04,-1.9),...(window.MODE==='weld'?[V(PR+.2,PY-.36,-1.74),V(PR+.13,PY-.12,-1.755),V(PR*.913+.085,PY+PR*.41-.05,-1.79),V(PR*.913+.062,PY+PR*.41-.016,-1.826)]:[V(.18,PY,-1.85)])],4.2);
  // diesel exhaust off the truck's own tailpipe (it idles all shift), passenger side behind the rear wheels
  const TP=W(.0,.36,.62),tv=[];for(let i=0;i<10;i++){const s=new T.Sprite(new T.SpriteMaterial({map:vm,transparent:true,depthWrite:false,opacity:0,color:0xa8acb4}));s.userData={l:i/10*3};scene.add(s);tv.push(s)}
  const back=W(-1,0,0).sub(W(0,0,0));

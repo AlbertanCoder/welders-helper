@@ -25,7 +25,7 @@ R.setPixelRatio(Math.min(devicePixelRatio||1,CAP||LOW?1:1.5));R.physicallyCorrec
 document.body.prepend(R.domElement);
 const scene=new T.Scene(),FOG=new T.Color(0x23272f);scene.background=FOG;scene.fog=new T.FogExp2(FOG,+(QS.get('fog')||.03));
 const cam=new T.PerspectiveCamera(62,1,.05,400);scene.add(cam);
-const PR=.1619,PY=.66,JL=12,SZ=+(QS.get('sz')||-10);// NPS 12 pipe radius, pipe centre height on the skids, joint length
+const PR=window.PIPE===8?.10954:.1619,PY=.66,JL=12,SZ=+(QS.get('sz')||-10);// pipe radius: NPS 8 for the weld, NPS 12 for the crew day (play.html sets PIPE); pipe centre height on the skids, joint length
 const rnd=(a,b)=>a+Math.random()*(b-a),clamp=(v,a,b)=>Math.max(a,Math.min(b,v)),lerp=(a,b,t)=>a+(b-a)*t;
 let seed=7;const srnd=(a,b)=>{seed=(seed*16807)%2147483647;return a+(seed/2147483647)*(b-a)};// repeatable layout
 // ---------- textures and materials
@@ -489,7 +489,7 @@ async function boot(){
   const custom=m.onBeforeCompile&&m.onBeforeCompile!==T.Material.prototype.onBeforeCompile;if(custom||!m.isMeshStandardMaterial)continue;
   if(m.normalMap||m.bumpMap){m.normalMap=null;m.bumpMap=null;m.needsUpdate=true}if(m.isMeshPhysicalMaterial){m.clearcoat=0;m.sheen=0;m.transmission=0;m.clearcoatNormalMap=null;m.needsUpdate=true}}})}
  if(PLAY){window.WARMING=true;PLAY.start();if(LOW)slim();if(window.whLoadStep)whLoadStep('Loading the site… getting the picture ready');await warmUp();window.WARMING=false}else if(!CAP){try{R.compile(scene,cam)}catch(e){}let last=performance.now();const loop=now=>{const dt=Math.min(.05,(now-last)/1000);last=now;step(dt);requestAnimationFrame(loop)};requestAnimationFrame(loop)}
- document.getElementById('load').style.opacity=0;setTimeout(()=>document.getElementById('load').remove(),700);
+ {const l=document.getElementById('load').style;l.opacity=0;l.pointerEvents='none'}/* it swallowed the first touch while it faded */setTimeout(()=>document.getElementById('load').remove(),700);
  window.ready=true}
 function resize(){const w=innerWidth,h=innerHeight;R.setSize(w,h);cam.aspect=w/h;cam.fov=w/h<1?78:62;cam.updateProjectionMatrix();if(comp){comp.setSize(w,h);bloom.resolution.set(w/2,h/2)}}
 addEventListener('resize',resize);// iPhone: the size can lag a rotation, so check again once it settles

@@ -14,7 +14,7 @@
 <meta name="apple-mobile-web-app-title" content="Weld Helper">
 <meta name="description" content="Welder's Helper: a hands-on pipeline welding helper game. Buff the bevel, signal the joint in. Play on a phone, either way up, or on a computer.">
 <script>if('serviceWorker' in navigator)addEventListener('load',()=>navigator.serviceWorker.register('sw.js'))</script>
-<script>window.WH_VER='f2f2ab019d';document.addEventListener('visibilitychange',()=>{if(document.hidden)return;fetch('version.json',{cache:'no-store'}).then(r=>r.json()).then(v=>{if(v.ver&&v.ver!==WH_VER&&!(window.PLAY&&PLAY.tool))location.reload()}).catch(()=>{})})</script>
+<script>window.WH_VER='c27a075078';document.addEventListener('visibilitychange',()=>{if(document.hidden)return;fetch('version.json',{cache:'no-store'}).then(r=>r.json()).then(v=>{if(v.ver&&v.ver!==WH_VER&&!(window.PLAY&&PLAY.tool))location.reload()}).catch(()=>{})})</script>
 
 <style>
 html,body{margin:0;height:100%;background:#07090c;color:#f2efe8;font:15px/1.35 system-ui,-apple-system,"Segoe UI",sans-serif;overflow:hidden;touch-action:none;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
@@ -54,7 +54,10 @@ window.GFX=(()=>{const q=new URLSearchParams(location.search).get('gfx');if(q)re
 // day or night shift, picked on the title card and saved (wh-settings.shift); ?shift=day|night overrides. Parts read window.SHIFT while they build.
 window.SHIFT=(()=>{const q=new URLSearchParams(location.search).get('shift');if(q==='day'||q==='night')return q;try{const s=JSON.parse(localStorage.getItem('wh-settings')||'{}');if(s.shift==='day')return'day'}catch(e){}return'night'})();
 // helper or welder (Shad, 11 Dec: "you can pick if you want to be a welder or the welder helper"): ?role= for tests, else the saved pick
-window.ROLE=(()=>{const q=new URLSearchParams(location.search).get('role');if(q==='welder'||q==='helper')return q;try{const s=JSON.parse(localStorage.getItem('wh-settings')||'{}');if(s.role==='welder')return'welder'}catch(e){}return'helper'})();</script>
+// the weld (8-inch, opens the game) or the crew day (12-inch, helper or welder). ?mode=weld|crew, else a ?role= or ?at= link means the crew day, else the saved pick
+window.MODE=(()=>{const q=new URLSearchParams(location.search),m=q.get('mode');if(m==='weld'||m==='crew')return m;if(q.has('role')||q.has('at')||q.has('step')||q.has('bench'))return'crew';try{const s=JSON.parse(localStorage.getItem('wh-settings')||'{}');if(s.mode==='crew')return'crew'}catch(e){}return'weld'})();
+window.PIPE=(()=>{const q=+new URLSearchParams(location.search).get('pipe');return q===8||q===12?q:window.MODE==='weld'?8:12})();window.PIPE_K=window.PIPE===8?8.625/12.75:1;/* the way round against 12-inch: rods a side go by it */
+window.ROLE=window.MODE==='weld'?'welder':(()=>{const q=new URLSearchParams(location.search).get('role');if(q==='welder'||q==='helper')return q;try{const s=JSON.parse(localStorage.getItem('wh-settings')||'{}');if(s.role==='welder')return'welder'}catch(e){}return'helper'})();</script>
 <script>// the loading screen says what it's doing, shows any problem in plain words, and offers a way out if it stalls or the phone drops the picture
 (function(){let last=Date.now(),msg='Loading the site…';
 const B='<div style="margin-top:14px;display:flex;gap:10px;justify-content:center;flex-wrap:wrap"><button class="btn" style="position:static" onclick="location.reload()">Reload</button><button class="btn" style="position:static" onclick="whFresh()">Clear saved copy and reload</button></div>';
@@ -89,7 +92,7 @@ const iv=setInterval(()=>{if(window.ready){clearInterval(iv);return}if(Date.now(
 <script src="play/torch.js"></script>
 <script src="play/preheat.js"></script>
 <script src="play/welder.js"></script><script src="play/weld.js"></script><script src="play/tack.js"></script><script src="play/hotpass.js"></script><script src="play/rodpad.js"></script><script src="play/beadlog.js"></script><script src="play/runrod.js"></script><script src="play/arcsound.js"></script><script src="play/rodchange.js"></script><script src="play/hood.js"></script><script src="play/fillcap.js"></script><script src="play/grindeye.js"></script><script src="play/rootgrind.js"></script><script src="play/lookin.js"></script><script src="play/capjobs.js"></script>
-<script src="play/weldcard.js"></script>
+<script src="play/weldcard.js"></script><script src="play/film.js"></script><script src="play/stand.js"></script><script src="play/cutaway.js"></script><script src="play/lessons.js"></script><script src="play/weldsim.js"></script>
 <script src="play/crewhand.js"></script><script src="play/fitup.js"></script>
 <script src="play/crew_jobs.js"></script>
 <script src="play/runoff.js"></script>

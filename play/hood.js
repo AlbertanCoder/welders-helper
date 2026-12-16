@@ -41,7 +41,7 @@ const quad=()=>new T.PlaneGeometry(1,1);
 const SN=window.LOW_GFX?50:80,SPK=[],SP=new Float32Array(SN*6),SS=new Float32Array(SN*2);let spi=0;
 function build(){HS=new T.Scene();HC=new T.PerspectiveCamera();HC.matrixAutoUpdate=false;NS=W().N+1;
  HD=new Float32Array(NS*2*4);HT=new T.DataTexture(HD,NS,2,T.RGBAFormat,T.FloatType);HT.magFilter=HT.minFilter=T.NearestFilter;HT.needsUpdate=true;
- U={uA:{value:V(0,0,0)},uF:{value:V(0,0,0)},uE:{value:V(0,0,0)},uI:{value:0},uFl:{value:0},uLift:{value:1},uT:{value:0},uH:{value:HT},uSide:{value:0},uKH:{value:.0012},uPw:{value:1},uPh:{value:0},uPx:{value:0},uBal:{value:0},uRun:{value:0},uSag:{value:0},uCh:{value:0},uRL:{value:.1},uRH:{value:0},uTv:{value:V(0,1,0)}};
+ U={uA:{value:V(0,0,0)},uF:{value:V(0,0,0)},uE:{value:V(0,0,0)},uI:{value:0},uFl:{value:0},uLift:{value:1},uT:{value:0},uH:{value:HT},uSide:{value:0},uKH:{value:.0012},uPw:{value:1},uPh:{value:0},uPx:{value:0},uBal:{value:0},uRun:{value:0},uSag:{value:0},uCh:{value:0},uRL:{value:.1},uRH:{value:0},uTv:{value:V(0,1,0)},uWv:{value:0}};
  const jf=new T.Group();jf.name='hood joint';HS.add(jf);M.jf=jf;
  // pipe ends: dull scale outside, ground bright on the bevel with the wheel's fine scratches running round the joint
  M.steel=new T.Mesh(steelGeo(),mat(`void main(){float z=abs(vU.y),bev=step(z,${(HW+.00005).toFixed(5)});vec3 N=normalize(vN);
@@ -55,18 +55,19 @@ function build(){HS=new T.Scene();HC=new T.PerspectiveCamera();HC.matrixAutoUpda
   vec3 L=uA-vP;float d2=dot(L,L);c+=vec3(.85,.95,.9)*ed*uI*(.8*pow(5.e-5/(d2+5.e-5),1.7)+uLift*.030*step(z,.0015)*pow(6.e-4/(d2+6.e-4),1.6))*smoothstep(.25,.85,ns(vec2(vU.x*420.,z*9000.)))*1.3;
   gl_FragColor=vec4(c,1.);}`,{side:T.DoubleSide}));jf.add(M.steel);
  // the bead: the game's own ribbons (their shape is the weld you ran), with ripples, dark glassy slag along the toes, and their heat
- M.bead=[1,2].map(s=>{const m=new T.Mesh(W().BEAD[s-1].g,mat(`uniform sampler2D uH;uniform float uSide;uniform vec3 uTv;
+ // M.bead is the pass you're on, M.under the cold one below it (uUn 1: no heat, brushed, and it runs on ahead of the rod)
+ const beads=un=>[1,2].map(s=>{const m=new T.Mesh(W().BEAD[s-1].g,mat(`uniform sampler2D uH;uniform float uSide,uUn,uWv;uniform vec3 uTv;
   void main(){vec3 N=normalize(vN);if(dot(N,uE-vP)<0.)N=-N;float v=vU.y*2.-1.,q=vU.x*4.2+(1.-v*v)*2.1+fb(vU*vec2(1.1,2.2))*3.1,r=sin(q*6.283)*.5+sin(q*2.7+1.)*.25,toe=smoothstep(.5,.97,abs(v)),lump=fb(vU*vec2(5.,7.));float sv=sin(abs(v)*1.5708);if(sv>1.02-.36*fb(vec2(vU.x*1.9,v>0.?3.:17.))*(.45+1.1*ns(vec2(vU.x*.55,v>0.?5.:11.))))discard;
-  vec3 cq=vP-uA;float al=dot(cq,uTv);if(dot(cq,cq)<4.e-4&&al>-.0010-.0022*sv*sv+.0016*(lump-.5))discard;
-  float hx=clamp(vU.x/${(W().SPAN*PR/.0055).toFixed(4)},0.,1.)*${(NS-1).toFixed(1)},hi=floor(hx),hf=hx-hi;float h=mix(texture2D(uH,vec2((hi+.5)/${NS.toFixed(1)},uSide)).r,texture2D(uH,vec2((min(hi+1.,${(NS-1).toFixed(1)})+.5)/${NS.toFixed(1)},uSide)).r,hf);
+  vec3 cq=vP-uA;float al=dot(cq,uTv);if(uUn<.5&&dot(cq,cq)<4.e-4&&al>-.0010-(.0022+.0052*uWv)*sv*sv+(.0016+.0016*uWv)*(lump-.5))discard;/* a weave freezes at its toes first: the front curves back */
+  float hx=clamp(vU.x/${(W().SPAN*PR/.0055).toFixed(4)},0.,1.)*${(NS-1).toFixed(1)},hi=floor(hx),hf=hx-hi;float h=mix(texture2D(uH,vec2((hi+.5)/${NS.toFixed(1)},uSide)).r,texture2D(uH,vec2((min(hi+1.,${(NS-1).toFixed(1)})+.5)/${NS.toFixed(1)},uSide)).r,hf)*(1.-uUn)*(1.-uWv*(.10+.42*sv*sv*sv));
   vec3 tg=normalize(cross(N,vec3(0.,0.,1.)));N=normalize(N+tg*r*(.10+.22*ns(vec2(vU.x*.7,4.)))+vec3(lump-.5)*.5);
-  vec3 b=mix(vec3(.10,.10,.10)*(.5+lump),vec3(.03),toe*.8);
+  vec3 b=mix(vec3(mix(.10,.30,uUn))*(.5+lump),vec3(mix(.03,.10,uUn)),toe*.8);
   vec3 c=lit(vP,N,b,mix(.5,.9,toe)*(.3+1.1*lump));
   float eg=smoothstep(.0,.16,sv-(.82-.46*fb(vec2(vU.x*1.7,v>0.?2.:13.))*(.4+1.2*ns(vec2(vU.x*.6,v>0.?6.:15.))))),cr=smoothstep(.47,.60,fb(vU*vec2(1.5,2.4)+3.))*(1.-smoothstep(.72,.98,h)*.6);/* slag crusting over it: dark along ragged edges and in patches, the heat showing between and through the ripples */
   h*=(1.-.45*eg)*(1.-.30*cr)*(1.+.14*(lump-.5)+.035*r);c*=1.-.5*eg;c+=hot(h);{float hl=abs(fract(q*.5+.35*lump)-.5)*2.;c+=vec3(.55,.20,.14)*h*h*smoothstep(.10,.0,hl)*smoothstep(.35,.75,ns(vec2(vU.x*1.3,v*3.)))*smoothstep(.45,.9,h);}/* fine bright wrinkles where the slag's skinning over */
   // slag still running: a bright thread down each toe, just behind the puddle
   vec3 L=uA-vP;float d2=dot(L,L);c+=vec3(1.,.82,.7)*uI*smoothstep(.10,.0,abs(abs(v)-.86+.10*(ns(vec2(vU.x*3.,v>0.?2.:7.))-.5)))*2.4*pow(5.e-5/(d2+5.e-5),2.2)*smoothstep(.25,.7,ns(vec2(vU.x*5.-uT*.4,v>0.?1.:5.)));
-  gl_FragColor=vec4(c,1.);}`,{side:T.DoubleSide,uniforms:Object.assign({},U,{uSide:{value:s===1?.25:.75}}),vertexShader:VS.replace('void main(){','float b1(float x){return fract(sin(x*91.7)*43758.5);}float bn(float x){float i=floor(x),f=fract(x);f=f*f*(3.-2.*f);return mix(b1(i),b1(i+1.),f);}void main(){vec3 bp=position;bp.z=bp.z*(.94+.30*(bn(uv.x*.83)-.5)+.16*(bn(uv.x*.31+4.)-.5))+.0007*(bn(uv.x*.47+9.)-.5);').replace('vec4(position,1.)','vec4(bp,1.)')}));m.frustumCulled=false;jf.add(m);return m});
+  gl_FragColor=vec4(c,1.);}`,{side:T.DoubleSide,uniforms:Object.assign({},U,{uSide:{value:s===1?.25:.75},uUn:{value:un}}),vertexShader:'attribute vec2 aH;'+VS.replace('void main(){','float b1(float x){return fract(sin(x*91.7)*43758.5);}float bn(float x){float i=floor(x),f=fract(x);f=f*f*(3.-2.*f);return mix(b1(i),b1(i+1.),f);}void main(){vec3 bp=position;bp.z=bp.z*(.94+.30*(bn(uv.x*.83)-.5)+.16*(bn(uv.x*.31+4.)-.5))+.0007*(bn(uv.x*.47+9.)-.5);').replace('vec4(position,1.)','vec4(bp,1.)').replace(/\buv\b/g,'aH')}));m.frustumCulled=false;jf.add(m);return m});M.bead=beads(0);M.under=beads(1);for(const m of M.under)m.visible=false;
  // the puddle: a white pool filling the groove, swirling, going to dull red at the back. The keyhole is a black bite out of its front edge with
  // a bright melting rim: that edge is what you steer by. uv in mm: x across, y along (+ is the way you're travelling), the rod's tip at 0
  M.pud=new T.Mesh(quad(),mat(`uniform float uKH,uPh,uPx,uCh,uBal,uRun,uSag,uPw;
@@ -131,12 +132,12 @@ function hand(dt,G,arc){if(!(dt>0))return;H.t+=dt;const r=RR()||{},n=W().pass?W(
  H.ph+=dt*TAU*(1.9+.8*vn(t*.6,1));const A=(wv?.12:.20)*(.65+.55*vn(t*.5,2)),wh=n==='hot'?1.5:.32+.9*clamp((kh-2.2)/1.2,0,1);
  const x=A*Math.sin(H.ph)+.17*vn(t*.8,3)+.07*vn(t*9,4),y=wh*(Math.pow(.5+.5*Math.sin(H.ph*.5+.8),2)-.3)+.25*vn(t*1.3,5);H.x=x*.001;H.y=y*.001;H.up=(.45+.45*vn(t*1.1,6)+.2*Math.max(0,y))*.001;const sg=G.side===2?-1:1;H.px=((r.lag||0)*1.35-(r.off||0))*1000*sg*(wv?0:1)+x*.3;H.bal=(r.bal||0)*sg;H.lng=arc?r.lng||0:0;H.up+=.0016*H.lng;if(window.RODPAD&&arc)H.up-=.0004*Math.max(0,RODPAD.push);
  const tx=r.down?r.tx:null;if(tx!=null){if(H.tx==null)H.tx=tx;H.lx+=((tx-H.tx)-H.lx)*(1-Math.exp(-dt*14));H.tx+=(tx-H.tx)*(1-Math.exp(-dt*1.8))}else{H.tx=null;H.lx*=Math.exp(-dt*5)}
- const c=Math.abs(W().phAt(G.side||1,G.u)),th=clamp(H.lx/(r.stuck?90:150),-.55,.55);H.lean=-.085*A/.62*Math.sin(H.ph+.5)+.05*vn(t*.45,7)+th+.20*H.bal;H.drag=(window.RODPAD&&(n==='root'||n==='bays')?.02+RODPAD.ang*.016:.10+.34*Math.pow(Math.sin(clamp(c,0,Math.PI)),1.5))+.10*vn(t*.37,8)+.055*Math.sin(H.ph*.5);
+ const c=Math.abs(W().phAt(G.side||1,G.u)),th=clamp(H.lx/(r.stuck?90:150),-.55,.55);H.lean=-.085*A/.62*Math.sin(H.ph+.5)+.05*vn(t*.45,7)+th+.20*H.bal;H.drag=(window.RODPAD&&n!=='tack'?.02+RODPAD.ang*.016:.10+.34*Math.pow(Math.sin(clamp(c,0,Math.PI)),1.5))+.10*vn(t*.37,8)+.055*Math.sin(H.ph*.5);
  H.ch+=(((arc&&r.chill)||0)-H.ch)*(1-Math.exp(-dt*6));const sh=clamp((.125-(G.rodLen||0))/.075,0,1)*.62,st=r.stuck?Math.min(1,.15+r.stuck.t*.45):0;H.rh+=(Math.max(arc?sh*sh:0,st)-H.rh)*(1-Math.exp(-dt*(r.stuck?3:1.5)));
  // now and then it spits: a bang, a brighter flash and a shower
  H.pop-=dt;if(arc&&H.pop<=0){H.pop=.5+Math.random()*2.3;const k=.5+Math.random();burst(6+k*9|0,1.25);fl=1.5+.4*k;flT=.05;window.ARCSND&&ARCSND.pop(.5+.5*k);HOOD.pops=(HOOD.pops||0)+1}
  if(H.wasStuck&&!r.stuck&&(r.sticks||0)>0){burst(14,1);window.ARCSND&&ARCSND.snap();HOOD.snaps=(HOOD.snaps||0)+1}H.wasStuck=!!r.stuck;
- if(window.ARCSND&&G.gm)ARCSND.set({on:arc,kh:n==='root'||n==='tack'||n==='bays'?kh:.9,chill:H.ch,stuck:!!r.stuck,lng:H.lng,push:window.RODPAD&&(n==='root'||n==='bays')?.12+.85*Math.max(0,RODPAD.over||0)+.2*Math.max(0,RODPAD.push):.15})}
+ if(window.ARCSND&&G.gm)ARCSND.set({on:arc,kh:n==='root'||n==='tack'||n==='bays'?kh:.9,chill:H.ch,stuck:!!r.stuck,lng:H.lng,push:window.RODPAD&&n!=='tack'?.12+.85*Math.max(0,RODPAD.over||0)+.2*Math.max(0,RODPAD.push):.15})}
 function burst(n,v){frame(W().G);for(let i=0;i<n;i++){const s=SPK[spi=(spi+1)%SN];s.p.copy(_a);s.v.set(Math.random()-.5,Math.random()-.5,Math.random()-.5).multiplyScalar(1.7).addScaledVector(_n,.8).normalize().multiplyScalar((.3+Math.random()*1.5)*v);s.l=0;s.m=.2+Math.random()*.5}}
 let DR=null;const DP={v:0,t:9,n:0};function dropStep(dt,G,arc){const r=RR()||{};if(!DR){DR=new T.Mesh(new T.SphereGeometry(1,14,12),new T.ShaderMaterial({uniforms:{uHt:{value:1}},vertexShader:'varying vec3 n;void main(){n=normalMatrix*normal;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',fragmentShader:'uniform float uHt;varying vec3 n;void main(){float f=.45+.55*abs(normalize(n).z);gl_FragColor=vec4(vec3(5.,3.1,1.5)*f*uHt,1.);}',depthTest:false}));DR.renderOrder=7.5;DR.visible=false;DR.frustumCulled=false;HS.add(DR)}
  if((r.drips||0)>DP.n){DP.t=0;DP.v=0;burst(10,.6)}DP.n=r.drips||0;
@@ -150,9 +151,11 @@ let ST=null;function stingBuild(){const g=new T.Group(),mk=(geo,col,ro,gl,p,r,s)
  const lea='vec3(.30,.19,.10)';for(let i=0;i<4;i++)mk(new T.SphereGeometry(1,14,10),lea,3,.1,[.012+i*.0085,.047+i*.0215,.0135],[.1,.2,.9],[.0115,.0215,.0115]);/* your glove, fingers round it */
  mk(new T.SphereGeometry(1,16,12),lea,3,.1,[.040,.078,-.004],[0,0,-.35],[.026,.047,.024]);mk(new T.SphereGeometry(1,14,10),lea,3,.1,[.004,.046,-.004],[.3,0,-.15],[.0105,.024,.0115]);g.visible=false;HS.add(g);ST=g}
 // ---------- every game frame, hood up or down: the bead's heat, so a bead you flip the hood down on is as hot as it should be
+// the pass you're on and the one under it: each new pass goes over the last
+let cur=[],und=null;function layers(w){const p=w.pass(),b=p&&p.name!=='tack'&&p.name!=='bays'&&p.beads&&p.beads.length?p.beads:w.BEAD;if(b===cur)return;und=b===w.BEAD?null:cur.length&&cur!==b?cur:w.BEAD;cur=b;HD.fill(0)}
 const _n=V(0,0,0),_tv=V(0,0,0),_a=V(0,0,0),_b=V(0,0,0),_c=V(0,0,0),_d=V(0,0,0),_u=V(0,0,0),_rd=V(0,0,0),_x=V(0,0,0),Y=V(0,1,0),Z=V(0,0,1);const _a0=V(0,0,0),_wx=V(0,0,0);let hPh=0,arcT=0;
 function step(dt){if(!built){if(!W()||!W().BEAD.length)return;build();try{R.compile(HS,cam)}catch(e){console.error('hood',e)}}realStep();
- shell();const w=W(),G=w.G,arc=w.arcOn(),n=Math.round(clamp(G.u,0,1)*w.N),k=Math.exp(-dt/K.glow*1.6);
+ shell();const w=W(),G=w.G,arc=w.arcOn();layers(w);const n=Math.round(clamp(G.u,0,1)*w.N),k=Math.exp(-dt/K.glow*1.6);
  for(let i=0;i<NS*2;i++)HD[i*4]*=k;
  if(arc&&G.side){const o=(G.side-1)*NS;for(let i=Math.max(0,n-2);i<=Math.min(w.N,n);i++)HD[(o+i)*4]=1,HD[(o+i)*4+1]=1}
  arcT=arc?arcT+dt:0;hand(dt,G,arc);dropStep(dt,G,arc);hPh=arc?Math.min(1,hPh+dt*4):hPh*Math.exp(-dt/(K.glow*.5));HT.needsUpdate=true;
@@ -174,9 +177,9 @@ function draw(t){const w=W(),G=w.G,arc=w.arcOn(),P=innerWidth/innerHeight<1;fram
  // the flame goes up; where up is into the pipe it spills out round it, and it always trails back over the bead a little
  _u.copy(Y);const dn=_u.dot(_n);if(dn<.15)_u.addScaledVector(_n,.15-dn);_u.multiplyScalar(.75).addScaledVector(_tv,-.95).normalize();U.uF.value.copy(_a).addScaledVector(_u,.02).addScaledVector(_n,.008);
  // the puddle and keyhole lie along the joint
- const rr=RR(),k=rr&&rr.kh!=null?Math.max(.1,rr.kh)*.001:.0019;U.uKH.value=k;U.uPw.value=wpN()?.71:1;/* Griff: a root puddle's not much bigger than the rod. 6.5 mm, down inside a 7 mm bevel, 5.6 mm rod */
+ const rr=RR(),k=rr&&rr.kh!=null?Math.max(.1,rr.kh)*.001:.0019;U.uKH.value=k;U.uPw.value=wpN()?.71:1;U.uWv.value=wpN()?0:w.pass().name==='hot'?.3:1;/* Griff: a root puddle's not much bigger than the rod. 6.5 mm, down inside a 7 mm bevel, 5.6 mm rod */
  _x.crossVectors(_tv,_n).normalize();_m.makeBasis(_x,_tv,_n);M.pud.quaternion.setFromRotationMatrix(_m);M.pud.position.copy(_a0).addScaledVector(_n,.0011);M.pud.scale.set(.016,.040,1);M.pud.visible=hPh>.02;
- for(const i of[0,1])M.bead[i].visible=w.BEAD[i].mesh.visible;M.jf.matrixAutoUpdate=false;M.jf.matrix.copy(w.jf().matrixWorld);M.jf.matrixWorldNeedsUpdate=true;
+ for(const i of[0,1]){const b=cur[i]||w.BEAD[i],u=und&&und[i];M.bead[i].geometry=b.g;M.bead[i].visible=b.mesh.visible;M.under[i].visible=!!(u&&u.mesh.visible);if(u)M.under[i].geometry=u.g}M.jf.matrixAutoUpdate=false;M.jf.matrix.copy(w.jf().matrixWorld);M.jf.matrixWorldNeedsUpdate=true;
  // the rod, with its bend for the bottom
  _x.setFromMatrixColumn(cam.matrixWorld,0);const len=G.rodLen||0,shr=clamp((.17-len)/.11,0,1),d=_rd.copy(cam.position).sub(_a).normalize().multiplyScalar(.62+.28*shr).addScaledVector(_x,.27+.05*shr+H.lean*(1-.4*shr)).addScaledVector(_tv,(H.drag+.42)*(1-.75*shr)+.006*Math.sin(last*17.)).normalize(),b=Math.min(len,.1),lead=arc||G.ph==='strike'||!!(RR()&&RR().stuck);U.uRL.value=b;for(const r of M.rod)r.visible=lead&&len>.004;
  _b.copy(_a).addScaledVector(_n,(RR()&&RR().stuck?.0002:.0004)+H.up);put(M.rod[0],_b,d,b,.0028);_c.copy(_b).addScaledVector(d,b);if(len-b>.004)put(M.rod[1],_c,d,len-b,.0028);else M.rod[1].visible=false;

@@ -9,16 +9,16 @@
 //  RODPAD.err  how far off the angle is, -1 too stood up .. 1 too laid down     RODPAD.dig  how hard the arc digs against a good one (1)
 (function(){
 const PLAY=window.PLAY,S=(x,a,b)=>{x=Math.max(0,Math.min(1,(x-a)/(b-a)));return x*x*(3-2*x)},cl=(v,a,b)=>Math.max(a,Math.min(b,v));
-/* welders on film: rod at the centre of the pipe with 10 to 15 degrees of drag, more down the side so the arc holds the puddle up */const ideal=c=>12+11*S(c,.6,2.2)*(1-S(c,3.8,5.2))-4*S(c,4.6,5.6),need=c=>.35*S(c,4.5,5.4);
+/* welders on film: rod at the centre of the pipe with 10 to 15 degrees of drag, more down the side so the arc holds the puddle up */const ideal=c=>12+11*S(c,.6,2.2)*(1-S(c,3.8,5.2))-4*S(c,4.6,5.6),need=c=>P.key===false?0:.35*S(c,4.5,5.4);/* only the root wants shoving in underneath */
 let el=null,nub=null,rod=null,sw=null,pid=null,x0=0,y0=0,a0=0,mine=false,told=0;try{mine=localStorage.getItem('wh_rodpad')==='1'}catch(e){}
 const P=window.RODPAD={ang:12,push:0,err:0,dig:1,ideal,need,c:0,
  // yours to run? Only the passes done so far, only with your own thumb on it (the bots get Griff's wrist)
  yours(){const r=window.RUNROD&&RUNROD.RR;if(P.force!=null)return P.force;return!!(r&&(r.bot==null||r.bot==='off')&&window.WELD&&WELD.G.bot==null&&(mine||PLAY.level&&PLAY.level()==='journeyman'))},
  take(v){mine=!!v;try{localStorage.setItem('wh_rodpad',v?'1':'0')}catch(e){}},
  set(ang,push){P.ang=cl(ang,-20,55);P.push=cl(push,-1,1)},
- reset(){P.ang=ideal(0);P.push=0;P.err=0;P.dig=1;P.pv=0},
+ reset(){P.key=true;P.ang=ideal(0);P.push=0;P.err=0;P.dig=1;P.pv=0},
  // every frame of the arc (runrod.js): where you are round the pipe, hours from 12
- step(dt,c){P.c=c;if(!P.yours()){const k=1-Math.exp(-dt*3);P.ang+=(ideal(c)-P.ang)*k;P.push+=(need(c)-P.push)*k;P.err=0;P.dig=1;P.over=0;return}
+ step(dt,c,key){P.c=c;P.key=key!==false;if(!P.yours()){const k=1-Math.exp(-dt*3);P.ang+=(ideal(c)-P.ang)*k;P.push+=(need(c)-P.push)*k;P.err=0;P.dig=1;P.over=0;return}
   if(pid==null&&P.force==null)P.push*=Math.exp(-dt*5);const d=P.ang-ideal(c),e=Math.abs(d)<6?0:(d-6*Math.sign(d))/18;P.err+=(cl(e,-1.3,1.3)-P.err)*(1-Math.exp(-dt*6));
   P.over=P.push-need(c);P.dig=cl(1+.62*Math.max(0,P.over-.12)-.40*Math.max(0,-P.over-.12)-.36*P.err,.45,1.7)},
  get held(){return pid!=null}};

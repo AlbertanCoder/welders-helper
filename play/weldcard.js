@@ -6,16 +6,17 @@
 // ground out and you re-welded costs time only, never an X-ray spot (Shad's pick).
 (function(){
 const PLAY=window.PLAY;
-const XR={lof:'lack of fusion',bt:'burn-through',slag:'slag',tie:'cold tie-in',lap:'cold lap',crack:'crack',drip:'a drip inside',sb:'sucked back inside',xp:'too much inside',hilo:'hi-lo'};
+const XR={lof:'lack of fusion',por:'porosity',bt:'burn-through',slag:'slag',tie:'cold tie-in',lap:'cold lap',crack:'crack',drip:'a drip inside',sb:'sucked back inside',xp:'too much inside',hilo:'hi-lo'};
 const LOOKS={uc:'undercut',crown:'crown too high',low:'underfilled',high:'sagged high'};
 const PASSES=[['root','Root'],['hot','Hot pass'],['fill','Fill'],['cap','Cap']];
 const pick=a=>a[Math.floor(Math.random()*a.length)];
-const clk=a=>[...new Set(a)].sort((x,y)=>x-y).map(c=>c+" o'clock").join(', ').replace(/, ([^,]*)$/,' and $1');
+const clk=a=>new Set(a).size>10?'nearly all the way round':[...new Set(a)].sort((x,y)=>x-y).map(c=>c+" o'clock").join(', ').replace(/, ([^,]*)$/,' and $1');
+const at=a=>new Set(a).size>10?clk(a):'at '+clk(a);
 const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 // a pass's line: clean, or what went wrong and where, and the blow-throughs that were ground out and fixed
 function passLine(j){if(!j)return null;if(j.skipped)return'done before you got here';const by={};
  for(const x of j.faults||[]){const n=XR[x.kind]||LOOKS[x.kind]||x.kind;(by[n]=by[n]||[]).push(x.clock)}
- const bits=Object.keys(by).map(n=>`${n} at ${clk(by[n])}`),rq=k=>(j.repairs||[]).filter(r=>(r.kind||'bt')===k).map(r=>r.clock),rp=rq('bt'),rs=rq('stick');
+ const bits=Object.keys(by).map(n=>`${n} ${at(by[n])}`),rq=k=>(j.repairs||[]).filter(r=>(r.kind||'bt')===k).map(r=>r.clock),rp=rq('bt'),rs=rq('stick');
  if(rp.length)bits.push(`${rp.length} blow-through${rp.length>1?'s':''} ground out and fixed (${clk(rp)})`);
  if(rs.length)bits.push(`${rs.length} stuck rod${rs.length>1?'s':''} ground out and fixed (${clk(rs)})`);
  return bits.length?bits.join('; '):'clean'}
@@ -26,7 +27,7 @@ function xray(){const at={},add=(c,w)=>{(at[c]=at[c]||new Set()).add(w)};
  return at}
 function verdict(){const at=xray(),n=Object.keys(at).length;return{n,at,kind:n===0?'good':n<3?'repair':'cutout'}}
 function looks(){const c=PLAY.job.cap,bc=PLAY.job.buffcap,bits=[];
- if(c&&!c.skipped)for(const k of['uc','crown','low']){const a=(c.faults||[]).filter(x=>x.kind===k).map(x=>x.clock);if(a.length)bits.push(`${LOOKS[k]} at ${clk(a)}`)}
+ if(c&&!c.skipped)for(const k of['uc','crown','low']){const a=(c.faults||[]).filter(x=>x.kind===k).map(x=>x.clock);if(a.length)bits.push(`${LOOKS[k]} ${at(a)}`)}
  if(bc&&!bc.skipped&&(bc.slagLeft||[]).length)bits.push(`crust left on at ${clk(bc.slagLeft)}`);
  return bits.length?bits.join('; '):'a stack of dimes, buffed bright'}
 const DY={good:["Shot good. …Don't let it go to your head. Next joint!","Clean film? Huh. Must be a full moon. Next joint, let's go!"],
@@ -39,17 +40,17 @@ function show(){let e=document.getElementById('endcard');if(!e){e=document.creat
  const dy=pick(DY[v.kind]).replace('{c}',clk(Object.keys(v.at).map(Number)));
  e.innerHTML=`<div class="uiCard"><div class="uiLogo" style="font-size:clamp(24px,5vh,38px)">Weld's done${mk&&mk.text?` · ${esc(mk.text)}`:''}</div>
   <div class="uiPanel" style="max-height:62vh;overflow:auto">
+  <div class="uiH" id="wcX" style="font-size:20px;margin:0 0 4px">X-ray: <span style="color:${head[1]}">${head[0]}</span></div>
+  <div style="color:#d6dcea;font-size:15px;margin-bottom:4px">${head[2]}</div><div id="wcFilm" role="button" aria-label="Look at the film up close"></div><div style="text-align:center;color:#aeb6c6;font-size:13px;margin:5px 0 8px">Tap the film to look closer</div>
   ${PASSES.map(([p,n])=>{const l=passLine(PLAY.job[p]);return l?row(n,esc(l),l==='clean'?'#7ee2a0':''):''}).join('')}
-  ${row('The cap',esc(looks()))}
-  <div class="uiH" id="wcX" style="font-size:20px;margin:14px 0 4px">X-ray: <span style="color:${head[1]}">${head[0]}</span></div>
-  <div style="color:#d6dcea;font-size:15px;margin-bottom:4px">${head[2]}</div>${spots}
+  ${row('The cap',esc(looks()))}${spots}
   <div id="wcDy" style="margin-top:12px;color:#ffd9a0;font-style:italic">Dylan: ${esc(dy)}</div></div>
   <button id="endagain" class="uiB main">Play again</button><button id="endstay" class="uiB">Keep looking around</button></div>`;
- e.style.display='flex';e.querySelector('#endagain').onclick=()=>location.reload();e.querySelector('#endstay').onclick=()=>{e.style.display='none'};
+ e.style.display='flex';try{FILM.reset();FILM.put(e.querySelector('#wcFilm'))}catch(x){console.error('film',x)}e.querySelector('#endagain').onclick=()=>location.reload();e.querySelector('#endstay').onclick=()=>{e.style.display='none'};
  W.shown=v.kind}
 // once the weld's marked (not a ?at= start past it): the card a few seconds later, game time (the tests run the world faster)
 const W={t:null,shown:null};
 function step(dt){if(W.shown||!PLAY.job.mark||PLAY.job.mark.skipped)return;if(W.t==null)W.t=0;W.t+=dt;if(W.t>6)show()}
 const st0=PLAY.start;PLAY.start=function(){st0();STEPS.push(step)};
-window.__WC={W,show,verdict,passLine,looks};
+window.__WC={XR,W,show,verdict,passLine,looks};
 })();
