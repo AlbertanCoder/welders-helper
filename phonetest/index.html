@@ -1,5 +1,5 @@
 <!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,viewport-fit=cover"><meta name="robots" content="noindex">
-<title>Phone test: voice and finger pressure</title><meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="Phone test"><meta name="theme-color" content="#0d1113">
+<title>Phone test: steering, voice and finger pressure</title><meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="Phone test"><meta name="theme-color" content="#0d1113">
 <style>
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}html{background:#0d1113;color:#e9eef0;font:17px/1.45 -apple-system,system-ui,"Segoe UI",sans-serif}
 body{margin:0 auto;max-width:520px;padding:calc(env(safe-area-inset-top) + 18px) 18px calc(env(safe-area-inset-bottom) + 40px)}
@@ -9,57 +9,126 @@ button.q{background:#2a373d;color:#e9eef0}button:disabled{opacity:.45}.big{font-
 .ok{color:#7ddc8b}.no{color:#ff8f7d}ul{margin:0 0 12px;padding:0;list-style:none}li{padding:5px 0;border-top:1px solid #26333a;font-size:15px}
 #pad{height:min(58vh,460px);border-radius:16px;background:#0d1113;border:2px solid #3b4a51;position:relative;touch-action:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;overflow:hidden;display:flex;align-items:center;justify-content:center;text-align:center;padding:20px}
 #pad b{font-size:26px;display:block}#pad span{pointer-events:none}#track{position:absolute;left:50%;top:40px;bottom:40px;width:6px;margin-left:-3px;border-radius:3px;background:#3b4a51;display:none}#dot{position:absolute;width:70px;height:70px;margin:-35px;border-radius:50%;background:rgba(255,154,60,.35);border:2px solid #ff9a3c;display:none;pointer-events:none}
+#tc{width:100%;height:300px;border-radius:16px;background:#0d1113;display:block;touch-action:none}.row{display:flex;gap:8px}.row button{flex:1}
 textarea{width:100%;height:230px;background:#0d1113;color:#e9eef0;border:1px solid #3b4a51;border-radius:10px;padding:10px;font:14px/1.4 ui-monospace,Menlo,monospace}[hidden]{display:none!important}
 </style></head><body>
-<h1>Phone test</h1><p>Two quick tests for the welding game: can your phone hear you call amps over the arc, and can it feel how hard you press. About 3 minutes.</p>
-<p class="dim">This page saves nothing and sends nothing to the game's maker. Your phone's speech service (Apple's, on an iPhone) may get what you say, to turn it into words.</p>
+<h1>Phone test</h1><p>Quick tests for the welding game: can you steer the rod by turning your phone, can your phone hear you call amps over the arc, and can it feel how hard you press. About 5 minutes.</p>
+<p class="dim">This page saves nothing and sends nothing to the game's maker. Nothing you say leaves your phone.</p>
 
-<section id="s1"><h2>1. Voice</h2>
-<div id="v0"><p>Turn your sound up and the silent switch off, then tap.</p><button id="arc">Play the arc sound</button></div>
-<div id="v1" hidden><p>That's the arc. Listen to how loud it is, then turn the mic on. Your phone will ask if that's okay.</p><button id="mic">Turn on the mic</button></div>
+<section id="s0"><h2>1. Steering</h2>
+<div id="t0"><p>Hold the phone upright in front of you, the way you'd hold it to play. You'll turn it like a steering wheel. Your phone may ask to use motion: say Allow.</p><button id="tgo">Start</button></div>
+<div id="t1" hidden><canvas id="tc" width="600" height="600"></canvas><p class="big" id="tt" style="font-size:22px;margin-top:12px"></p><p class="dim" id="ts"></p><div class="row"><button class="q" id="tnext">Next</button></div></div>
+<div id="t2" hidden><p id="tsum"></p><ul id="tlist"></ul><button class="q" id="tagain">Do the steering test again</button></div>
+<p id="terr" class="no" hidden></p></section>
+
+<section id="s1"><h2>2. Voice</h2>
+<div id="v0"><p>The game listens with its own small word listener that runs on your phone: what you say never leaves it. It knows only up, down, two and five. Turn your sound up and the silent switch off, then tap.</p><button id="arc">Play the arc sound</button></div>
+<div id="v1" hidden><p>That's the arc. Listen to how loud it is, then turn the listener on. It downloads once (about 7 MB) and your phone will ask to use the mic.</p><button id="mic">Turn on the listener</button></div>
 <div id="v2" hidden><p><b>When the mic came on, the arc got:</b></p><div id="loud"><button class="q">No different</button><button class="q">A bit quieter</button><button class="q">A lot quieter</button><button class="q">Gone</button></div></div>
+<div id="vq" hidden><p class="big" style="font-size:22px">Now stay quiet</p><p>10 seconds with the arc going, to see if it hears words that weren't said.</p><div class="heard" id="qheard">Listening...</div></div>
 <div id="v3" hidden><p class="dim" id="vn"></p><p>Say it the way you'd call it to your helper:</p><div class="big" id="say"></div><div class="heard" id="heard">Listening...</div><button class="q" id="skip">It didn't hear me. Next one</button></div>
 <div id="v4" hidden><p id="vsum"></p><ul id="vlist"></ul><button class="q" id="vagain">Do the voice test again</button></div>
 <p id="verr" class="no" hidden></p></section>
 
-<section id="s2"><h2>2. Finger pressure</h2>
+<section id="s2"><h2>3. Finger pressure</h2>
 <div id="p0"><p>Use your welding thumb. You'll do 10 light presses, 10 hard ones, then drag down the screen 3 times.</p><button id="pgo">Start</button></div>
 <div id="p1" hidden><div id="pad"><i id="track"></i><i id="dot"></i><span><b id="pt"></b><br><em id="ps" class="dim" style="font-style:normal"></em></span></div></div>
 <div id="p2" hidden><p id="psum"></p><ul id="plist"></ul><button class="q" id="pagain">Do the pressure test again</button></div></section>
 
-<section><h2>3. Send the result</h2><p>Copy this and paste it in the chat, or send a screenshot.</p><textarea id="out" readonly aria-label="Results"></textarea><button id="copy">Copy the result</button>
+<section><h2>4. Send the result</h2><p>Copy this and paste it in the chat, or send a screenshot.</p><textarea id="out" readonly aria-label="Results"></textarea><button id="copy">Copy the result</button>
 <p class="dim">Then add this page to your home screen (Share, Add to Home Screen), open it from that icon, and do the voice part once more. Speech can act differently there.</p></section>
 <script src="voice.js"></script>
 <script>
 const $=id=>document.getElementById(id),show=(id,on)=>{$(id).hidden=!on},med=a=>{const b=[...a].sort((x,y)=>x-y),n=b.length;return n?n%2?b[n>>1]:(b[n/2-1]+b[n/2])/2:0},r1=v=>Math.round(v*10)/10;
-const icon=navigator.standalone===true||matchMedia('(display-mode: standalone)').matches,R={voice:null,press:null};
-function out(){const L=['Opened from: '+(icon?'home screen icon':'the browser')];
- if(R.voice){const v=R.voice;L.push('','VOICE',v.err?'Stopped: '+v.err:`Right: ${v.tries.filter(t=>t.ok).length} of ${v.tries.length}`,'Arc with the mic on: '+(v.loud||'not answered'),'Speech restarts: '+v.restarts);for(const t of v.tries)L.push(`${t.ok?'yes':'NO '} "${t.say}" heard "${t.heard}" = ${t.got} (${t.ms==null?'-':r1(t.ms/1000)+' s'})`)}
+const icon=navigator.standalone===true||matchMedia('(display-mode: standalone)').matches,R={tilt:null,voice:null,press:null};
+function out(){const L=['Opened from: '+(icon?'home screen icon':'the browser'),'Phone: '+phone()];
+ if(R.tilt)L.push('','STEERING',...R.tilt.lines);
+ if(R.voice){const v=R.voice;L.push('','VOICE (own listener)',v.err?'Stopped: '+v.err:`Right: ${v.tries.filter(t=>t.ok).length} of ${v.tries.length}`,'Arc with the mic on: '+(v.loud||'not answered'),`Heard while quiet: ${v.quiet.length?v.quiet.join(', '):'nothing'}`,`Download and start: ${r1(v.load/1000)} s (${v.backend||'-'})`);for(const t of v.tries)L.push(`${t.ok?'yes':'NO '} "${t.say}" heard ${t.heard||'nothing'} = ${t.got} (${t.ms==null?'-':r1(t.ms/1000)+' s'})`)}
  if(R.press){const p=R.press;L.push('','PRESSURE',p.line,`Light: ${p.light.map(r1).join(' ')}`,`Hard: ${p.hard.map(r1).join(' ')}`,`Drags: middle ${r1(p.dmed)}, biggest ${r1(p.dmax)}, looked hard ${p.dover}% of the time`,`Spot moves when pressing hard: ${r1(p.shift)} px (light ${r1(p.shiftL)})`,`Touch updates per press: ${r1(p.upd)}`,`Force reading: ${p.force}`)}
  $('out').value=L.join('\n')}
-// ---------- voice
+// ---------- steering: how far the phone is turned like a wheel, from which way gravity pulls across the screen.
+// Clockwise counts plus. Zeroed where you hold it at the start. iPhone and Android report gravity with opposite signs; the zero takes care of that.
+const phone=()=>{const u=navigator.userAgent;return (/iPhone|iPad/.test(u)?'iPhone':/Android/.test(u)?'Android':'computer')+', '+(/CriOS|Chrome/.test(u)&&!/Edg/.test(u)?'Chrome':/FxiOS|Firefox/.test(u)?'Firefox':/Edg/.test(u)?'Edge':/Safari/.test(u)?'Safari':'other browser')};
+const wrap=a=>((a+540)%360)-180,mean=a=>a.reduce((x,y)=>x+y,0)/(a.length||1),sd=a=>{const m=mean(a);return Math.sqrt(mean(a.map(v=>(v-m)*(v-m))))};
+let T=null,tRaf=0;const tc=$('tc'),tx=tc.getContext('2d');
+function onMot(e){const g=e.accelerationIncludingGravity;if(!T||!g||g.x==null)return;const t=performance.now();T.nm++;T.g=[g.x,g.y,g.z];const a=Math.atan2(g.x,g.y)*180/Math.PI;T.raw1=a;
+ if(T.z1==null){T.pre1.push(a);if(T.pre1.length>=12){T.z1=circMean(T.pre1);T.gy=g.y;T.gm=Math.hypot(g.x,g.y,g.z)}return}
+ T.s1=-wrap(a-T.z1);T.lean.push(Math.atan2(Math.abs(g.z),Math.hypot(g.x,g.y))*180/Math.PI);T.log.push([t,T.s1,T.s2])}
+function onOri(e){if(!T||e.beta==null)return;T.no++;const b=e.beta*Math.PI/180,c=(e.gamma||0)*Math.PI/180,a=Math.atan2(Math.cos(b)*Math.sin(c),-Math.sin(b))*180/Math.PI;
+ if(T.z2==null){T.pre2.push(a);if(T.pre2.length>=12)T.z2=circMean(T.pre2);return}T.s2=-wrap(a-T.z2)}
+const circMean=a=>Math.atan2(mean(a.map(v=>Math.sin(v*Math.PI/180))),mean(a.map(v=>Math.cos(v*Math.PI/180))))*180/Math.PI;
+let flips=0;addEventListener('orientationchange',()=>{if(T)flips++});
+function tErr(m){$('terr').textContent=m;show('terr',true);if(T){T.err=m;R.tilt={lines:['Stopped: '+m,'Motion allowed: '+T.perm]};out()}}
+$('tgo').onclick=$('tagain').onclick=async()=>{show('terr',false);T={nm:0,no:0,pre1:[],pre2:[],z1:null,z2:null,s1:0,s2:null,log:[],lean:[],perm:'not asked (this phone needs no tap)',step:0,res:{}};flips=0;
+ const DM=window.DeviceMotionEvent,DO=window.DeviceOrientationEvent;
+ if(DM&&typeof DM.requestPermission==='function'){/* iPhone: both asked in the same tap, before anything is awaited */const q=[DM.requestPermission(),DO&&typeof DO.requestPermission==='function'?DO.requestPermission():Promise.resolve('granted')];
+  try{const [a,b]=await Promise.all(q);T.perm=a==='granted'?'yes':'no';if(a!=='granted'){tErr('Motion was not allowed. To try again, close this tab and open the page again.');return}}catch(e){T.perm='error';tErr('Motion could not be asked for: '+e.message);return}}
+ addEventListener('devicemotion',onMot);addEventListener('deviceorientation',onOri);show('t0',false);show('t2',false);show('t1',true);tc.scrollIntoView({block:'center'});
+ setTimeout(()=>{if(T&&T.z1==null){tErr(T.nm?'The motion readings stopped.':'This phone or browser gives no motion readings, so steering by turning it can\'t work here. The game would keep the pad.');tStop()}},2500);tStep(0)};
+const STEPS=[['Hold still','Hold it the way you would to weld. 4 seconds.',4],['Turn it clockwise','As far as feels comfortable while you can still see the screen, then back to straight.',0],['Now anticlockwise','As far as feels comfortable, then back to straight.',0],['Keep the rod on the green line','Steer by turning the phone. 12 seconds.',12]];
+function tStep(i){T.step=i;T.t0=performance.now();T.i0=T.log.length;T.max=0;T.out=false;if(i>=STEPS.length){tDone();return}$('tt').textContent=STEPS[i][0];$('ts').textContent=STEPS[i][1];$('tnext').hidden=!!STEPS[i][2];cancelAnimationFrame(tRaf);tRaf=requestAnimationFrame(tDraw)}
+$('tnext').onclick=()=>{if(T)tEnd()};
+function tEnd(){const i=T.step,L=T.log.slice(T.i0),t0=T.t0,a=L.map(r=>r[1]);
+ if(i===0){T.res.still=sd(a);T.res.drift=a.length>10?Math.abs(mean(a.slice(-10))-mean(a.slice(0,10))):0;T.res.rate=L.length/((L.length?L[L.length-1][0]-L[0][0]:1)/1000);const b=L.filter(r=>r[2]!=null).map(r=>Math.abs(r[1]-r[2]));T.res.agree=b.length?med(b):null}
+ if(i===1)T.res.cw=Math.max(0,...a);if(i===2)T.res.acw=Math.max(0,...a.map(v=>-v));
+ if(i===3){const tg=L.map(r=>tgt((r[0]-t0)/1000)),er=a.map((v,k)=>Math.abs(v-tg[k]));T.res.err=med(er.slice(Math.floor(er.length*.15)));let best=0,bl=0;for(let d=0;d<=24;d++){const lag=d*50;let s=0,n=0;for(let k=0;k<L.length;k++){const tt=(L[k][0]-t0-lag)/1000;if(tt<1.5)continue;s+=Math.abs(L[k][1]-tgt(tt));n++}const m=n?-s/n:-1e9;if(d===0||m>best){best=m;bl=lag}}T.res.lag=bl}
+ tStep(i+1)}
+const tgt=t=>t<1?0:14*Math.sin((t-1)*2*Math.PI/5)*Math.min(1,(t-1)/1.5);
+function tDraw(){if(!T||T.step>=STEPS.length)return;tRaf=requestAnimationFrame(tDraw);const W=tc.width,H=tc.height,i=T.step,el=(performance.now()-T.t0)/1000,s=T.s1;
+ tx.fillStyle='#0d1113';tx.fillRect(0,0,W,H);tx.save();tx.translate(W/2,H*.62);
+ tx.fillStyle='#3a4248';tx.fillRect(-W*.45,40,W*.9,26);tx.fillStyle='#ff9a3c';tx.beginPath();tx.arc(0,36,9,0,7);tx.fill();/* the pipe and the puddle */
+ const rod=a=>{tx.save();tx.rotate(a*1.5*Math.PI/180);return 0};/* on screen the rod turns half again as far as the phone: about 20 degrees covers the game's whole range */
+ if(i===3){tx.save();tx.rotate(tgt(el)*1.5*Math.PI/180);tx.strokeStyle='rgba(125,220,139,.85)';tx.lineWidth=26;tx.lineCap='round';tx.beginPath();tx.moveTo(0,28);tx.lineTo(0,-H*.52);tx.stroke();tx.restore()}
+ rod(s);tx.strokeStyle='#c9d2d6';tx.lineWidth=14;tx.lineCap='round';tx.beginPath();tx.moveTo(0,28);tx.lineTo(0,-H*.5);tx.stroke();tx.restore();tx.restore();
+ tx.fillStyle='#a3b1b7';tx.font='26px system-ui,sans-serif';tx.textAlign='center';tx.fillText((s>=0?'clockwise ':'anticlockwise ')+Math.abs(s).toFixed(0)+'°',W/2,44);
+ if(STEPS[i][2]){tx.fillText(Math.max(0,Math.ceil(STEPS[i][2]-el))+' s',W/2,H-18);if(el>=STEPS[i][2])tEnd();return}
+ const v=i===1?s:-s;T.max=Math.max(T.max,v);if(T.max>8&&v>T.max*.5)T.out=true;if(T.out&&Math.abs(s)<3&&el>1.5){T.back=T.back||performance.now();if(performance.now()-T.back>500){T.back=0;tEnd()}}else T.back=0}
+function tStop(){removeEventListener('devicemotion',onMot);removeEventListener('deviceorientation',onOri);cancelAnimationFrame(tRaf)}
+function tDone(){tStop();const r=T.res,f=v=>v==null?'-':r1(v)+'°',lean=med(T.lean),good=r.still<1.5&&r.drift<2&&r.cw>=15&&r.acw>=15&&r.err<6&&!flips&&r.rate>=20;
+ const lines=[`Motion allowed: ${T.perm}`,`Readings per second: ${Math.round(r.rate)} (second reading: ${T.no?'yes':'none'})`,`Held still: wobble ${f(r.still)}, drift ${f(r.drift)}`,`Leans back from upright: ${Math.round(lean)}°`,`Turned: clockwise ${f(r.cw)}, anticlockwise ${f(r.acw)}`,`Followed the line: off by ${f(r.err)}, behind by ${r1(r.lag/1000)} s`,`Two readings agree within: ${f(r.agree)}`,`Screen flipped: ${flips?flips+' times':'no'}`,`Gravity: up-down ${r1(T.gy)}, size ${r1(T.gm)}`];
+ R.tilt={lines:[good?'Works':'Not good enough',...lines]};show('t1',false);show('t2',true);$('tsum').textContent=good?'Works: the rod followed your turns.':'Not good enough yet: see below.';$('tsum').className=good?'ok':'no';
+ $('tlist').replaceChildren(...lines.slice(1,7).map(t=>{const e=document.createElement('li');e.textContent=t;return e}));out()}
+// ---------- voice: a small word listener (TensorFlow's speech commands: up, down, zero to nine) run on the phone. It hears in one-second windows, a few times a second.
 const SAY=[['Down',-5],['Down, down',-10],['Up, up, up',15],['Up five',5],['Down two',-2],['Down five, down five',-10],['Up, up, up, up, up',25],['Down',-5]];
-let AC=null,gain=null,rec=null,on=false,k=0,V=null,seen='',used=0,timer=0,t0=0,first=0;
+const OURS=new Set(['up','down','two','five']),LIB=['https://cdn.jsdelivr.net/npm/@tensorflow/tfjs@3.21.0/dist/tf.min.js','https://cdn.jsdelivr.net/npm/@tensorflow-models/speech-commands@0.5.4/dist/speech-commands.min.js'];
+let AC=null,gain=null,REC=null,LB=null,k=-1,V=null,W=[],WL=[],timer=0,t0=0,first=0,mode='';
 async function arcOn(){AC=new(window.AudioContext||window.webkitAudioContext)();await AC.resume();const b=await AC.decodeAudioData(await(await fetch('arc.wav')).arrayBuffer());const s=AC.createBufferSource();s.buffer=b;s.loop=true;gain=AC.createGain();gain.gain.value=.9;s.connect(gain).connect(AC.destination);s.start()}
 function vErr(m){$('verr').textContent=m;show('verr',true);if(V&&!V.err){V.err=m;out()}}
+const load=u=>new Promise((ok,no)=>{const e=document.createElement('script');e.src=u;e.onload=ok;e.onerror=()=>no(new Error('could not download '+u.split('/').pop()));document.head.append(e)});
 $('arc').onclick=async()=>{$('arc').disabled=true;try{await arcOn();show('v0',false);show('v1',true)}catch(e){$('arc').disabled=false;vErr('The sound would not play: '+e.message)}};
-$('mic').onclick=()=>{const S=window.SpeechRecognition||window.webkitSpeechRecognition;V=R.voice={tries:[],loud:'',restarts:0,err:''};show('verr',false);if(!S){vErr('This browser can\'t turn speech into words.');return}
- $('mic').disabled=true;on=true;const go=()=>{rec=new S();rec.lang='en-CA';rec.continuous=true;rec.interimResults=true;rec.maxAlternatives=1;used=0;seen='';
-  rec.onstart=()=>{if(AC&&AC.state!=='running')AC.resume();if(!$('v1').hidden){show('v1',false);show('v2',true)}};
-  rec.onresult=e=>{let t='';for(const r of e.results)t+=' '+r[0].transcript;hear(t)};
-  rec.onerror=e=>{if(e.error==='no-speech'||e.error==='aborted')return;on=false;$('mic').disabled=false;vErr({'not-allowed':'The mic was not allowed. Check Settings, Safari, Microphone, then try again.','service-not-allowed':'Speech to text is turned off or not allowed here.','audio-capture':'No microphone found.','network':'The speech service could not be reached.'}[e.error]||'Speech stopped: '+e.error)};
-  rec.onend=()=>{if(on){V.restarts++;setTimeout(()=>{if(on)go()},120)}};try{rec.start()}catch(e){vErr('Speech would not start: '+e.message)}};go()};
-$('loud').onclick=e=>{if(e.target.tagName!=='BUTTON')return;V.loud=e.target.textContent;show('v2',false);show('v3',true);k=0;ask()};
-function ask(){if(k>=SAY.length){done();return}$('vn').textContent=`${k+1} of ${SAY.length}`;$('say').textContent=`"${SAY[k][0]}"`;$('heard').textContent='Listening...';used=VOICE.words(seen).length;first=0;t0=performance.now()}
-// half a second with nothing new and the call is done: that's how the game will work
-function hear(t){seen=t;if($('v3').hidden)return;const w=VOICE.words(t).slice(used);if(!w.length)return;if(!first)first=performance.now();const p=VOICE.parse(w.join(' '));$('heard').textContent=w.join(' ')+(p.calls.length?'  →  '+amp(p):'');clearTimeout(timer);if(p.calls.length)timer=setTimeout(()=>take(w.join(' '),p),500)}
+$('mic').onclick=async()=>{V=R.voice={tries:[],loud:'',quiet:[],err:'',load:0,backend:''};show('verr',false);$('mic').disabled=true;const m=$('mic'),tl=performance.now();
+ if(!navigator.mediaDevices||!navigator.mediaDevices.getUserMedia){vErr('This browser can\'t use the mic.');return}
+ try{m.textContent='Downloading the listener...';if(!window.speechCommands)for(const u of LIB)await load(u);REC=REC||speechCommands.create('BROWSER_FFT');await REC.ensureModelLoaded();LB=REC.wordLabels();V.load=performance.now()-tl;V.backend=window.tf&&tf.getBackend?tf.getBackend():'';
+  m.textContent='Starting the mic...';
+  await REC.listen(async r=>frame(r.scores),{probabilityThreshold:0,overlapFactor:.875,suppressionTimeMillis:0,invokeCallbackOnNoiseAndUnknown:true,audioTrackConstraints:{echoCancellation:true,noiseSuppression:true,autoGainControl:true}});TL=performance.now();
+  if(AC&&AC.state!=='running')AC.resume();m.textContent='Turn on the listener';show('v1',false);show('v2',true)}
+ catch(e){m.disabled=false;m.textContent='Turn on the listener';const n=e&&e.name;vErr(n==='NotAllowedError'||n==='SecurityError'?'The mic was not allowed. Check Settings, Safari, Microphone, then try again.':n==='NotFoundError'?'No microphone found.':/download/.test(e.message)?'The listener could not download. It needs the internet the first time.':'The listener would not start: '+e.message)}};
+// every eighth of a second the listener scores its last second of sound (WF keeps them all, for tuning). A word shows as a run of the same word
+// about 0.85 s long, and each time it's said again straight after, the run grows about 0.55 s: so "down, down" is one run of about 1.4 s, counted as two.
+// Only up, down, two and five count (the steps are 2, 5 or 10; other numbers came up as false alarms in the arc). Its first second is left out: the mic
+// starting reads as a word. Tuned on Windows' two voices (tests/check_listener.py): 18 and 19 of 20 words in a quiet room, none made up.
+const WF=[];let RUN=null,MISS=0,LD=-9,TL=0;
+function frame(sc){let b=0;for(let i=1;i<sc.length;i++)if(sc[i]>sc[b])b=i;let w=LB[b];const p=sc[b],t=performance.now();WF.push([Math.round(t),w,Math.round(p*100)]);
+ if(t-TL<1200)return;if(w==='down'&&p>=.5)LD=t;if(w==='go'&&t-LD<400)w='down';/* it hears 'down' and 'go' turn about */
+ const ww=OURS.has(w)&&p>=.5?w:null;
+ if(RUN&&ww===RUN.w){RUN.t1=t;RUN.n++;RUN.pk=Math.max(RUN.pk,p);MISS=0;return}
+ if(RUN&&!ww&&MISS<1){MISS++;return}
+ if(RUN){const r=RUN,d=(r.t1-r.t0)/1000+.12,k=r.w==='up'||r.w==='down'?Math.max(1,1+Math.round((d-.85)/.55)):1;RUN=null;if(r.n>=2&&r.pk>=.8)for(let i=0;i<k;i++)onWord(r.w,r.pk)}
+ MISS=0;if(ww)RUN={w:ww,t0:t,t1:t,n:1,pk:p}}
+// every word it hears, with how sure it is and when
+function onWord(w,p){const t=performance.now();WL.push([w,p,t]);if(!OURS.has(w))return;
+ if(mode==='quiet'){V.quiet.push(w+' '+Math.round(p*100)+'%');$('qheard').textContent='Heard: '+V.quiet.join(', ');return}
+ if(mode!=='call')return;if(!first)first=t;W.push([w,p]);const ws=W.map(x=>x[0]).join(' '),q=VOICE.parse(ws);$('heard').textContent=ws+(q.calls.length?'  →  '+amp(q):'');clearTimeout(timer);if(q.calls.length)timer=setTimeout(()=>take(ws,q),900)}
+$('loud').onclick=e=>{if(e.target.tagName!=='BUTTON')return;V.loud=e.target.textContent;show('v2',false);show('vq',true);mode='quiet';setTimeout(()=>{if(mode!=='quiet')return;show('vq',false);show('v3',true);k=0;ask()},10000)};
+function ask(){if(k>=SAY.length){done();return}mode='call';$('vn').textContent=`${k+1} of ${SAY.length}`;$('say').textContent=`"${SAY[k][0]}"`;$('heard').textContent='Listening...';W=[];first=0;t0=performance.now()}
+// 0.9 seconds with no new word and the call is done (the listener itself is about a second behind your voice)
 const amp=p=>p.set!=null?'set to '+p.set:(p.d>0?'up ':'down ')+Math.abs(p.d);
-function take(h,p){if($('v3').hidden)return;const ok=p.set==null&&p.d===SAY[k][1];V.tries.push({say:SAY[k][0],heard:h,got:amp(p),ok,ms:first-t0});$('heard').innerHTML='';const b=document.createElement('b');b.className=ok?'ok':'no';b.textContent=(ok?'Got it: ':'Heard it as: ')+amp(p);$('heard').append(b);out();k++;timer=setTimeout(ask,900)}
-$('skip').onclick=()=>{clearTimeout(timer);V.tries.push({say:SAY[k]?SAY[k][0]:'',heard:VOICE.words(seen).slice(used).join(' '),got:'nothing',ok:false,ms:null});out();k++;ask()};
-function stopV(){on=false;clearTimeout(timer);try{rec&&rec.stop()}catch(e){}if(AC){AC.close();AC=null}}
-function done(){stopV();show('v3',false);show('v4',true);const n=V.tries.filter(t=>t.ok).length;$('vsum').textContent=`It got ${n} of ${V.tries.length} right.`;$('vlist').replaceChildren(...V.tries.map(t=>{const l=document.createElement('li');l.className=t.ok?'ok':'no';l.textContent=`"${t.say}": heard "${t.heard||'nothing'}" = ${t.got}`;return l}));out()}
+function take(h,p){if($('v3').hidden)return;const ok=p.set==null&&p.d===SAY[k][1];V.tries.push({say:SAY[k][0],heard:W.map(x=>x[0]+' '+Math.round(x[1]*100)+'%').join(', '),got:amp(p),ok,ms:first-t0});$('heard').innerHTML='';const b=document.createElement('b');b.className=ok?'ok':'no';b.textContent=(ok?'Got it: ':'Heard it as: ')+amp(p);$('heard').append(b);out();k++;mode='';timer=setTimeout(ask,900)}
+$('skip').onclick=()=>{clearTimeout(timer);V.tries.push({say:SAY[k]?SAY[k][0]:'',heard:W.map(x=>x[0]).join(' '),got:'nothing',ok:false,ms:null});out();k++;ask()};
+function stopV(){mode='';clearTimeout(timer);try{REC&&REC.isListening()&&REC.stopListening()}catch(e){}if(AC){AC.close();AC=null}}
+function done(){stopV();show('v3',false);show('v4',true);const n=V.tries.filter(t=>t.ok).length;$('vsum').textContent=`It got ${n} of ${V.tries.length} right, and heard ${V.quiet.length} word${V.quiet.length===1?'':'s'} while you were quiet.`;$('vlist').replaceChildren(...V.tries.map(t=>{const l=document.createElement('li');l.className=t.ok?'ok':'no';l.textContent=`"${t.say}": heard ${t.heard||'nothing'} = ${t.got}`;return l}));out()}
 $('vagain').onclick=()=>{show('v4',false);show('verr',false);show('v0',true);$('arc').disabled=$('mic').disabled=false};
-document.addEventListener('visibilitychange',()=>{if(document.hidden&&on){stopV();for(const i of['v1','v2','v3'])show(i,false);$('arc').disabled=$('mic').disabled=false;show('v0',true)}});
+document.addEventListener('visibilitychange',()=>{if(document.hidden&&(mode||AC)){stopV();for(const i of['v1','v2','vq','v3'])show(i,false);$('arc').disabled=$('mic').disabled=false;show('v0',true)}});
 // ---------- pressure. size: the average of the touch's two radii, in px
 let P=null,cur=null;const pad=$('pad'),size=t=>((t.radiusX||0)+(t.radiusY||0))/2;
 function step(){const n=P.light.length,h=P.hard.length,d=P.drags.length;$('track').style.display='none';if(n<10){$('pt').textContent='Press light';$('ps').textContent=`${n+1} of 10. Hold for about a second, then let go`}else if(h<10){$('pt').textContent='Press HARD';$('ps').textContent=`${h+1} of 10. Hold for about a second, then let go`}else if(d<3){$('pt').textContent='';$('ps').textContent='';$('track').style.display='block';$('pt').textContent='Drag slowly down the line';$('ps').textContent=`${d+1} of 3. Normal touch, top to bottom, about 5 seconds`}else pDone()}

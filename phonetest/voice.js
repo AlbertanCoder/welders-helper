@@ -1,4 +1,4 @@
-// play/voice.js: calling your amps out loud. So far only the words: what a phone hears, turned into amps. The phone test page
+// play/voice.js: calling your amps out loud (Shad, 16 Dec 2026). So far only the words: what a phone hears, turned into amps. The phone test page
 // (phonetest/index.html) uses it first; the game's mic comes once that page has been tried on a real iPhone.
 //   "down" 5   "down down" 10   "up five" exactly 5   "down two" or "down to" exactly 2   "down five down five" 10   "town" is a down misheard
 //   "down to 95" (90 or more) is where to set it, not how far
