@@ -1,5 +1,22 @@
 [
  {
+  "id": "2026-12-19_a_real_lens_and_eye_shad_s_step_2_try_2",
+  "date": "2026-12-19",
+  "job": "A real lens and eye (Shad's step 2), try 2",
+  "grade": 3.0,
+  "shad": null,
+  "commit": "bde272b",
+  "note": "Shades 9, 10, 11 and 13. The eye's floor at 1 cd/m2: shade 13 darker, the puddle's edge and the lit bevels fade.",
+  "img": "2026-12-19_a_real_lens_and_eye_shad_s_step_2_try_2.jpg",
+  "clip": "",
+  "real": [
+   [
+    "https://www.youtube.com/watch?v=4fuSXbIuuiU",
+    "weldingtipsandtricks, 6G 6010 root through the lens, 115 to 160 s"
+   ]
+  ]
+ },
+ {
   "id": "2026-12-19_a_real_lens_and_eye_shad_s_step_2_try_1",
   "date": "2026-12-19",
   "job": "A real lens and eye (Shad's step 2), try 1",
