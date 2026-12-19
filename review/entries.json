@@ -1,5 +1,26 @@
 [
  {
+  "id": "2026-12-19_bottom_of_the_pipe_try_2",
+  "date": "2026-12-19",
+  "job": "Bottom of the pipe, try 2: the amps remote off the rod",
+  "grade": 4.0,
+  "shad": null,
+  "commit": "3758e43",
+  "note": "The remote moved to the left edge, off the rod and arc; the 6010 rod now reads. Marked down hard for the last frame: between rods, the hood-up view at the bottom is broken (black with a garbled strip). That is next.",
+  "img": "2026-12-19_bottom_of_the_pipe_try_2.jpg",
+  "clip": "",
+  "real": [
+   [
+    "https://www.youtube.com/watch?v=-3vcGBhvxYQ&t=1252s",
+    "Through the lens at the bottom of a pipe, 6010 (Taylor Welding, about 20:50)"
+   ],
+   [
+    "https://www.youtube.com/watch?v=r_XEsimCQ-o",
+    "A 6010 downhill root from outside, the rod at the bottom (weldingtipsandtricks)"
+   ]
+  ]
+ },
+ {
   "id": "2026-12-19_bottom_of_the_pipe_try_1",
   "date": "2026-12-19",
   "job": "Bottom of the pipe, try 1: the view at 4:45 to 6 o'clock",
