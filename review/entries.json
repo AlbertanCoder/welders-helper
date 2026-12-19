@@ -1,5 +1,22 @@
 [
  {
+  "id": "2026-12-19_welding_engine_3",
+  "date": "2026-12-19",
+  "job": "Welding engine: the root through the lens, try 3",
+  "grade": 5.0,
+  "shad": null,
+  "commit": "6ffab95",
+  "note": "Right layout now (rod, crescent, pool); the glow is too soft and wide, and the puddle has no edge or surface yet.",
+  "img": "2026-12-19_welding_engine_3.jpg",
+  "clip": "",
+  "real": [
+   [
+    "https://www.youtube.com/watch?v=4fuSXbIuuiU&t=155",
+    "Real 6010 root through the lens (weldingtipsandtricks, 6G test, 2:35)"
+   ]
+  ]
+ },
+ {
   "id": "2026-12-19_welding_engine_2",
   "date": "2026-12-19",
   "job": "Welding engine: the root through the lens, try 2",
