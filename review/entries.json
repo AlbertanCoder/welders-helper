@@ -1,5 +1,22 @@
 [
  {
+  "id": "2026-12-19_a_real_lens_and_eye_shad_s_step_2_try_1",
+  "date": "2026-12-19",
+  "job": "A real lens and eye (Shad's step 2), try 1",
+  "grade": 3.0,
+  "shad": null,
+  "commit": "bcd3af4",
+  "note": "Shades 9, 10, 11 and 13. The eye adapts to the puddle; judged worse: the view hardly changes from 9 to 13.",
+  "img": "2026-12-19_a_real_lens_and_eye_shad_s_step_2_try_1.jpg",
+  "clip": "",
+  "real": [
+   [
+    "https://www.youtube.com/watch?v=4fuSXbIuuiU",
+    "weldingtipsandtricks, 6G 6010 root through the lens, 115 to 160 s"
+   ]
+  ]
+ },
+ {
   "id": "2026-12-19_light_from_heat_shad_s_step_1_of_5_try_4",
   "date": "2026-12-19",
   "job": "Light from heat (Shad's step 1 of 5), try 4",
