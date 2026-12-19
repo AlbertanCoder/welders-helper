@@ -1,5 +1,22 @@
 [
  {
+  "id": "2026-12-19_light_from_heat_shad_s_step_1_of_5_try_4",
+  "date": "2026-12-19",
+  "job": "Light from heat (Shad's step 1 of 5), try 4",
+  "grade": 6.0,
+  "shad": null,
+  "commit": "b70be23",
+  "note": "All light in real units from the engine's temperatures; the arc held to a measured stick-welding radiance. Parked at 6 after 4 tries (5, 6, 6, 6).",
+  "img": "2026-12-19_light_from_heat_shad_s_step_1_of_5_try_4.jpg",
+  "clip": "",
+  "real": [
+   [
+    "https://www.youtube.com/watch?v=4fuSXbIuuiU",
+    "6010 root through a welding lens, at 1:55"
+   ]
+  ]
+ },
+ {
   "id": "2026-12-19_welding_engine_4",
   "date": "2026-12-19",
   "job": "Welding engine: the root through the lens, try 4 (parked)",
