@@ -1,5 +1,26 @@
 [
  {
+  "id": "2026-12-19_calling_your_amps_out_loud_try_3_passed",
+  "date": "2026-12-19",
+  "job": "Calling your amps out loud, try 3 (passed): on a phone",
+  "grade": 8.0,
+  "shad": null,
+  "commit": "00924c6",
+  "note": "On a phone the mic only works on the https address: now the game says so and a tap takes you there; over https your call shows on the remote, your helper answers and the machine turns. iPhone's sound is woken on your taps, and phones' 48 kHz sound is mapped back to what the listener was trained on. Judged 6, 7, then 8.",
+  "img": "2026-12-19_calling_your_amps_out_loud_try_3_passed.jpg",
+  "clip": "",
+  "real": [
+   [
+    "https://www.youtube.com/watch?v=ygKWbgWvzHo",
+    "A welder turning his machine's heat at the rig (TheWeldProfessor)"
+   ],
+   [
+    "https://www.youtube.com/watch?v=JJZ54dgAILk",
+    "A pipeline welder's helper's day (Austin Ross)"
+   ]
+  ]
+ },
+ {
   "id": "2026-12-19_bottom_of_the_pipe_try_4_parked",
   "date": "2026-12-19",
   "job": "Bottom of the pipe, try 4 (parked): the weld big enough on a phone on its side",
