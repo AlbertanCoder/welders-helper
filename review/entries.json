@@ -1,5 +1,22 @@
 [
  {
+  "id": "2026-12-19_a_real_lens_and_eye_shad_s_step_2_try_3",
+  "date": "2026-12-19",
+  "job": "A real lens and eye (Shad's step 2), try 3",
+  "grade": 3.0,
+  "shad": null,
+  "commit": "c91c838",
+  "note": "The eye sees a thing or does not (detection curve); sharper; no grain.",
+  "img": "2026-12-19_a_real_lens_and_eye_shad_s_step_2_try_3.jpg",
+  "clip": "",
+  "real": [
+   [
+    "https://www.youtube.com/watch?v=4fuSXbIuuiU",
+    "weldingtipsandtricks, 6G 6010 root through the lens, 115 to 160 s"
+   ]
+  ]
+ },
+ {
   "id": "2026-12-19_a_real_lens_and_eye_shad_s_step_2_try_2",
   "date": "2026-12-19",
   "job": "A real lens and eye (Shad's step 2), try 2",
