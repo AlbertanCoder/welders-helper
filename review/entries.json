@@ -1,5 +1,22 @@
 [
  {
+  "id": "2026-12-19_welding_engine",
+  "date": "2026-12-19",
+  "job": "Welding engine: the root through the lens, try 1",
+  "grade": 3.0,
+  "shad": null,
+  "commit": "b028e56",
+  "note": "First picture drawn from the physics engine itself: right layout, but the arc's too weak, no visible puddle, edges too clean.",
+  "img": "2026-12-19_welding_engine.jpg",
+  "clip": "",
+  "real": [
+   [
+    "https://www.youtube.com/watch?v=4fuSXbIuuiU&t=155",
+    "Real 6010 root through the lens (weldingtipsandtricks, 6G test, 2:35)"
+   ]
+  ]
+ },
+ {
   "id": "2026-12-19_calling_your_amps_out_loud_try_3_passed",
   "date": "2026-12-19",
   "job": "Calling your amps out loud, try 3 (passed): on a phone",
