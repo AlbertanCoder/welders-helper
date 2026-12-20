@@ -1,5 +1,39 @@
 [
  {
+  "id": "2026-12-19_the_root_s_inside_after_the_weld_try_4_p",
+  "date": "2026-12-19",
+  "job": "The root's inside after the weld, try 4 (parked)",
+  "grade": 4.0,
+  "shad": null,
+  "commit": "9d9a74c",
+  "note": "Parked at 4: reads as a flat stripe, the engine's inside bead is 0.3 mm proud against a real 1 mm.",
+  "img": "2026-12-19_the_root_s_inside_after_the_weld_try_4_p.jpg",
+  "clip": "",
+  "real": [
+   [
+    "https://www.youtube.com/watch?v=SgLNm3KNdJI&t=91",
+    "a 6010 root's inside, 6 inch pipe, seen from inside (WeldTube, 1:31)"
+   ]
+  ]
+ },
+ {
+  "id": "2026-12-19_the_root_s_inside_after_the_weld_try_3",
+  "date": "2026-12-19",
+  "job": "The root's inside after the weld, try 3",
+  "grade": 4.0,
+  "shad": null,
+  "commit": "9d9a74c",
+  "note": "The coating's gas keeps the bead's film thin (temper blue); the rust beside it goes black; the far pipe end mirrored.",
+  "img": "2026-12-19_the_root_s_inside_after_the_weld_try_3.jpg",
+  "clip": "",
+  "real": [
+   [
+    "https://www.youtube.com/watch?v=SgLNm3KNdJI&t=91",
+    "a 6010 root's inside, 6 inch pipe, seen from inside (WeldTube, 1:31)"
+   ]
+  ]
+ },
+ {
   "id": "2026-12-19_the_root_s_inside_after_the_weld_try_2",
   "date": "2026-12-19",
   "job": "The root's inside after the weld, try 2",
