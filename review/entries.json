@@ -1,5 +1,39 @@
 [
  {
+  "id": "2026-12-20_the_spatter_through_the_lens_step_9a_try_2",
+  "date": "2026-12-20",
+  "job": "The spatter through the lens, step 9a try 2",
+  "grade": 3.0,
+  "shad": null,
+  "commit": "561f101",
+  "note": "The arc mirrored in each drop (real but tiny). Found: real spatter is mostly fine burning sparks; ours only the big drops.",
+  "img": "2026-12-20_the_spatter_through_the_lens_step_9a_try_2.jpg",
+  "clip": "",
+  "real": [
+   [
+    "https://www.youtube.com/watch?v=4fuSXbIuuiU&t=115",
+    "a real 6010 root through the lens, spatter streaks (1:55)"
+   ]
+  ]
+ },
+ {
+  "id": "2026-12-20_the_spatter_through_the_lens_step_9a_try",
+  "date": "2026-12-20",
+  "job": "The spatter through the lens, step 9a try 1",
+  "grade": 3.0,
+  "shad": null,
+  "commit": "561f101",
+  "note": "Regraded against the real frames that actually show spatter, full size.",
+  "img": "2026-12-20_the_spatter_through_the_lens_step_9a_try.jpg",
+  "clip": "",
+  "real": [
+   [
+    "https://www.youtube.com/watch?v=4fuSXbIuuiU&t=115",
+    "a real 6010 root through the lens, spatter streaks (1:55)"
+   ]
+  ]
+ },
+ {
   "id": "2026-12-20_the_root_s_outside_hood_up_slag_on_step__4",
   "date": "2026-12-20",
   "job": "The root's outside (hood up, slag on), step 9a try 4: parked at 4",
