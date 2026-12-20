@@ -1,5 +1,22 @@
 [
  {
+  "id": "2026-12-20_arc_and_pool_9d_the_arc_s_column_from_it",
+  "date": "2026-12-20",
+  "job": "Arc and pool (9d, the arc's column from its temperature), try 1",
+  "grade": 3.0,
+  "shad": null,
+  "commit": "18b68f4",
+  "note": "The column now has a hard edge about the rod's own width, seen from the reference's angle; the plate is still lit grey.",
+  "img": "2026-12-20_arc_and_pool_9d_the_arc_s_column_from_it.jpg",
+  "clip": "",
+  "real": [
+   [
+    "https://www.youtube.com/watch?v=4fuSXbIuuiU&t=155",
+    "a 6010 root through the lens, the crescent at the rod's end"
+   ]
+  ]
+ },
+ {
   "id": "2026-12-20_the_bead_cooling_behind_the_arc_9c_try_4",
   "date": "2026-12-20",
   "job": "The bead cooling behind the arc (9c), try 4, parked at 3",
