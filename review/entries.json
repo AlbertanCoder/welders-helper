@@ -1,5 +1,22 @@
 [
  {
+  "id": "2026-12-20_the_arc_and_pool_step_9c_try_3",
+  "date": "2026-12-20",
+  "job": "The arc and pool, step 9c, try 3",
+  "grade": 4.0,
+  "shad": null,
+  "commit": "8b3367e",
+  "note": "The lab now runs the real video's own weld (85 A, rod straight in, uphill, the whip's longer arc): the white crescent is now the real one's size, but even all round instead of bulging on one side.",
+  "img": "2026-12-20_the_arc_and_pool_step_9c_try_3.jpg",
+  "clip": "",
+  "real": [
+   [
+    "https://www.youtube.com/watch?v=4fuSXbIuuiU&t=155",
+    "real 6010 root through the lens: the white crescent round the rod's end"
+   ]
+  ]
+ },
+ {
   "id": "2026-12-20_the_arc_and_pool_step_9c_try_2",
   "date": "2026-12-20",
   "job": "The arc and pool, step 9c, try 2",
