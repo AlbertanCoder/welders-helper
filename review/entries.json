@@ -1,5 +1,22 @@
 [
  {
+  "id": "2026-12-20_the_smoke_and_the_coating_s_flame_digita",
+  "date": "2026-12-20",
+  "job": "The smoke and the coating's flame (digital twin M7, step 9a), try 4",
+  "grade": 2.0,
+  "shad": null,
+  "commit": "f8a814a",
+  "note": "Drawn from the summed gas as one plume (no more beads), but a solid bright pillar that never fades; parked again at 2.",
+  "img": "2026-12-20_the_smoke_and_the_coating_s_flame_digita.jpg",
+  "clip": "",
+  "real": [
+   [
+    "https://www.youtube.com/watch?v=SgLNm3KNdJI&t=70",
+    "a real 6010 root from the side, its orange flame (WeldTube, 1:10)"
+   ]
+  ]
+ },
+ {
   "id": "2026-12-20_the_smoke_and_the_6010_flame_step_9a_ret_3",
   "date": "2026-12-20",
   "job": "The smoke and the 6010 flame (step 9a retry), try 3",
