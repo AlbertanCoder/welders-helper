@@ -1,5 +1,22 @@
 [
  {
+  "id": "2026-12-19_the_smoke_round_the_arc_m7_try_4_parked",
+  "date": "2026-12-19",
+  "job": "The smoke round the arc (M7), try 4, parked",
+  "grade": 4.0,
+  "shad": null,
+  "commit": "1ef6d87",
+  "note": "Lit by the arc past the rod and its cup; fades from the arc like the real frame's, but reads as a warm veil. Parked for Shad.",
+  "img": "2026-12-19_the_smoke_round_the_arc_m7_try_4_parked.jpg",
+  "clip": "",
+  "real": [
+   [
+    "https://www.youtube.com/watch?v=4fuSXbIuuiU&t=155",
+    "a real 6010 root through the lens, the faint haze by the arc"
+   ]
+  ]
+ },
+ {
   "id": "2026-12-19_spatter_through_the_lens_digital_twin_m4",
   "date": "2026-12-19",
   "job": "Spatter through the lens (digital twin M4), try 4",
