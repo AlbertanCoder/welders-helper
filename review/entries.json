@@ -1,5 +1,39 @@
 [
  {
+  "id": "2026-12-20_light_from_heat_step_9c_the_camera_model_3",
+  "date": "2026-12-20",
+  "job": "Light from heat, step 9c (the camera model), try 3",
+  "grade": 3.0,
+  "shad": null,
+  "commit": "d3940da",
+  "note": "The camera meters its own clipped picture, so the pool's core clips as in the footage; now the rod and the steel read as a lit grey slab.",
+  "img": "2026-12-20_light_from_heat_step_9c_the_camera_model_3.jpg",
+  "clip": "",
+  "real": [
+   [
+    "https://www.youtube.com/watch?v=i7lxXL1ydFA&t=95",
+    "a real 6010 5/32 downhill root through the lens (weldingtipsandtricks, 1:35)"
+   ]
+  ]
+ },
+ {
+  "id": "2026-12-20_light_from_heat_step_9c_the_camera_model_2",
+  "date": "2026-12-20",
+  "job": "Light from heat, step 9c (the camera model), try 2",
+  "grade": 3.0,
+  "shad": null,
+  "commit": "d3940da",
+  "note": "A downhill ruler, and the camera's exposure held by the pool: the pool reads too dim and the bead behind is dark.",
+  "img": "2026-12-20_light_from_heat_step_9c_the_camera_model_2.jpg",
+  "clip": "",
+  "real": [
+   [
+    "https://www.youtube.com/watch?v=i7lxXL1ydFA&t=95",
+    "a real 6010 5/32 downhill root through the lens (weldingtipsandtricks, 1:35)"
+   ]
+  ]
+ },
+ {
   "id": "2026-12-20_light_from_heat_step_9c_the_camera_model",
   "date": "2026-12-20",
   "job": "Light from heat, step 9c (the camera model), try 1",
