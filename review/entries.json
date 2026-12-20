@@ -1,5 +1,22 @@
 [
  {
+  "id": "2026-12-20_the_lens_against_the_shade_table_9d_regr",
+  "date": "2026-12-20",
+  "job": "The lens against the shade table (9d regrade)",
+  "grade": 3.0,
+  "shad": null,
+  "commit": "6df6fe4",
+  "note": "The arc's new hard-edged column; almost no change: the pool still can't be read at any shade.",
+  "img": "2026-12-20_the_lens_against_the_shade_table_9d_regr.jpg",
+  "clip": "",
+  "real": [
+   [
+    "https://www.youtube.com/watch?v=4fuSXbIuuiU&t=155",
+    "a 6010 root through the lens (the job is graded against the shade table)"
+   ]
+  ]
+ },
+ {
   "id": "2026-12-20_arc_and_pool_9d_try_4_parked",
   "date": "2026-12-20",
   "job": "Arc and pool (9d), try 4, PARKED",
