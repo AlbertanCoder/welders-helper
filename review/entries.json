@@ -1,5 +1,22 @@
 [
  {
+  "id": "2026-12-20_the_arc_s_sound_micro_bursts_try_3",
+  "date": "2026-12-20",
+  "job": "The arc's sound (micro-bursts), try 3",
+  "grade": 5.0,
+  "shad": null,
+  "commit": "33d9897",
+  "note": "No clipping now and no deep lulls; but the fine crackle reads as a dense hiss floor where the real is a quiet floor with clusters of sharp pops.",
+  "img": "2026-12-20_the_arc_s_sound_micro_bursts_try_3.jpg",
+  "clip": "",
+  "real": [
+   [
+    "https://www.youtube.com/watch?v=TwvLku46I7k&t=445",
+    "Weld.com: a 6010 downhill root on 8 inch pipe, heard close"
+   ]
+  ]
+ },
+ {
   "id": "2026-12-20_the_arc_s_sound_micro_bursts_try_2",
   "date": "2026-12-20",
   "job": "The arc's sound (micro-bursts), try 2",
