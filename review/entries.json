@@ -1,5 +1,22 @@
 [
  {
+  "id": "2026-12-20_spatter_through_the_lens_digital_twin_m4",
+  "date": "2026-12-20",
+  "job": "Spatter through the lens (digital twin M4), step 9a, try 3",
+  "grade": 4.0,
+  "shad": null,
+  "commit": "4b416b0",
+  "note": "Drops now burn in the air and burst into fine pieces: hairlines, but still orange and no forks in view",
+  "img": "2026-12-20_spatter_through_the_lens_digital_twin_m4.jpg",
+  "clip": "",
+  "real": [
+   [
+    "https://www.youtube.com/watch?v=4fuSXbIuuiU&t=115s",
+    "a real 6010 root through the lens, spatter streaks and a burst at 1:55"
+   ]
+  ]
+ },
+ {
   "id": "2026-12-20_the_spatter_through_the_lens_step_9a_try_2",
   "date": "2026-12-20",
   "job": "The spatter through the lens, step 9a try 2",
