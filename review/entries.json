@@ -1,5 +1,39 @@
 [
  {
+  "id": "2026-12-19_the_root_s_inside_after_the_weld_try_2",
+  "date": "2026-12-19",
+  "job": "The root's inside after the weld, try 2",
+  "grade": 3.0,
+  "shad": null,
+  "commit": "02d37fe",
+  "note": "Blotchy black scorch and a pitted wall; the bead still dull and smooth.",
+  "img": "2026-12-19_the_root_s_inside_after_the_weld_try_2.jpg",
+  "clip": "",
+  "real": [
+   [
+    "https://www.youtube.com/watch?v=SgLNm3KNdJI&t=91",
+    "a 6010 root's inside, 6 inch pipe, seen from inside (WeldTube, 1:31)"
+   ]
+  ]
+ },
+ {
+  "id": "2026-12-19_the_root_s_inside_after_the_weld_try_1",
+  "date": "2026-12-19",
+  "job": "The root's inside after the weld, try 1",
+  "grade": 2.0,
+  "shad": null,
+  "commit": "02d37fe",
+  "note": "The underside drawn at last, oxide film from the engine; the dark band read as a grey shadow.",
+  "img": "2026-12-19_the_root_s_inside_after_the_weld_try_1.jpg",
+  "clip": "",
+  "real": [
+   [
+    "https://www.youtube.com/watch?v=SgLNm3KNdJI&t=91",
+    "a 6010 root's inside, 6 inch pipe, seen from inside (WeldTube, 1:31)"
+   ]
+  ]
+ },
+ {
   "id": "2026-12-19_m8_the_bead_behind_the_arc_try_4_parked",
   "date": "2026-12-19",
   "job": "M8 the bead behind the arc, try 4 (parked)",
