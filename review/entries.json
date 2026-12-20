@@ -1,5 +1,22 @@
 [
  {
+  "id": "2026-12-20_arc_and_pool_9d_try_4_parked",
+  "date": "2026-12-20",
+  "job": "Arc and pool (9d), try 4, PARKED",
+  "grade": 2.0,
+  "shad": null,
+  "commit": "f116e42",
+  "note": "The real camera's warm white turns our arc-lit walls blue: in the real the walls aren't lit by the arc. Needs the keyhole (9f).",
+  "img": "2026-12-20_arc_and_pool_9d_try_4_parked.jpg",
+  "clip": "",
+  "real": [
+   [
+    "https://www.youtube.com/watch?v=4fuSXbIuuiU&t=155",
+    "a 6010 root through the lens, the crescent at the rod's end"
+   ]
+  ]
+ },
+ {
   "id": "2026-12-20_arc_and_pool_9d_try_3",
   "date": "2026-12-20",
   "job": "Arc and pool (9d), try 3",
