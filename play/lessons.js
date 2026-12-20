@@ -14,10 +14,10 @@ const L={
  root:{bt:"Too slow or too hot, so the keyhole opened up and fell through. When it opens, speed up.",
   ip:c=>({...THIN,fast:"Too fast, that's why it didn't go through. Slow down till you see a little keyhole behind the rod."})[c]||"No keyhole, no penetration. Push the rod in and slow down till you see one.",
   lf:"You were on one side of the gap, so the other side stayed cold. Keep the rod in the middle, touching both.",por:'Long arc lets air in, and air makes gas pockets. Drag the rod, keep it touching.',
-  sb:"It sucked back inside. Underneath, push the rod in harder to hold the metal up.",xp:"Too much hanging inside. Ease off the push, or move a bit quicker.",drip:'It got too hot underneath and dripped. Speed up on the bottom.',tie:"A stop went in cold. Start back on the bead and run up into the keyhole.",
+  sb:"It sucked back inside. Underneath, push the rod in harder to hold the metal up.",xp:"Too much hanging inside. Ease off the push, or move a bit quicker.",drip:'Too hot underneath, so it dripped. Call it down about 10 before the bottom, or speed up.',tie:"A stop went in cold. Start back on the bead and run up into the keyhole.",
   good:["That little keyhole did it. You see it, you know it's going through.","Steady speed, tight arc, right in the middle. That's a root.","Rod length burned, about the same length of weld. That's the right speed."]},
  hot:{bt:"The root's thin, and you sat on it. On the hot pass, keep it moving.",ip:c=>({...THIN,fast:"Too fast. The hot pass is there to burn out the slag lines beside the root. Give it time."})[c]||"It's sitting on top. The hot pass has to dig, so run it hotter than the root.",
-  lf:"You favoured one side. The slag's still sitting down the other one.",por:'Long arc, so air got in. Same as the root: keep it tight.',tie:'A stop went in cold. Start back on the bead and run up into it.',
+  lf:"You favoured one side. The slag's still sitting down the other one.",high:"Too hot underneath, so it sagged and dripped. Call it down about 10, and keep it moving.",por:'Long arc, so air got in. Same as the root: keep it tight.',tie:'A stop went in cold. Start back on the bead and run up into it.',
   good:["Hot and quick. That burns out the slag the grinder missed.","It melted the root's top and both sides. That's the whole job of a hot pass."]},
  fill:{bt:'Sat too long in one spot. Keep the puddle moving.',ip:c=>({...THIN,fast:"Too fast, so it came out low. Slow down and let it fill."})[c]||"It came out low. Slow down and let it fill.",
   lf:"The weave didn't reach the wall, so it just rolled over cold. Touch both sides, every swing.",high:"Too slow, so it piled up. Little quicker.",por:'Long arc lets air in. Keep it short, even when you weave.',tie:'A stop went in cold. Start back on the bead and run up into it.',
@@ -32,7 +32,7 @@ function why(n){const A=window.CUTAWAY,j=PLAY.job[n],D=L[n];if(!A||!j||!D||j.ski
   sb:root&&has('sb')?S:null,xp:root&&has('xp')?S:null,drip:has('drip')?S:null,high:has('high')||has('crown')?S:null,tie:has('tie')?S:null};
  /* one thing only: the one there's the most of, a blow-through before anything */
  if(bad.bt&&D.bt)return D.bt;let b=null;for(const t of['ip','lf','por'])if(bad[t]&&(!b||bad[t].length>bad[b].length))b=t;if(b)return fx(b,bad[b]);
- for(const t of['sb','xp','drip','high','tie'])if(bad[t]&&D[t])return fx(t);
+ for(const t of['sb','xp','drip','high','tie'])if(bad[t]&&D[t])return t==='high'&&k.some(f=>/too hot/.test(f.why))?'Too hot underneath, so it sagged and dripped. Call it down about 10 before the bottom.':fx(t);
  return k.length?'':pick(n,D.good)}
 window.LESSONS={why,cause};
 })();

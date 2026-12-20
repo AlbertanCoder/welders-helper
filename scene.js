@@ -441,7 +441,7 @@ async function boot(){
  M.frame=new T.MeshStandardMaterial({color:0xd8dcdf,roughness:.5,metalness:.4});
  M.heater=pbr('metal_plate',[1,1],{color:0xd5d8db,roughness:.5,metalness:.5});M.dark=new T.MeshStandardMaterial({color:0x26282b,roughness:.7,metalness:.3});
  M.duct=new T.MeshStandardMaterial({color:0x1b1c1e,roughness:.7});M.bottle=new T.MeshStandardMaterial({color:0xaeb2b6,roughness:.45,metalness:.2});M.valve=new T.MeshStandardMaterial({color:0x9a7a2a,roughness:.4,metalness:.8});
- M.rodcan=new T.MeshStandardMaterial({color:0x8a8e92,roughness:.4,metalness:.8});M.bucket=new T.MeshStandardMaterial({color:0xd9d4c4,roughness:.6});
+ M.rodcan=new T.MeshStandardMaterial({color:0x6a7076,roughness:.45,metalness:.75,side:T.DoubleSide});M.rodflux=new T.MeshStandardMaterial({color:0xb3a48f,roughness:.85});M.bucket=new T.MeshStandardMaterial({color:0xd9d4c4,roughness:.6});
  M.paint=LOW?new T.MeshStandardMaterial({color:0x9c0f16,roughness:.3,metalness:.15}):new T.MeshPhysicalMaterial({color:0x9c0f16,roughness:.32,metalness:.15,clearcoat:.8,clearcoatRoughness:.15});
  M.bed=new T.MeshStandardMaterial({color:0x3a3a3a,roughness:.9});M.black=new T.MeshStandardMaterial({color:0x141517,roughness:.6,metalness:.3});
  M.chrome=new T.MeshStandardMaterial({color:0xe6eaee,roughness:.12,metalness:1});M.grille=new T.MeshStandardMaterial({color:0x0c0d0e,roughness:.5,metalness:.6});

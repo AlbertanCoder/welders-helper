@@ -649,11 +649,11 @@ function overFrame(P,dt){const D=P.drv,o=D.ov,r=P.root;
  r.updateMatrixWorld(true);
  /* each leg a pendulum from his hip, swung back long and straight to just over hip height (any bend drops the knee into the steel: a
     leg swung back points its knee down), carried across over the top, and down on the far side; eased out of and into its planted spot */
- const swing=(i,a,b)=>{const e=ss(a,b,c),f=P.feet[i],sn=Math.sin(Math.PI*e),ex=ss(.3,.72,e),th=1.72*sn,hp=wp(f.th),L=.82;
+ const swing=(i,a,b)=>{const e=ss(a,b,c),f=P.feet[i],sn=Math.sin(Math.PI*e),ex=ss(.3,.72,e),th=1.5*sn/* up to 86 deg: the boot clears the top of an 8-inch pipe by about 15 cm (at 98 deg it was kicked out higher than his hip, like a dive) */,hp=wp(f.th),L=.82;
   const pend=new T.Vector3(o.f0[i].x+(o.f1[i].x-o.f0[i].x)*ex,hp.y-L*Math.cos(th),hp.z+bz*L*Math.sin(th));
   f.p.copy(e<.5?o.f0[i]:o.f1[i]).lerp(pend,sm(Math.min(1,2*sn)));f.q.copy(o.q0[i]);f.pole=e>0&&e<1?new T.Vector3(0,-.3,-bz):null;return sn};
  const b1=swing(o.near,.04,.46),b2=swing(1-o.near,.52,.94);
- P.lean(.12+.45*Math.max(b1,b2));/* he tips forward as each leg goes up behind him */
+ P.lean(.12+.3*Math.max(b1,b2));/* he tips forward as each leg goes up behind him (at .57 rad he lay along the pipe, head out over whatever was ahead of him) */
  /* the hand on the pipe's side on the top, a little ahead of him, till he's over (the other hand keeps what it has) */
  const nh=o.near?'r':'l';if(c<.84){P.reach(nh,new T.Vector3(0,o.top+.012,o.z-bz*.2),{flat:new T.Vector3(0,1,0),k:5,v:1.2});o.hand=1}else if(o.hand){o.hand=0;P.reach(nh,null,{k:5})}/* let go while the second leg lands, so it's back at his side before he turns to walk (later, it was pulled across his belly) */
  r.updateMatrixWorld(true);
@@ -664,15 +664,21 @@ function overFrame(P,dt){const D=P.drv,o=D.ov,r=P.root;
 // so bent over the top he looks down at the puddle and under the pipe he tips his head right back to look up at it
 const _gz=new THREE.Vector3(),_gc=new THREE.Quaternion(),_gq=new THREE.Quaternion(),_gq2=new THREE.Quaternion();
 const _ep=new THREE.Vector3(),_eq=new THREE.Quaternion(),_es=new THREE.Vector3(),eyeW=P=>{P.sock.Head.matrixWorld.decompose(_ep,_eq,_es);return new T.Vector3(0,.07,.09).applyQuaternion(_eq).add(_ep)};/* his eyes, whatever the head's scale (the welder role through the hood shrinks it out of the lens: there localToWorld put his eyes at the base of his skull and his face aimed from there sat up to 10 deg off its full-size line: the hood trim learned the wrong lean from it, his hood 19 cm off the arc at 7 o'clock) */
-function gaze(P){const D=P.drv,B=P.bones,eye=eyeW(P);
+/* looking up from under a bowed body (kneeling at the bottom of the pipe, 18 Dec night) a neck alone can't tip back far enough, and his hood
+   faced the snow: he arches his upper back first, up to P.archMax rad (none unless a job sets it: weld.js's parked DUCK pose uses .6), eased in and out. D.archT is set by gaze() from how far past .8 rad the
+   neck would have to tip; with no gaze it eases back to nothing */
+function arch(P){const D=P.drv,B=P.bones,dt=P.dtl||.033,t=D.gaze?(D.archT||0):0;D.arch=(D.arch||0)+capV((t-(D.arch||0))*(1-Math.exp(-dt*4)),.5*dt);
+ if(D.arch>.002&&B.spine_02&&B.spine_03){const ax=charAxis(P,1,0,0);rotW(B.spine_02,ax,-D.arch*.45);rotW(B.spine_03,ax,-D.arch*.55);P.root.updateMatrixWorld(true)}}
+function gaze(P){const D=P.drv,B=P.bones;arch(P);const eye=eyeW(P);
  _gz.copy(D.gaze).sub(eye);if(_gz.lengthSq()<1e-4)return;_gz.normalize();
  // clamp in the chest's frame: up to ~70 deg up, ~80 down, ~75 each side
  _gc.copy(wq(B.spine_03));const l=_gz.clone().applyQuaternion(_gc.clone().invert());
  const fw=new T.Vector3(0,0,1).applyQuaternion(wq(P.sock.Head)).applyQuaternion(_gc.clone().invert());// the chest-frame axes the face uses
  let yaw=Math.atan2(l.x,l.z),pit=Math.asin(Math.max(-1,Math.min(1,l.y)));
  const fN=P.faceN||fw,y0=Math.atan2(fN.x,fN.z),p0=Math.asin(Math.max(-1,Math.min(1,fN.y)));
+ D.archT=clampN((D.arch||0)+pit-p0-.8,0,P.archMax??0);
  // a neck turns about 75 deg each way, bends the chin down about 70 and tips back about 60, measured from looking straight ahead
- const dy=Math.max(-1.15,Math.min(1.15,wrapA(yaw-y0))),dp=Math.max(-1.1,Math.min(.95,pit-p0));
+ const dy=Math.max(-1.15,Math.min(1.15,wrapA(yaw-y0))),dp=Math.max(-1.1,Math.min(P.neckUp??.95,pit-p0));/* P.neckUp: weld.js's parked DUCK pose takes 1 rad, just inside the neck limit's 1.05 */
  const want=new T.Vector3(Math.sin(y0+dy)*Math.cos(p0+dp),Math.sin(p0+dp),Math.cos(y0+dy)*Math.cos(p0+dp)).applyQuaternion(_gc);
  /* eased, and capped at 2.5 rad/s: a new thing to look at turns his head, it doesn't whip it round */
  if(!D.gw)D.gw=want.clone();else{const dt=P.dtl||.033,ang=D.gw.angleTo(want);if(ang>1e-4){const st=Math.min(ang*(1-Math.exp(-dt*8)),2.5*dt);_gq.setFromUnitVectors(D.gw,want);_gq2.identity().slerp(_gq,st/ang);D.gw.applyQuaternion(_gq2).normalize()}}
@@ -845,7 +851,7 @@ function lifeFrame(P,t){const DB=DBG();if(DB.includes('nolife'))return;const B=P
  if(P.drv)leanFrame(P);
  if(still&&!DB.includes('noik'))for(const[i,f]of P.feet.entries()){const u=stompUp(P,i);ik2(f.th,f.ca,f.ft,u?f.p.clone().add(new T.Vector3(0,u,0)):f.p,f.pole);setWorldQ(f.ft,f.q)}
  if(P.drv&&P.drv.kw&&still)kneelLeg(P,sm(P.drv.kw));
- if(P.drv&&P.drv.gaze)gaze(P);/* pose fix: the chest turns to the work first, then the arms are solved from where the shoulders are (solved before, the chest's turn carried the hands 2-5 cm off what they held) */
+ if(P.drv&&P.drv.gaze)gaze(P);else if(P.drv&&P.drv.arch)arch(P);/* pose fix: the chest turns to the work first, then the arms are solved from where the shoulders are (solved before, the chest's turn carried the hands 2-5 cm off what they held) */
  habit(P,t);if(P.drv)handsFrame(P);else if(!P.w.loop&&!P.pose&&!P.me&&!(P.hab&&P.hab.w>0)){relax(P,'l');relax(P,'r')}
  neckLimit(P);hoodFrame(P);
  if(P.stinger&&!DB.includes('noarc'))onTheArc(P)}

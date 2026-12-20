@@ -9,6 +9,10 @@
     shell with rounded (elliptical) heads, a foot ring it stands on, a collar round the valve with two hand holes, the brass valve and its
     handwheel, a regulator on the outlet facing the joint (the torch hose, play/torch.js, ends there), a PROPANE label and the red
     flammable-gas diamond. About 1.1 m tall and 0.37 m across; the valve sits where the hose ends (1.85, 1.03, -0.9). */
+// the rod pail (ROADMAP Chapter 0 step 4, the same as the one by the joint in play/weld.js): a steel pail, the rods standing butt up
+function rodPail(k,x,z){k.add('rodcan',new T.CylinderGeometry(.125,.1,.25,24,1,true),V(x,.125,z)).cylY('dark',.1,.01,x,.005,z,24);
+ for(let i=0;i<18;i++){const a=i*2.4,r=.014+.08*Math.sqrt((i+.5)/18),cx=Math.cos(a)*r,cz=Math.sin(a)*r,b=V(x+cx*.6,.012,z+cz*.6),t=V(x+cx*1.1,.368,z+cz*1.1),m=b.clone().lerp(t,.896);k.rod('rodflux',b,m,.0028,5).rod('rodcan',m,t,.002,5)}
+ return k}
 function propaneKit(k,x,z){propaneMats();const fa=Math.atan2(-x,-z),ox=Math.sin(fa),oz=Math.cos(fa)/* facing the joint */,R=.185,y0=.07,y1=.93,LA=(a,b)=>{const pts=[];/* the shell's outline: bottom head, straight side, top head */
    for(let i=0;i<=8;i++){const t=i/8*Math.PI/2;pts.push(new T.Vector2(Math.max(.001,R*Math.sin(t)),y0+.07-.07*Math.cos(t)))}
    for(let i=0;i<=8;i++){const t=i/8*Math.PI/2;pts.push(new T.Vector2(Math.max(.001,R*Math.cos(t)),y1+.07*Math.sin(t)))}return pts};
@@ -41,7 +45,7 @@ PARTS.hoarding=function(){
  M.hsnow=M.snowcap||new T.MeshStandardMaterial({color:0xaab2bd,roughness:.95,map:tex('snow_soft',[2,2],true)});
  if(window.SHACK){try{build()}catch(e){console.error('hoarding',e)}}
  else{// in the open: just the propane bottle, the rod can and the bucket of stubs beside the joint
-  const pk=new Kit();propaneKit(pk,1.85,-.9);pk.cylY('rodcan',.05,.5,1.0,.25,2.05,10).cylY('bucket',.15,.36,1.25,.18,2.15,14,.17);pk.build(scene)}
+  const pk=new Kit();propaneKit(pk,1.85,-.9);rodPail(pk,1.0,2.05).cylY('bucket',.15,.36,1.25,.18,2.15,14,.17);pk.build(scene)}
  // ---------- the work light on a stand: a tripod with a telescoping mast and two LED heads, aimed down at the joint (+x side, clear of the
  // work at the joint and of the sideboom on -x). Its one spot light is on at night and built at zero by day (scene.js DAY), never added later.
  function stand(){const P=V(3.1,0,-2.1),top=2.75,k=new Kit(),aim=V(0,PY,0);
@@ -287,7 +291,7 @@ float segD2(vec2 a,vec2 b,vec2 c){vec2 ab=b-a;float t=clamp(dot(c-a,ab)/dot(ab,a
  const lk=new Kit();lk.box('hdark',-1.02,-.78,2.08,2.22,-1.3,-1.2);lk.build(scene);
  glowSprite([3,2.6,2],.35,V(-.9,2.12,-1.18));
  // a propane bottle against the wall, a rod can and a bucket of stubs by the door
- const pk=new Kit();propaneKit(pk,1.85,-.9);pk.cylY('rodcan',.05,.5,1.0,.25,2.05,10).cylY('bucket',.15,.36,1.25,.18,2.15,14,.17);pk.build(scene);
+ const pk=new Kit();propaneKit(pk,1.85,-.9);rodPail(pk,1.0,2.05).cylY('bucket',.15,.36,1.25,.18,2.15,14,.17);pk.build(scene);
 
  const GH={head:null,next:0};
  STEPS.push((dt,t)=>{U.time.value=t;

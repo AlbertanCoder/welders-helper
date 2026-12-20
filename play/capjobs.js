@@ -40,12 +40,13 @@ let WT=0;const TM=[],later=(s,fn)=>TM.push([WT+s,fn]);// game-time timers (the t
 const paint=m=>{if(window.FILLCAP)FILLCAP.paint(m,ph=>at(SL[m],ph))};
 const want=m=>built&&PLAY.ready(JOB[m])&&!PLAY.job[JOB[m]],wanted=()=>want('fill')?'fill':want('cap')?'cap':null;
 // ---------- build at load: the ink, the grinder (its own, the same parts as the brush's), the slag chips, the paint stick and the mark
-const CN=window.LOW_GFX?90:180,CP=new Float32Array(CN*3),CC=new Float32Array(CN*3),CH=[];let chI=0;
+const CN=window.LOW_GFX?90:180,CP=new Float32Array(CN*3),CC=new Float32Array(CN*3),CH=[];let chI=0;const CLP=new Float32Array(CN*6),CLC=new Float32Array(CN*8);let CHL=null;/* flying chips: the streak each leaves over a frame (step 9b) */
 function build(){if(!window.WELD||!window.FILLCAP||!WELD.BEAD.length)return;ink();
  GR=window.TOOLS?TOOLS.grinder({size:4.5,disc:'wire',side:'left'}):new THREE.Group();GR.visible=false;scene.add(GR);
  const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.BufferAttribute(CP,3));g.setAttribute('color',new THREE.BufferAttribute(CC,3));
- CHIPS=new THREE.Points(g,new THREE.PointsMaterial({size:window.LOW_GFX?.005:.0042,vertexColors:true,sizeAttenuation:true}));CHIPS.frustumCulled=false;scene.add(CHIPS);
- for(let i=0;i<CN;i++){CH.push({p:V(0,-9,0),v:V(0,0,0),life:1,max:0});CP[i*3+1]=-9}
+ CHIPS=new THREE.Points(g,new THREE.PointsMaterial({size:window.LOW_GFX?.0024:.0016,vertexColors:true,sizeAttenuation:true,map:flake(),alphaTest:.5}));CHIPS.frustumCulled=false;scene.add(CHIPS);/* landed bits only, their real size (0.5 to 2 mm; it was 4.2) */
+ CHL=new THREE.LineSegments(new THREE.BufferGeometry().setAttribute('position',new THREE.BufferAttribute(CLP,3)).setAttribute('color',new THREE.BufferAttribute(CLC,4)),new THREE.LineBasicMaterial({vertexColors:true,transparent:true,depthWrite:false}));CHL.frustumCulled=false;CHL.visible=false;scene.add(CHL);
+ for(let i=0;i<CN;i++){CH.push({p:V(0,-9,0),q:V(0,-9,0),v:V(0,0,0),life:1,max:0,k:0,s:0});CP[i*3+1]=-9}
  for(const m of['fill','cap'])if(PLAY.before(JOB[m])){SL[m].fill(0);PLAY.job[JOB[m]]={skipped:true,slagLeft:[],time:0,line:''}}
  markBuild();built=true;STEPS.push(step)}
 // The comic look's ink ripples (parts/looks.js beadInk) for every bead: the root's, the tacks' and the hot pass's ribbons (weld.js's bead
@@ -54,11 +55,24 @@ function build(){if(!window.WELD||!window.FILLCAP||!WELD.BEAD.length)return;ink(
 // builds every shader.
 function ink(){const LK=window.LOOK,bm=WELD.beadMat();if(!LK||!LK.beadInk||!bm)return;if(!bm.lookN)bm.lookN=LK.beadInk(.6,0);
  for(const n of['fill','cap']){const k=FILLCAP.K[n];if(!k)continue;let fm=null;for(const b of k.B)if(b.mesh&&b.mesh.material===bm){if(!fm){fm=bm.clone();fm.lookN=LK.beadInk(0,FILLCAP.P[n].chev)}b.mesh.material=fm}}}
-function chip(p,dir){const c=CH[chI=(chI+1)%CN];c.p.copy(p);c.v.copy(dir).add(V(rnd(-1,1),rnd(-.2,1),rnd(-1,1)).multiplyScalar(.9)).normalize().multiplyScalar(rnd(.6,1.8));c.life=0;c.max=rnd(.5,1.2);
- const v=Math.random()<.25?rnd(.3,.45):rnd(.05,.16);CC[chI*3]=v;CC[chI*3+1]=v;CC[chI*3+2]=v*1.08}
-function stepChips(dt){let any=false;for(let i=0;i<CN;i++){const c=CH[i];if(c.life>=c.max){if(CP[i*3+1]>-8){CP[i*3+1]=-9;any=true}continue}any=true;
-  c.life+=dt;c.v.y-=9.8*dt;c.p.addScaledVector(c.v,dt);if(c.p.y<.01){c.p.y=.01;c.v.set(0,0,0)}CP[i*3]=c.p.x;CP[i*3+1]=c.p.y;CP[i*3+2]=c.p.z}
- if(any)CHIPS.geometry.attributes.position.needsUpdate=CHIPS.geometry.attributes.color.needsUpdate=true}
+// the chip points are drawn through this (squares read as pixels):
+// a slag flake: one irregular outline for all of them, cut sharp with alphaTest
+let FLK=null;function flake(){if(FLK)return FLK;return FLK=canvasTex(32,32,(d,w,h)=>{d.fillStyle='#fff';d.beginPath();for(let i=0;i<9;i++){const a=i/9*Math.PI*2,r=w*(.28+.17*Math.abs(Math.sin(i*2.3+1)));d[i?'lineTo':'moveTo'](w/2+Math.cos(a)*r,h/2+Math.sin(a)*r*.8)}d.fill()})}
+// (step 9b, 20 Dec) the wheel's rim runs 45 to 59 m/s (a 4 in wheel at 8,500 to 11,000 rpm), and slag bits leave it at 8 to 30 m/s (they were
+// drawn at 0.6 to 1.8, hanging in the air): 0.5 to 2 mm across, slowing by the air's drag (0.5 rho Cd A / m, a flake a quarter as thick as
+// it's wide: k = 0.00096 / size per m) and falling
+function chip(p,dir){const c=CH[chI=(chI+1)%CN];c.p.copy(p);c.q.copy(p);c.v.copy(dir).add(V(rnd(-1,1),rnd(-.2,1),rnd(-1,1)).multiplyScalar(.9)).normalize().multiplyScalar(rnd(8,30));c.life=0;c.max=rnd(.5,1.2);c.s=rnd(.0005,.002);c.k=.00096/c.s;
+ /* slag: mostly dark glassy grey-black flakes, about one in five catching the light */const gl=Math.random()<.2,v=gl?rnd(.22,.38):rnd(.025,.075);CC[chI*3]=v*(gl?1:.92);CC[chI*3+1]=v*(gl?1:.95);CC[chI*3+2]=v*(gl?1.05:1.08)}
+// a flying bit is drawn as the streak it leaves over the frame (where it was to where it is), each spot on it covered for only the share of
+// the frame the bit sat there (its size over the streak's length): at these speeds a dark flake is a faint line or nothing, as on video
+// (the real frame: duGtsZ8ScaY at 0:20, a stringer wheel on a pipe weld, shows no flakes in the air). Landed bits are crisp specks.
+function stepChips(dt){let any=false,anyL=false;for(let i=0;i<CN;i++){const c=CH[i],o=i*6,q=i*8;if(c.life>=c.max){if(CP[i*3+1]>-8){CP[i*3+1]=-9;any=true}if(CLC[q+3]||CLC[q+7]){CLC[q+3]=CLC[q+7]=0;anyL=true}continue}any=true;
+  c.life+=dt;c.q.copy(c.p);const sp=c.v.length();if(sp>0){c.v.multiplyScalar(1/(1+c.k*sp*dt));c.v.y-=9.8*dt}c.p.addScaledVector(c.v,dt);if(c.p.y<.01){c.p.y=.01;c.v.set(0,0,0)}
+  const L=c.p.distanceTo(c.q);
+  if(L>c.s){CP[i*3+1]=-9;CLP[o]=c.q.x;CLP[o+1]=c.q.y;CLP[o+2]=c.q.z;CLP[o+3]=c.p.x;CLP[o+4]=c.p.y;CLP[o+5]=c.p.z;const a=Math.min(1,c.s/L);for(const e of[0,4]){CLC[q+e]=CC[i*3];CLC[q+e+1]=CC[i*3+1];CLC[q+e+2]=CC[i*3+2];CLC[q+e+3]=a}anyL=true}
+  else{CP[i*3]=c.p.x;CP[i*3+1]=c.p.y;CP[i*3+2]=c.p.z;if(CLC[q+3]||CLC[q+7]){CLC[q+3]=CLC[q+7]=0;anyL=true}}}
+ if(any){CHIPS.geometry.attributes.position.needsUpdate=true;CHIPS.geometry.attributes.color.needsUpdate=true}CHIPS.visible=any;
+ if(anyL){CHL.geometry.attributes.position.needsUpdate=true;CHL.geometry.attributes.color.needsUpdate=true}CHL.visible=any}
 let NZ=null;function crackle(){const L=window.SITE_SOUND&&SITE_SOUND.live,c=L&&L.ctx;if(!c||c.state!=='running')return;
  if(!NZ){NZ=c.createBuffer(1,c.sampleRate*.05|0,c.sampleRate);const d=NZ.getChannelData(0);for(let i=0;i<d.length;i++)d[i]=(Math.random()*2-1)*Math.exp(-i/(d.length*.15))}
  const s=c.createBufferSource(),f=c.createBiquadFilter(),g=c.createGain();s.buffer=NZ;s.playbackRate.value=rnd(.7,1.4);f.type='bandpass';f.frequency.value=rnd(2200,5200);f.Q.value=1.2;
@@ -66,7 +80,7 @@ let NZ=null;function crackle(){const L=window.SITE_SOUND&&SITE_SOUND.live,c=L&&L
 // ---------- the wire wheel in your hands (helper role)
 const LBL={fill:'Wire-brush the fill',cap:'Buff the cap'};
 for(const m of['fill','cap'])PLAY.ACTS.unshift({label:LBL[m],can:()=>!crewRole()&&want(m)&&!PLAY.tool&&!S.busy&&atJoint(),run:()=>enter(m)});
-function enter(m){if(B.on)return;B.mode=m;B.on=true;B.dir=1;B.glide=0;B.touched=false;B.touch=false;B.pid=null;B.doneT=0;B.c=0;B.spin=0;B.t=0;B.b=null;
+function enter(m){if(B.on)return;B.sgT=null;RO.x=RO.z=0;RO.sd=0;/* pick your side afresh (mySide) */B.mode=m;B.on=true;B.dir=1;B.glide=0;B.touched=false;B.touch=false;B.pid=null;B.doneT=0;B.c=0;B.spin=0;B.t=0;B.b=null;
  g0.p.copy(cam.position);g0.q.copy(cam.quaternion);B.target=B.ph;B.phc=B.ph;GR.userData.setDisc&&GR.userData.setDisc('wire');GR.visible=true;PLAY.tool=TOOL;paint(m);
  $('camb').style.display='none';$('tback').style.display='block';const d=$('tdone');doneLabel=d.textContent;d.textContent='Done';d.style.display='none';
  if(!B.said[m]){B.said[m]=true;PLAY.say(m==='fill'?"Griff: Brush the fill. Toes too, slag hides in the corners.":"Griff: Wire wheel the cap. Toe to toe, all the way round. Make 'er shine.",4.5)}}
@@ -95,7 +109,8 @@ const TOOL={body:true,crouch:true,
   cam.position.lerpVectors(g0.p,g1.p,f);cam.quaternion.copy(g0.q).slerp(g1.q,f);
   const P=portrait(),fz=lerp(P?78:62,P?58:48,f);if(Math.abs(cam.fov-fz)>.01){cam.fov=fz;cam.updateProjectionMatrix()}
   // your body kneels on your side of the joint, behind the grinder's back handle, facing the wheel
-  if(B.dir>0&&GR.userData.grips){const g=GR.localToWorld(GR.userData.grips.rear.c.clone());let x=g.x*1.15,z=g.z-.42;if(Math.abs(x)<.45)x=(x<0?-1:1)*.45;
+  if(B.dir>0&&GR.userData.grips){const g=GR.localToWorld(GR.userData.grips.rear.c.clone()),sd=B.sg<0?-1:1,lo=Math.max(0,Math.min(1,(.72-g.y)/.3));let x=sd*Math.max(.45-.07*lo,sd*g.x*1.15),z=g.z-.42+.14*lo;/* on your side (mySide); in closer as the back handle goes down under the pipe (at the bottom your hands stopped 13 to 15 cm short of the handles) */
+   const ro=reachIn(dt,sd);x+=ro.x;z+=ro.z;if(sd*x<.3)x=sd*.3;/* (never nearer the pipe than 30 cm) */
    S.x=x;S.z=z;S.yaw=Math.atan2(-(CPT.x-x),-(CPT.z-z));S.pitch=-.3}
   S.headHidden=true;
   if(B.dir<0&&B.glide<=0){PLAY.tool=null;B.on=false;GR.visible=false;setFade(1);$('camb').style.display='';window.SITE_SOUND&&SITE_SOUND.tool&&SITE_SOUND.tool('grinder.mp3',false)}}};
@@ -111,19 +126,36 @@ function hands(dt,cp){const P=PLAY.me,F=PLAY.bodyFx,gp=GR.userData.grips;if(!P||
  for(const sd of['r','l']){const u=F.wp(Bn['upperarm_'+sd]),e=F.wp(Bn['lowerarm_'+sd]),h=F.wp(Bn['hand_'+sd]);if(segHits(u,e,_so,.25)||segHits(e,h,_so,.25)){hit=true;break}}
  const w=hit&&B.dir>0?.3:1;B.fade+=(w-B.fade)*(1-Math.exp(-dt*10));setFade(B.fade)}
 // the grinder on edge at angle ph: the wire wheel's rim on the bead's crown, over the groove's middle, the motor back along the joint and out
+/* which side of the pipe you grind from (ROADMAP Chapter 0 step 6, floating arms): the half the wheel is on, changed only once it's
+   well into the other one (the bot and your thumb run a little past 12 and 6), eased over a fifth of a second. The motor sticks out
+   toward you on your side and a little up, the way your helper holds it (a bit further your way than his). It used to trail back along the groove: on the left half that
+   hung it straight down under the pipe at the bottom, the back handle 25 cm out of your reach, at 2 o'clock the side handle sat across
+   the top of the pipe (left hand 11 cm off it), and your body jumped sides partway down each half where the back handle crossed over */
+/* PLAN 5b: if a handle's out of reach from your spot, you shuffle in toward it, and ease back out once both hands have room (ROADMAP
+   Chapter 0 step 6). Kneeling just past 12 on your right half, the side handle stands up over the top of the pipe, 60 cm from your left
+   shoulder (your left palm stopped 16 cm short of it), and just past 6 the back handle hangs under the far side of the pipe (your right
+   palm 13 cm short). REACH: shoulder to the handle's middle, m, a little short of a straight arm. Mirrored across when you change sides */
+const RO={x:0,z:0,sd:0},REACH=.46,_ra=V(0,0,0);
+function reachIn(dt,sd){const P=PLAY.me,g=grips();if(!P||!P.bones||!P.bones.upperarm_l||!g)return RO;if(RO.sd&&RO.sd!==sd)RO.x=-RO.x;RO.sd=sd;
+ let nx=0,nz=0,need=false,slack=9;
+ for(const sh of['r','l']){const gp=sh==='r'?g.r:g.l,s=P.bones['upperarm_'+sh].getWorldPosition(_ra),dx=gp.x-s.x,dy=gp.y-s.y,dz=gp.z-s.z,d=Math.hypot(dx,dy,dz),h=Math.hypot(dx,dz),ex=d-REACH;slack=Math.min(slack,-ex);
+  if(ex>0&&h>.05){const k=Math.min(.25,ex*d/h)/h;nx+=dx*k;nz+=dz*k;need=true}}
+ if(need){const f=1-Math.exp(-dt*8);RO.x+=nx*f;RO.z+=nz*f}else if(slack>.03){const r=1-Math.exp(-dt*1.5);RO.x-=RO.x*r;RO.z-=RO.z*r}
+ const l=Math.hypot(RO.x,RO.z);if(l>.3){RO.x*=.3/l;RO.z*=.3/l}return RO}
+function mySide(dt){const s=Math.sin(B.ph);if(B.sgT==null)B.sgT=B.sg=s<-.05?-1:1;else if(s*B.sgT<-.25)B.sgT=-B.sgT;B.sg+=(B.sgT-B.sg)*(1-Math.exp(-(dt||0)*5))}
 function pose(dt){const ph=B.ph,s=Math.sin(ph),c=Math.cos(ph),R=topR(B.mode),z=-gapM(ph)/2;_n.set(s,c,0);_t.set(c,-s,0);
  const dr=(GR.userData.discR||.035),lift=(1-B.c)*.008,dc=_a.set(s,c,0).multiplyScalar(R-.0003+dr+lift).add(_b.set(0,PY,z));
- const ax=(B.cw?_e.copy(_n).add(_p.set(B.cw.s*.6,.25,0)):_e.copy(_t).multiplyScalar(-.55).addScaledVector(_n,.85)).normalize().clone(),ay=V(0,0,-1),az=V().crossVectors(ax,ay);
+ mySide(dt);const ax=_e.copy(_n).add(_p.set(B.cw?B.cw.s*.6:B.sg/* yours leans harder your way: past 6 at .6 it pointed down under the pipe, the back handle 28 cm out of reach */,.25,0)).normalize().clone(),ay=V(0,0,-1),az=V().crossVectors(ax,ay);
  GR.quaternion.setFromRotationMatrix(_m.makeBasis(ax,ay,az));GR.position.set(0,0,0);GR.updateMatrixWorld(true);
  const off=GR.localToWorld(V(0,-.076,0));GR.position.copy(dc).sub(off);if(B.c>.6)GR.position.add(_p.set(rnd(-1,1),rnd(-1,1),rnd(-1,1)).multiplyScalar(.0006));GR.updateMatrixWorld(true);
- if(GR.userData.disc)GR.userData.disc.rotation.y+=dt*70*B.spin;if(GR.userData.squeeze)GR.userData.squeeze(B.spin);GR.updateMatrixWorld(true);
+ if(GR.userData.disc)GR.userData.disc.rotation.y+=dt*70*B.spin;if(GR.userData.squeeze)GR.userData.squeeze(B.spin);{const dk=GR.userData.discs&&GR.userData.discs[GR.userData.discKind];if(dk&&dk.userData.spin)dk.userData.spin(B.spin)}/* (the wire wheel blurs at speed) */GR.updateMatrixWorld(true);
  return _l.set(s*R,PY+c*R,z)}
 // ---------- the wire wheel in your helper's hands (welder role), the way he brushes the hot pass: his half 12 down to 6 and back till it's
 // bright, over the pipe, the other half
 const EDGE=.15,HALF_MAX=60,wr=a=>Math.atan2(Math.sin(a),Math.cos(a));
 const inHalf=(ph,s)=>{const u=wr(ph)*s;return u>=-EDGE||u<=-Math.PI+EDGE};
 function halfClean(s){const A=SL[B.mode];for(let k=0;k<NB;k++)if(inHalf(phOfBin(k),s)&&A[k]>=.1)return false;return true}
-const _gp=V(0,0,0),_gs=V(0,0,0),_bx=V(0,0,0),_by=V(0,0,0),_bz=V(0,0,0);
+const _gp=V(0,0,0),_gs=V(0,0,0),_bx=V(0,0,0),_by=V(0,0,0),_bz=V(0,0,0),_gq=new THREE.Quaternion();
 function grips(){const g=GR.userData.grips;if(!g||!g.rear)return null;GR.localToWorld(_gp.copy(g.rear.c));GR.localToWorld(_gs.copy((g.side||g.rear).c));return{r:_gp,l:_gs}}
 function spotFor(cp){const g=grips(),s=B.cw.s;const x=s*Math.max(.45,s*(g?g.r.x:cp.x)*1.15),z=(g?g.r.z:cp.z)-.42;return{x,z,ry:Math.atan2(cp.x-x,cp.z-z),low:(g?g.r.y:cp.y)<.9}}
 function crewStart(m){B.mode=m;B.dir=1;B.c=0;B.spin=0;B.w=0;B.t=0;B.botOn=false;B.doneT=0;GR.userData.setDisc&&GR.userData.setDisc('wire');GR.visible=true;paint(m);
@@ -131,19 +163,26 @@ function crewStart(m){B.mode=m;B.dir=1;B.c=0;B.spin=0;B.w=0;B.t=0;B.botOn=false;
  if(c)c.job(JOB[m],m==='fill'?"Your helper's brushing the fill.":"Your helper's buffing the cap.",()=>B.pct);
  PLAY.say(m==='fill'?pick(["Helper: Wire wheel. I'll do your fill, Griff.","Helper: I'll knock the slag off your fill."]):pick(["Helper: I'll buff your cap, Griff. Go have a coffee.","Helper: Wire wheel's on. I got the cap."]),3.5)}
 function crewFrame(dt){const w=B.cw,c=CRW(),H=c&&c.H(),A=SL[B.mode];w.t+=dt;
- if(w.st==='wait'){carry(H);if(w.t>1.2){w.st='go';w.t=0}return}
- if(w.st==='go'){B.ph=B.target=w.s*(-.1);B.phc=B.ph;const cp=pose(0).clone(),sp=spotFor(cp);if(c)c.to(sp.x,sp.z,sp.ry);w.st='walk';w.t=0;return}
- if(w.st==='walk'){carry(H);if(!c||c.there()&&w.t>.3){w.st='settle';w.t=0;w.work=true;w.ht=0}return}
- if(w.st==='settle'&&w.t>.6){w.st='work';w.t=0;w.drive=true}
+ if(w.st==='wait'){carry(H,dt);if(w.t>1.2){w.st='go';w.t=0}return}
+ if(w.st==='go'){const q0=GR.quaternion.clone(),p0=GR.position.clone();B.ph=B.target=w.s*(-.1);B.phc=B.ph;const cp=pose(0).clone(),sp=spotFor(cp);GR.quaternion.copy(q0);GR.position.copy(p0);if(c)c.to(sp.x,sp.z,sp.ry);w.st='walk';w.t=0;w.cq=w.halves?.6:0;carry(H,0);return}
+ if(w.st==='walk'){carry(H,dt);if(!c||c.there()&&w.t>.3){w.st='settle';w.t=0;w.work=true;w.ht=0;w.c0={p:GR.position.clone(),q:GR.quaternion.clone()}}return}
+ if(w.st==='settle'&&w.t>.9){w.st='work';w.t=0;w.drive=true}
  if(w.st==='work'){w.ht+=dt;if(halfClean(w.s)||w.ht>HALF_MAX){w.st='lift';w.t=0;w.drive=false}}
  if(w.st==='lift'&&w.t>.7){w.halves++;w.work=false;B.c=B.spin=0;window.SITE_SOUND&&SITE_SOUND.tool&&SITE_SOUND.tool('grinder.mp3',false);if(w.halves<2&&!(B.pct>=1)){w.s=-w.s;w.st='go'}else crewDone();return}
  B.botOn=w.drive;if(w.drive){const k=binOf(B.ph),u=B.ph*w.s;if(u>Math.PI+EDGE)w.dir=-1;else if(u<-EDGE)w.dir=1;B.target=B.ph+w.s*w.dir*dt*(A[k]>.05?.7:1.6)}}
 function crewBody(dt,cp){const c=CRW(),H=c&&c.H();if(!H)return;const w=B.cw,sp=spotFor(cp),p=H.root.position,f=1-Math.exp(-dt*3);
  if(!w.placed){w.placed=true;w.bx=p.x;w.bz=p.z}w.bx+=(sp.x-w.bx)*f;w.bz+=(sp.z-w.bz)*f;H.place(w.bx,w.bz,Math.atan2(cp.x-w.bx,cp.z-w.bz));
- H.setMode(sp.low?'crouch':'idle');H.lean&&H.lean(sp.low?.12:.35);const g=grips();if(g){H.reach('r',g.r,{tight:true});H.reach('l',g.l,{tight:true})}c.look(cp)}
-function carry(H){if(!H||!GR.userData.grips){GR.visible=false;return}const w=B.cw;w.placed=false;GR.visible=true;H.root.updateMatrixWorld(true);const hp=H.bones.hand_r.getWorldPosition(_gp),ry=H.root.rotation.y;
+ H.setMode(sp.low?'crouch':'idle');H.lean&&H.lean(sp.low?.12:.35);handOn(w);const g=grips();if(g){const gp=GR.userData.grips,gs=gp.side||gp.rear;H.reach('r',g.r,{tight:true,v:4,k:10,dir:_bx.copy(gp.rear.ax).transformDirection(GR.matrixWorld).negate(),r:gp.rear.r});H.reach('l',g.l,{tight:true,v:4,k:10,dir:_by.copy(gs.ax).transformDirection(GR.matrixWorld).negate(),r:gs.r})}
+ /* a tool grip on each handle (dir: pinky to index, the grips' ax run the other way), locked to it: the grinder leads and his hands keep up. As plain holds they
+    were capped at .6 m/s and trailed it 50 cm as he set it on the pipe */c.look(cp)}
+/* the grinder goes from his hand onto the pipe and lifts off it with his hands on its handles (as play/rootgrind.js handOn, ROADMAP Chapter 0 step 6) */
+function handOn(w){if(w.st==='settle'&&w.c0){const e=ease(Math.max(0,Math.min(1,(w.t-.3)/.6)));if(e<1){_gq.copy(w.c0.q).slerp(GR.quaternion,e);GR.position.lerpVectors(w.c0.p,GR.position,e);GR.quaternion.copy(_gq);GR.updateMatrixWorld(true)}}
+ else if(w.st==='lift'){const e=ease(Math.min(1,w.t/.7));GR.position.addScaledVector(_p.set(Math.sin(B.ph),Math.cos(B.ph),0),.07*e);GR.position.y+=.05*e;GR.updateMatrixWorld(true)}}
+// walking with it: the grinder hangs from his right hand by the back handle (turning into that over .6 s after it comes off the pipe)
+function carry(H,dt){if(!H||!GR.userData.grips){GR.visible=false;return}const w=B.cw;w.placed=false;GR.visible=true;H.root.updateMatrixWorld(true);const hp=H.bones.hand_r.getWorldPosition(_gp),ry=H.root.rotation.y;
  _bx.set(-Math.sin(ry),.55,-Math.cos(ry)).normalize();_by.set(0,1,0).addScaledVector(_bx,-_bx.y).normalize();_bz.crossVectors(_bx,_by);
- GR.quaternion.setFromRotationMatrix(_m.makeBasis(_bx,_by,_bz));GR.position.copy(hp).addScaledVector(_bx,-(GR.userData.grips.rear.c.x||.39));GR.updateMatrixWorld(true)}
+ _gq.setFromRotationMatrix(_m.makeBasis(_bx,_by,_bz));if(w.cq>0){w.cq-=dt||0;GR.quaternion.slerp(_gq,1-Math.exp(-(dt||0)*8))}else GR.quaternion.copy(_gq);
+ GR.position.copy(hp).sub(_p.copy(GR.userData.grips.rear.c).applyQuaternion(GR.quaternion));GR.updateMatrixWorld(true)}
 function crewDone(){const c=CRW(),H=c&&c.H(),m=B.mode,j=JOB[m];B.cw=null;B.botOn=false;B.c=0;B.spin=0;GR.visible=false;window.SITE_SOUND&&SITE_SOUND.tool&&SITE_SOUND.tool('grinder.mp3',false);
  if(H){H.reach('r',null);H.reach('l',null);H.lean&&H.lean(0);H.setMode('idle');H.lookAt(null);c.done(j);c.to(.8,-1.05,Math.atan2(.1-.8,1.05))}
  const slagLeft=clocksWhere(SL[m],v=>v>.35),line=m==='fill'?(slagLeft.length?`Helper: Couldn't get it all at ${list(slagLeft)}, Griff. Fuck. That's under your cap now.`:pick(["Helper: Fill's brushed. Clean all round, Griff.","Helper: Slag's off your fill. Cap 'er."]))
@@ -171,9 +210,10 @@ function step(dt,t){if(!built)return;WT+=dt;for(let i=TM.length-1;i>=0;i--)if(WT
  const cp=pose(dt).clone();if(cw)crewBody(dt,cp);else hands(dt,cp);
  const k0=binOf(B.ph),on=B.c>.6&&live,eff=1-.65*Math.max(0,Math.min(1,(B.w-1.5)/1)),s=Math.sin(B.ph),c=Math.cos(B.ph);_n.set(s,c,0);_t.set(c,-s,0);let dirtyHere=0;// too fast and the wheel only skims
  if(on){for(let j=-HW;j<=HW;j++){const k=((k0+j)%NB+NB)%NB,wg=1-Math.pow(Math.abs(j)/(HW+1),2),a=dt*wg*eff*B.c;
-   if(A[k]>0){const was=A[k];A[k]=Math.max(0,A[k]-a*BRUSH);if(was>.05&&Math.random()<dt*(window.LOW_GFX?40:70)*wg)chip(cp,_e.copy(_t).multiplyScalar(-1).addScaledVector(_n,.8).add(_z.set(0,.3,-.5)));
+   if(A[k]>0){const was=A[k];A[k]=Math.max(0,A[k]-a*BRUSH);if(was>.05&&Math.random()<dt*(window.LOW_GFX?60:110)*wg)chip(cp,_e.copy(_t).multiplyScalar(-1).addScaledVector(_n,.8).add(_z.set(0,.3,-.5)));
     if(Math.random()<dt*22*wg*was)crackle();B.dirty=true}dirtyHere=Math.max(dirtyHere,A[k])}
-  window.WELD&&WELD.emit(cp,_e.copy(_t).multiplyScalar(-1).addScaledVector(_n,.35).add(_z.set(0,-.2,-.45)),.5,3,Math.round(dt*140))}
+  window.WELD&&WELD.emit(cp,_e.copy(_t).multiplyScalar(-1).addScaledVector(_n,.35).add(_z.set(0,-.2,-.45)),.65,3.4,Math.round(dt*210),.14);
+  if(window.WELD)if(dirtyHere>.03&&WELD.dust)WELD.dust(cp,_e.copy(_t).multiplyScalar(-1).addScaledVector(_n,.5),Math.floor(dt*(window.LOW_GFX?140:300)*Math.min(1,dirtyHere*2)+Math.random()));/* slag dust, as long as there's slag under the wheel */}
  window.SITE_SOUND&&SITE_SOUND.tool&&SITE_SOUND.tool('grinder.mp3',B.spin>.05&&B.dir>0,1.0-.14*B.c,on?95:86,cp);
  if(cue&&!cw){const show=live&&(B.touch||B.c>.1);cue.style.display=show?'block':'none';if(show){const[x,y]=scr(cp);cue.style.left=x+'px';cue.style.top=y+'px';cue.style.borderColor=dirtyHere>.05?'#4ee27a':'rgba(255,255,255,.85)'}}
  let n=0;for(let k=0;k<NB;k++)if(A[k]<.1)n++;B.pct=n/NB;

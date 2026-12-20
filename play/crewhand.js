@@ -4,7 +4,7 @@
 (function(){const PLAY=window.PLAY;if(!PLAY)return;
 const H=()=>(window.CREW_S&&CREW_S.byId&&CREW_S.byId.helper)||null;
 const on=()=>!!(PLAY.welder&&PLAY.welder()&&H()&&H().drv);
-const ZC=1.75,XO=.44;// he goes over the pipe on the string side, well along the line from the joint (where he went over beside Griff)
+const ZC=2.0,XO=.44;// he goes over the pipe on the grinder side, well past the far end of the grinder rack (STAND.ZS; it ends 1.41 along), the same spot as at the side change (weld.js hSwitch)
 const W={plan:null,job:null,line:'',bar:null};
 // walk to (x,z), facing ry; across the pipe he walks to his crossing, climbs over and walks on from the far side
 function to(x,z,ry){const P=H();if(!P||!P.drv)return;const p=P.root.position,sx=Math.sign(p.x)||1;

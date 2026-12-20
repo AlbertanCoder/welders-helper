@@ -12,7 +12,7 @@ const SET=Object.assign({sound:true,look:1,third:false,fps:false},(()=>{try{retu
 const GAPS={'1/16':1.6,'3/32':2.4};// the root gap you set it to, in mm (no 1/8: Shad, 12 Dec, nobody welds a gap like that; a saved 1/8 reads as 1/16)
 PLAY.level=()=>{const q=new URLSearchParams(location.search).get('level');return q==='journeyman'||q==='apprentice'?q:SET.level==='journeyman'?'journeyman':'apprentice'};/* Settings > Welding; ?level= for tests */
 PLAY.gapMM=()=>GAPS[SET.gap]||1.6;PLAY.gapName=()=>(GAPS[SET.gap]?SET.gap:'1/16')+'"';
-PLAY.lessons=()=>SET.lessons!==false;/* Settings > Lessons */
+PLAY.voice=()=>SET.voice===true?true:SET.voice===false?false:null;PLAY.setVoice=v=>{SET.voice=!!v;save()};/* Settings > Call amps out loud (play/listen.js): null until the card before your first weld asks */PLAY.lessons=()=>SET.lessons!==false;PLAY.shade=()=>[9,10,11,12,13].includes(+SET.shade)?+SET.shade:10;/* Settings > Lens shade *//* Settings > Lessons */
 function save(){try{localStorage.setItem('wh-settings',JSON.stringify(SET))}catch(e){}}
 function apply(){PLAY.lookMul=SET.look;document.body.classList.toggle('comic',!!(window.LOOK&&LOOK.n));if(window.SITE_SOUND&&SITE_SOUND.setVol)SITE_SOUND.setVol(SET.sound?1:0);
  const S=PLAY.state;if(S&&S.fp===SET.third&&PLAY.flipCam)PLAY.flipCam();document.body.classList.toggle('showfps',SET.fps)}
@@ -80,6 +80,31 @@ const css=document.createElement('style');css.textContent=`
 #say{background:linear-gradient(180deg,rgba(19,28,56,.9),rgba(11,18,38,.9))!important;border:1px solid rgba(255,177,59,.25);border-radius:10px!important}
 #say .who{display:inline-block;margin-right:8px;padding:1px 8px;border-radius:4px;background:var(--hot);color:#170800;font:900 13px/19px var(--ui-font);letter-spacing:.14em;vertical-align:1px;transform:skewX(-8deg)}
 body.injob #say{bottom:max(16px,calc(env(safe-area-inset-bottom) + 8px));max-width:44vw}
+/* look B, on the gear (Shad's answer 58): the crew's words are subtitles, no box. Phone: the top while you weld, clear of your thumb. PC: along the bottom */
+#say#say{background:none!important;border:0!important;box-shadow:none!important;color:#f2efe8!important;font:500 clamp(16px,calc(.9vw + 6px),24px)/1.35 system-ui,sans-serif!important;width:max-content;text-shadow:0 1px 2px #000,0 0 6px #000,0 0 14px rgba(0,0,0,.8)!important;padding:4px 10px!important;max-width:min(760px,84vw)!important}
+#say#say .who{display:inline!important;background:none!important;padding:0!important;margin-right:8px!important;color:#ffb347!important;font:700 .78em/1 var(--ui-font)!important;letter-spacing:.16em!important;transform:none!important;vertical-align:1px!important}
+body.injob #say#say{max-width:min(760px,84vw)!important}
+@media (pointer:fine){body.hooddown #say#say{top:auto!important;bottom:max(44px,calc(env(safe-area-inset-bottom) + 36px))!important}}
+/* look B part 4: the title is the live jobsite, not blurred, the name big along the bottom, the menu a strip of words under it */
+#uiTitle.home{align-items:flex-end!important;justify-content:flex-start!important;-webkit-backdrop-filter:none!important;backdrop-filter:none!important;background:linear-gradient(180deg,rgba(4,6,10,0) 28%,rgba(4,6,10,.5) 55%,rgba(4,6,10,.92))!important}
+#uiTitle.home .uiCard{width:auto;max-width:min(1200px,94vw);max-height:none;text-align:left;display:flex;flex-wrap:wrap;align-items:center;gap:6px 34px;padding:0 clamp(6px,3vw,70px) clamp(8px,5vh,60px);overflow:visible}
+#uiTitle.home .uiCard::after{content:'';flex-basis:100%;height:0;order:3}
+#uiTitle.home .uiLogo{order:0;flex-basis:100%;font:700 clamp(46px,10vh,108px)/.9 "Bahnschrift Condensed","Avenir Next Condensed",var(--ui-font);font-style:normal;letter-spacing:.02em;background:none;-webkit-background-clip:border-box;background-clip:border-box;color:#f1ede4;filter:drop-shadow(0 4px 16px rgba(0,0,0,.7));margin-bottom:clamp(6px,2vh,18px)}
+#uiTitle.home .uiStripe{display:none}
+#uiTitle.home .uiSub{order:1;flex-basis:100%;margin:0 0 6px;text-align:left;color:#d8d2c4}
+#uiTitle.home .uiB{order:2;display:inline-block;width:auto;margin:0;min-height:0;padding:8px 0 6px;border:0;border-bottom:3px solid transparent;border-radius:0;background:none;box-shadow:none;color:#e6e2d8;font:700 clamp(18px,1.6vw,27px)/1 var(--ui-font);letter-spacing:.14em;text-shadow:0 2px 8px #000}
+#uiTitle.home .uiB.main{color:#fff;border-bottom-color:#ff9a2e;background:none;box-shadow:none;font-size:clamp(20px,1.8vw,30px)}
+#uiTitle.home .uiB:hover{color:#ffb347}
+#uiTitle.home .uiShift,#uiTitle.home .uiTGw{order:4;margin:clamp(8px,2vh,16px) 0 0}
+#uiTitle.home .uiTG{width:clamp(60px,9vh,86px)}
+@media (max-width:600px){#uiTitle.home .uiCard{flex-direction:column;align-items:flex-start;gap:4px;padding-bottom:max(14px,env(safe-area-inset-bottom))}#uiTitle.home .uiCard::after{display:none}#uiTitle.home .uiLogo{font-size:clamp(46px,14vw,64px)}#uiTitle.home .uiB{padding:7px 0 5px;font-size:20px}#uiTitle.home .uiB.main{font-size:23px}#uiTitle.home .uiShift,#uiTitle.home .uiTGw{margin-top:6px}#uiTitle.home .uiTGw{align-self:flex-end;margin-top:-50px}#uiTitle.home .uiTG{width:64px}}/* the crew badge sits beside the role switch, not off the bottom of the screen */
+@font-face{font-family:"Soapstone";src:url(parts/fonts/Caveat-600.woff2) format("woff2");font-display:swap}
+/* look B part 3: the job's written in soapstone, the way a welder marks his pipe: no card, no box */
+#uiJob#uiJob{background:none!important;border:0!important;box-shadow:none!important;-webkit-backdrop-filter:none!important;backdrop-filter:none!important;padding:2px 4px!important}
+#uiJob#uiJob .k{font:600 18px/1 "Soapstone",var(--ui-font)!important;letter-spacing:.02em!important;text-transform:none!important;color:#d9d4c8!important;text-shadow:0 1px 3px #000,0 0 8px rgba(0,0,0,.6)}
+#uiJob#uiJob .t{font:600 clamp(28px,2.4vw,40px)/1 "Soapstone",var(--ui-font)!important;text-transform:none!important;letter-spacing:.01em!important;color:#f1ede4!important;text-shadow:0 0 1px rgba(255,255,255,.45),0 1px 3px #000,0 0 12px rgba(0,0,0,.65);transform:rotate(-1.5deg);transform-origin:left center;margin:1px 0 2px!important}
+body:not(.hooddown) #uiJob#uiJob .s{color:#e6e9ee!important;text-shadow:0 1px 2px #000,0 0 8px #000;font-size:13px!important}
+#uiJob#uiJob.done .k{color:#7cf29a!important}
 #act{border-radius:14px!important;font:900 20px var(--ui-font)!important;letter-spacing:.06em;text-transform:uppercase;background:linear-gradient(180deg,#ffb13b,#ff7a12)!important;color:#170800!important;box-shadow:0 4px 0 #8a3a06,0 8px 24px rgba(255,120,30,.45);animation:uiPulse 1.6s ease-in-out infinite}
 @keyframes uiPulse{0%,100%{filter:brightness(1)}50%{filter:brightness(1.15)}}
 #tdone{border-radius:12px!important;font:900 18px var(--ui-font)!important;letter-spacing:.06em;text-transform:uppercase;right:auto!important;bottom:auto!important;left:max(12px,env(safe-area-inset-left))!important;top:calc(max(10px,env(safe-area-inset-top)) + 96px)!important}
@@ -145,14 +170,14 @@ const el=(tag,id,html,cls)=>{const e=document.createElement(tag);if(id)e.id=id;i
 const btn=(label,fn,cls)=>{const b=document.createElement('button');b.className='uiB'+(cls?' '+cls:'');b.innerHTML=label;b.addEventListener('click',e=>{e.stopPropagation();fn()});return b};
 let title,pause,job,banner,ghost,pauseB;
 // ---------- screens
-function card(box,nodes){box.innerHTML='';const c=document.createElement('div');c.className='uiCard';for(const n of nodes)c.appendChild(n);box.appendChild(c);return c}
+function card(box,nodes){box.innerHTML='';box.classList.remove('home');const c=document.createElement('div');c.className='uiCard';for(const n of nodes)c.appendChild(n);box.appendChild(c);return c}
 const div=(html,cls)=>{const d=document.createElement('div');if(cls)d.className=cls;d.innerHTML=html;return d};
 function showTitle(){UI.screen='title';PLAY.paused=!!PLAY._started;title.style.display='flex';pause.style.display='none';
  const started=!!PLAY._started;
  const sim=window.MODE==='weld',go=m=>{SET.mode=m;save();const u=new URL(location.href);for(const k of['mode','role','at','pipe'])u.searchParams.delete(k);title.querySelector('.uiCard').style.opacity=.5;location.replace(u.href)};/* the pipe and the crew are built while it loads */
- if(sim){card(title,[div("Welder's<br>Helper",'uiLogo'),div('','uiStripe'),div('8-inch pipe: root, hot pass, fill and cap','uiSub'),shiftPick(),btn(started?'Continue':'Start welding',play,'main'),btn('Crew day',()=>go('crew')),btn('How to play',()=>howTo(title,showTitle)),btn('Settings',()=>settings(title,showTitle))]);return}
+ if(sim){card(title,[div("Welder's<br>Helper",'uiLogo'),div('','uiStripe'),div('8-inch pipe: root, hot pass, fill and cap','uiSub'),shiftPick(),btn(started?'Continue':'Start welding',play,'main'),btn('Crew day',()=>go('crew')),btn('How to play',()=>howTo(title,showTitle)),btn('Settings',()=>settings(title,showTitle))]);title.classList.add('home');return}
  card(title,[div("Welder's<br>Helper",'uiLogo'),div('','uiStripe'),shiftPick(),rolePick(),...(window.TOPGUNN?[div(TOPGUNN.svg('uiTG'),'uiTGw')]:[]),
-  btn(started?'Continue':'Play',play,'main'),btn('Just weld: 8-inch',()=>go('weld')),btn('How to play',()=>howTo(title,showTitle)),btn('Settings',()=>settings(title,showTitle))])}
+  btn(started?'Continue':'Play',play,'main'),btn('Just weld: 8-inch',()=>go('weld')),btn('How to play',()=>howTo(title,showTitle)),btn('Settings',()=>settings(title,showTitle))]);title.classList.add('home')}/* look B: the live jobsite with a strip menu */
 // day or night shift: the lights are built for one or the other while loading, so picking the other one restarts the game
 function shiftPick(){const w=div('','uiShift'),cur=window.SHIFT==='day'?'day':'night';
  for(const[v,label,ic]of[['day','Day shift',I.sun],['night','Night shift',I.moon]]){const b=document.createElement('button');b.className=v===cur?'on':'';b.innerHTML=ic+label;b.setAttribute('aria-pressed',v===cur);
@@ -205,6 +230,15 @@ function settings(box,done){const rows=div('','uiPanel');
   for(const[k,t]of[['apprentice','Apprentice'],['journeyman','Journeyman']]){const b=document.createElement('button');b.className='uiTog';b.textContent=t;b.dataset.k=k;bs.push(b);w.appendChild(b);
    b.addEventListener('click',e=>{e.stopPropagation();SET.level=k;save();paint()})}
   paint();r.appendChild(w);rows.appendChild(r)}
+ {// lens shade (PLAN answer 32; 13 added 20 Dec, Shad): 9 to 13, read by play/hood.js every frame
+  const r=div('<span>Lens shade<br><small style="font-weight:500;color:#9aa3ad">Lighter: more pipe and glare. Darker: the puddle and drop show better.</small></span>','uiRow'),w=div('','uiSeg'),bs=[];
+  const paint=()=>{for(const b of bs)b.classList.toggle('on',+b.dataset.k===PLAY.shade())};
+  for(const k of[9,10,11,12,13]){const b=document.createElement('button');b.className='uiTog';b.textContent=k;b.dataset.k=k;bs.push(b);w.appendChild(b);
+   b.addEventListener('click',e=>{e.stopPropagation();SET.shade=k;save();paint()})}
+  paint();r.appendChild(w);rows.appendChild(r)}
+ {// calling your amps out loud (PLAN answers 55 and 56, play/listen.js): turning it on asks for the mic right away (this tap is the browser's permission moment)
+  const r=div('<span>Call amps out loud<br><small style="font-weight:500;color:#9aa3ad">Say up, down, down two while you weld. Listens only while the arc is on; nothing leaves this device.</small></span>','uiRow'),b=document.createElement('button');b.className='uiTog';b.id='uiVoice';const paint=()=>{b.classList.toggle('on',PLAY.voice()===true);b.textContent=PLAY.voice()===true?'On':'Off'};
+  b.addEventListener('click',e=>{e.stopPropagation();const v=PLAY.voice()!==true;PLAY.setVoice(v);if(v&&window.LISTEN)LISTEN.ask();paint()});paint();r.appendChild(b);rows.appendChild(r)}
  {// lessons (Shad 15 Dec: "we can even have that turn on and off"): one quick line after each pass on why it went the way it did (play/lessons.js)
   const r=div('<span>Lessons<br><small style="font-weight:500;color:#9aa3ad">One quick line after each pass: why it went right or wrong.</small></span>','uiRow'),b=document.createElement('button');b.className='uiTog';b.id='uiLes';const paint=()=>{b.classList.toggle('on',PLAY.lessons());b.textContent=PLAY.lessons()?'On':'Off'};
   b.addEventListener('click',e=>{e.stopPropagation();SET.lessons=!PLAY.lessons();save();paint()});paint();r.appendChild(b);rows.appendChild(r)}
@@ -298,7 +332,7 @@ addEventListener('DOMContentLoaded',()=>{
 const st0=PLAY.start;PLAY.start=function(){st0();apply();setTimeout(()=>STEPS.push(placeSay),0)};// placed last in each frame, after every job has shown or hidden its buttons
 // one message strip (audit findings 17-19): the caption always sits just above whatever's at the bottom of the screen (the orange button,
 // Griff's weld button, the signal pad, the amps panel), never over the middle of the work; a caption from before a job opened clears
-const LOW=['tstrip','act','wbtn','sigpad','apanel','fchip','fpanel','ldpanel','hpanel','rglens','rgpanel','bcpanel','tpanel','tdone','hint'];
+const LOW=['tstrip','act','wbtn','sigpad','apanel','fchip','fpanel','ldpanel','hpanel','rglens','rgpanel','bcpanel','tpanel','tdone','hint','rdP','rdS','ndB','ctL']/* the angle pad, the hood button and Inside too: a subtitle sits clear of them */;
 const RIGHT=['fpanel','ldpanel','lpanel','hpanel','rgpanel','tpanel','bpanel','wtip'];
 function placeSay(){
  /* audit 2 (sideways, buff: a two-line card ran into Done): the Done button sits just under the card, whatever the card's height */

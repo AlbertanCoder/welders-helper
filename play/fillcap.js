@@ -12,7 +12,7 @@
 // window.FILLCAP:
 //  beads(name)  -> {beads:[side1,side2], glows:[side1,side2]} for WELD.runPass({name, beads, glows}); reshapes both to a good pass first
 //  shape(name, side, i, {w, h, off})  point i (0..WELD.N) of a side. w: width, 1 = wall to wall (fill) or 1.5 mm past the edges (cap);
-//          h: height, 1 = right, about 1.6 slow (high), 0.3 fast (low); off: metres across, + towards the string's end (z +)
+//          rp: + ropey (fast), - heaped (slow); h: height, 1 = right, about 1.6 slow (high), 0.3 fast (low); off: metres across, + towards the string's end (z +)
 //  upTo(name, side, i, o)  shape every point from the last one shaped on that side up to i (call it each frame as the pass goes)
 //  dims(name, side, i)  the groove there: {c centre z, hw half-width wall to wall at the bead's toes, rb toe radius, h height} (metres)
 //  paint(name, slag(ph))  0 brushed bright .. 1 slag crust, by angle round the pipe; reset(name)  hidden, good shape, crusted
@@ -35,8 +35,8 @@ function shape(name,side,i,o={}){const W=window.WELD,k=K[name];if(!k)return;cons
  const Pp=B.g.attributes.position,U=B.g.attributes.uv,ds=W.SPAN*PR/W.N;
  // ripples: closer when you're slow, wider when you're quick; each point carries on from the one before it so they don't jump
  const prev=i>0&&k.u[side-1][i-1]!=null?k.u[side-1][i-1]:i*ds/p.rip,u0=i>0?prev+ds/(p.rip*clamp(Math.sqrt(1/fh),.75,1.4)):0;k.u[side-1][i]=u0;
- for(let j=0;j<M;j++){const th=j/(M-1)*Math.PI,s=Math.pow(Math.sin(th),p.pw),r=D.rb+h*s,z=c-hw*Math.cos(th),q=Math.cos(th),ix=i*M+j;
-  Pp.setXYZ(ix,sn*r,PY+cs*r,z);U.setXY(ix,u0-p.chev*q*q,j/(M-1))}
+ for(let j=0;j<M;j++){const th=j/(M-1)*Math.PI,s=Math.pow(Math.sin(th),p.pw+(o.rp>0?.55*o.rp:.15*(o.rp||0))),r=D.rb+h*s,z=c-hw*Math.cos(th),q=Math.cos(th),ix=i*M+j;
+  Pp.setXYZ(ix,sn*r,PY+cs*r,z);U.setXY(ix,u0-p.chev*(1+1.1*Math.max(0,o.rp||0))*q*q,j/(M-1))}
  Pp.needsUpdate=U.needsUpdate=true;k.last[side-1]=i;k.dirty=true}
 function upTo(name,side,i,o){const k=K[name];if(!k)return;const W=window.WELD,a=Math.max(0,(k.last[side-1]??-1)+1),b=Math.min(W.N,i);for(let n=a;n<=b;n++)shape(name,side,n,o)}
 function paint(name,slag){const W=window.WELD,k=K[name];if(!k)return;

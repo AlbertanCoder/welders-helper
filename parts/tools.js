@@ -5,6 +5,24 @@
 window.TOOLS=(function(){
 const V=(x,y,z)=>new THREE.Vector3(x,y,z),PI=Math.PI;
 const mats={};
+// the spinning wire wheel's blur (above): a face, drawn round its middle (RingGeometry maps the ring onto the square), steel grey, thick
+// and darker where the twisted knots leave the hub (r .54 of the edge), thinning out to a frayed, lighter edge, each wire its own shade
+// (fine streaks that shimmer as it turns). And its rim, seen edge on: thickest across the middle of the 7 mm face
+let WB=null,WR=null;
+function wireBlur(){if(WB)return WB;return WB=canvasTex(512,512,(d,w,h)=>{const im=d.createImageData(w,h),D=im.data,rn=[],AN=720,ra=[],FN=240,fq=[];
+ for(let i=0;i<41;i++)rn.push(Math.random());for(let i=0;i<AN;i++)ra.push(Math.random());for(let i=0;i<FN;i++)fq.push(.86+.13*Math.random());
+ const fr=i=>{const f=i/AN*FN,j=Math.floor(f)%FN,u=f-Math.floor(f);return fq[j]+(fq[(j+1)%FN]-fq[j])*u*u*(3-2*u)};/* where the wire tips end, smooth round the wheel: no stair steps */
+ const rng=r=>{const f=r*40,i=Math.min(39,Math.floor(f)),u=f-i;return rn[i]+(rn[i+1]-rn[i])*u*u*(3-2*u)};/* soft bands, no pixel grain */
+ for(let y=0;y<h;y++)for(let x=0;x<w;x++){const dx=x+.5-w/2,dy=y+.5-h/2,r=Math.hypot(dx,dy)/(w/2),o=(y*w+x)*4,b=rng(Math.min(1,r));
+  const ai=Math.floor((Math.atan2(dy,dx)/(2*Math.PI)+.5)*AN)%AN,s=ra[ai]-.5,fe=fr(ai);/* each wire's own brightness and where its tip ends: fine streaks and a frayed edge */
+  const out=Math.max(0,Math.min(1,(r-.66)/.3));
+  let a=r<.53||r>fe?0:r<.66?.97:.93-.4*out*out,c=(r<.62?.3+.1*b:.42+.2*out+.05*(b-.5))*.55;/* (step 9b try 4) the wires are dark (oxidised, slag-dusted): at speed the wheel reads as a dark grey disc (duGtsZ8ScaY 0:20) */
+  a*=1+out*.5*s;c+=out*.16*s;if(r>fe-.09)a*=Math.pow((fe-r)/.09,1.3);
+  D[o]=D[o+1]=255*Math.max(0,Math.min(1,c));D[o+2]=Math.max(0,Math.min(255,255*c*1.04));D[o+3]=255*Math.max(0,Math.min(1,a))}
+ d.putImageData(im,0,0)})}
+function wireRim(){if(WR)return WR;return WR=canvasTex(8,64,(d,w,h)=>{const im=d.createImageData(w,h),D=im.data;
+ for(let y=0;y<h;y++){const v=Math.abs(y+.5-h/2)/(h/2),a=Math.max(0,.55*(1-Math.pow(v,1.6))),c=.5+.12*Math.random();for(let x=0;x<w;x++){const o=(y*w+x)*4;D[o]=D[o+1]=255*c;D[o+2]=Math.min(255,255*c*1.04);D[o+3]=255*a}}
+ d.putImageData(im,0,0)})}
 function M(name){if(mats[name])return mats[name];const T=THREE;let m;
  const noise=(w,h,f)=>canvasTex(w,h,f);
  if(name==='shell'){// glass-filled nylon motor housing: matte charcoal, a little dust in the low spots
@@ -49,7 +67,16 @@ function discSet(g){const T=THREE;
   d.add(mesh(new T.CylinderGeometry(.029,.029,.012,28),'steel',V(0,-.016,0)));
   /* twisted knots, fat where they leave the hub */const n=32,kg=new T.CylinderGeometry(.0034,.0024,.022,7);kg.translate(0,.011,0);const km=new T.InstancedMesh(kg,M('wire'),n),m4=new T.Matrix4(),q=new T.Quaternion();
   for(let i=0;i<n;i++){const a=i/n*2*PI;q.setFromUnitVectors(V(0,1,0),V(Math.cos(a),(Math.random()-.5)*.08,Math.sin(a)).normalize());m4.compose(V(Math.cos(a)*.029,-.016+(i%2?.0015:-.0015),Math.sin(a)*.029),q,V(1,1,1));km.setMatrixAt(i,m4)}
-  km.castShadow=true;d.add(km);discs.wire=d}
+  km.castShadow=true;d.add(km);
+  /* spinning at 10,000 rpm the knots are a blur (ROADMAP Chapter 0 step 7; real wheels: a soft see-through steel disc, densest where the
+     twisted knots leave the hub, its edge frayed and lighter). Two faces and the rim, one see-through material per wheel; spin(s), 0 to 1,
+     swaps the knots for it as the wheel comes up to speed (at 70 rad/s the drawn knots strobed like a turbine standing still) */
+  const bm=new T.MeshStandardMaterial({map:wireBlur(),transparent:true,depthWrite:false,side:T.DoubleSide,metalness:.5,roughness:.5,opacity:0});bm.visible=false;
+  for(const y of[-.0126,-.0194]){const rg=new T.RingGeometry(.0285,.0525,56,1);rg.rotateX(-PI/2);const m=new T.Mesh(rg,bm);m.position.y=y;m.renderOrder=2;d.add(m)}
+  {const cm=new T.MeshStandardMaterial({map:wireRim(),transparent:true,depthWrite:false,side:T.DoubleSide,metalness:.35,roughness:.75,opacity:0});cm.visible=false;
+   const m=new T.Mesh(new T.CylinderGeometry(.0505,.0505,.0075,56,1,true),cm);m.position.y=-.016;m.renderOrder=2;d.add(m);bm.rim=cm}
+  d.userData.spin=s=>{const o=Math.max(0,Math.min(1,(s-.15)/.5));km.visible=o<.6;bm.opacity=bm.rim.opacity=o;bm.visible=bm.rim.visible=o>.02};
+  discs.wire=d}
  {const d=new T.Group();// knotted cup brush: 100 mm, knots pointing down out of a cup
   d.add(mesh(new T.CylinderGeometry(.045,.035,.022,28),'steel',V(0,-.02,0)));
   const n=36,kg=new T.CylinderGeometry(.002,.0013,.028,5);kg.translate(0,-.014,0);const km=new T.InstancedMesh(kg,M('wire'),n),m4=new T.Matrix4(),q=new T.Quaternion();

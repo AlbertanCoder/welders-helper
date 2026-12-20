@@ -16,15 +16,15 @@ const bin=(a,ph)=>{if(!a)return 0;const n=a.length;return a[((Math.floor(((ph/TA
 // ---------- what's in there at one spot round the pipe
 function rootAt(ph){const b=B();if(!b)return null;const j=job('root');
  if(!b.L||!b.at('set',ph))return j?{pen:1.1,ip:0,lf:[0,0],uc:[0,0],tr:0,w:1,por:0,drip:0}:null;const k=n=>b.at(n,ph)||0;
- return{pen:k('pen'),ip:k('ip'),lf:[k('lf0'),k('lf1')],uc:[k('uc0'),k('uc1')],tr:k('tr'),w:k('w'),por:k('por'),drip:k('drip'),v:k('v'),amp:k('amp'),air:k('air'),err:k('err')}}
+ return{pen:k('pen'),ip:k('ip'),lf:[k('lf0'),k('lf1')],uc:[k('uc0'),k('uc1')],tr:k('tr'),w:k('w'),hb:k('hb'),por:k('por'),drip:k('drip'),v:k('v'),amp:k('amp'),air:k('air'),err:k('err')}}
 const upAt=(n,ph)=>{const r=B()&&B().rec(n,ph);return r||(job(n)?{e:1,lng:0,s0:0,s1:0,h:1,off:0}:null)};
 // the layers, bottom up. live: {name,q}: the pass you're on now, as it is at the arc this moment
 function section(ph,live){const g=gap(ph),RG=window.__RG&&__RG.G,SL=window.__BC&&__BC.SL,L=[],ground=!!job('rootgrind'),upto=live?PASS.indexOf(live.name):4;
  for(let i=0;i<PASS.length&&i<=upto;i++){const n=PASS[i],hot=live&&i===upto,q=hot?live.q:n==='root'?rootAt(ph):upAt(n,ph);if(!q)break;const lay={n,hot,q,top:TOP[n]};
-  if(n==='root'){const gr=ground||hot===false&&RG&&RG.on&&RG.mode==='grind';lay.top=gr?3.5:3.2;lay.cr=gr?-.25:.55;lay.bot=WT+(q.ip>.5?-1.5:q.pen);lay.f=[0,1].map(s=>q.lf[s]>.5?0:cl(.45+.3*q.pen,.12,1.2));lay.s=[0,0];
+  if(n==='root'){const gr=ground||hot===false&&RG&&RG.on&&RG.mode==='grind';lay.top=gr?3.5:3.2;lay.cr=gr?-.25:.55*(q.hb||1);lay.bot=WT+(q.ip>.5?-1.5:q.pen);lay.f=[0,1].map(s=>q.lf[s]>.5?0:cl(.45+.3*q.pen,.12,1.2));lay.s=[0,0];
    /* slag down the toes: what you left, less what the wheel took */const left=RG&&RG.seeded&&job('root')?bin(RG.tr,ph):q.tr;lay.slag=hot?0:ground?(left>.3?left:0):left*.8}
   else{const e=cl(q.e,.2,2);lay.s=[q.s0||0,q.s1||0];lay.f=lay.s.map(s=>s>.35?0:cl(.15+.6*e-.35*(q.lng||0),.08,1.3));lay.dig=cl(.2+.85*e-.6*(q.lng||0),.05,2);lay.cr=CR[n]*cl(q.h||1,.2,1.9);lay.top=TOP[n]+(n==='cap'?0:(1-cl(q.h||1,.3,1.5))*.6);
-   lay.over=n==='cap';q.por=cl(((q.air||0)-.5)/.3,0,1);const sl=n==='hot'?RG&&RG.sl:SL&&SL[n],v=hot?0:bin(sl,ph);lay.crust=v>.35?v:0}
+   lay.over=n==='cap';lay.nar=n==='hot'?cl(1-(q.wd||1),0,.4)*2.2:1.05*cl(q.rp||0,0,1);/* run too fast it's skinny: the walls show beside it */q.por=cl(((q.air||0)-.5)/.3,0,1);const sl=n==='hot'?RG&&RG.sl:SL&&SL[n],v=hot?0:bin(sl,ph);lay.crust=v>.35?v:0}
   L.push(lay)}
  return{ph,g,L}}
 // what a welder would say is wrong there, worst first. The numbers match the film's (play/beadlog.js, play/runrod.js)
@@ -36,7 +36,7 @@ function wrong(S){const o=[],sides=(a,b,f)=>{if(a&&b)o.push(f('either side','bot
 const TOL={hot:.35,get fill(){return PLAY.level&&PLAY.level()==='journeyman'?.5:1},get cap(){return this.fill}};
 // ---------- drawing it: a polished, acid-etched slice. c: 2d context, transparent under it; s: px per mm; x0,y0: the middle of the gap at the pipe's outside
 const SHORT=.35;
-function ends(S,l){const g=S.g,a=hwAt(g,l.top)+(l.over?1.3:0),e=[0,1].map(k=>a-(l.s[k]||0)+(l.over?0:l.f[k]*.5));/* never thinner than the puddle */if(e[0]+e[1]<3){const k=l.s[0]>l.s[1]?0:1;e[k]=3-e[1-k]}return e}
+function ends(S,l){const g=S.g,a=hwAt(g,l.top)+(l.over?1.3:0),e=[0,1].map(k=>a-(l.s[k]||0)-(l.nar||0)+(l.over?0:l.f[k]*.5));/* never thinner than the puddle */if(e[0]+e[1]<3){const k=l.s[0]>l.s[1]?0:1;e[k]=3-e[1-k]}return e}
 function topLine(S,l,n=22){const e=ends(S,l),p=[];for(let i=0;i<=n;i++){const t=i/n*2-1;p.push([mix(-e[0],e[1],i/n),l.top-l.cr*Math.pow(Math.max(0,1-t*t),l.n==='cap'?.6:.75)])}return p}
 function poly(S,l,below){const g=S.g,p=topLine(S,l),R=[],m=8;
  if(l.n==='root'){const w=(1.75+.35*(l.q.w-.75)+.25*Math.max(0,l.q.pen)),ip=l.q.ip>.5;for(let i=1;i<=m;i++){const d=mix(l.top,ip?l.bot:WT,i/m);R.push(d)}
@@ -76,9 +76,9 @@ function paint(c,S,s,x0,y0,o={}){const X=x=>x0+x*s,Y=d=>y0+d*s,wide=o.wide||14,p
 // ---------- live, at the arc
 let ui=null,lc=null,btn=null,cap=null,want=false,lt=0,SM=null,cost=0;try{want=localStorage.getItem('wh_cut')==='1'}catch(e){}
 const sm=(a,b,k)=>{for(const n in b)if(Array.isArray(b[n]))b[n]=b[n].map((v,i)=>a[n]?mix(a[n][i],v,k):v);else if(typeof b[n]==='number'&&typeof a[n]==='number')b[n]=mix(a[n],b[n],k);return b};
-function liveQ(name){const r=RUNROD.RR,G=W().G;if(name==='root'){const x=B().calc({e:r.k*RUNROD.dig(),bal:r.bal||0,lng:r.lng||0,air:r.air||0,c:Math.abs(W().phAt(G.side,G.u))*6/Math.PI,over:0,err:0});
-  return{pen:x.pen+(r.kh>2?(r.kh-2)*1.6:0),ip:x.ip,lf:[x.lf0,x.lf1],uc:[0,0],tr:0,w:x.w,por:x.por,drip:r.sag||0}}
- const v=name!=='hot'&&r.wv;return{e:r.k,lng:r.lng||0,air:r.air||0,s0:v?v.s0:Math.max(0,r.bal-.62)*2.2,s1:v?v.s1:Math.max(0,-r.bal-.62)*2.2,h:v?v.h:Math.pow(Math.max(.1,r.k),.8),off:0}}
+function liveQ(name){const r=RUNROD.RR,G=W().G;if(name==='root'){const x=B().calc({e:r.k*RUNROD.dig(),bal:r.bal||0,lng:r.lng||0,air:r.air||0,c:Math.abs(W().phAt(G.side,G.u))*6/Math.PI,over:0,err:0,v:r.pace});
+  return{pen:x.pen+(r.kh>2?(r.kh-2)*1.6:0),ip:x.ip,lf:[x.lf0,x.lf1],uc:[0,0],tr:0,w:x.w,hb:x.hb,por:x.por,drip:r.sag||0}}
+ const v=name!=='hot'&&r.wv;return{e:r.k,lng:r.lng||0,air:r.air||0,s0:v?v.s0:Math.max(0,r.bal-.62)*2.2,s1:v?v.s1:Math.max(0,-r.bal-.62)*2.2,h:(v?v.h:Math.pow(Math.max(.1,r.k),.8))*(1+.35*(r.sag||0)),off:0,wd:name==='hot'?1-.36*r.rope+.32*r.wet:1,rp:r.rope-r.wet}}
 const welding=()=>{const w=W();return!!(w&&w.G.gm&&PLAY.tool&&PASS.includes(w.pass().name)&&['strike','lift','weld'].includes(w.G.ph)&&window.RUNROD&&RUNROD.active())};
 function word(q,n){if(q.por>.5)return['Long arc: gas','#ff8a6a'];if(n==='root'){if(q.ip>.5)return['Not burning in','#ff8a6a'];if(q.lf[0]>.5||q.lf[1]>.5)return['One side cold','#ff8a6a'];if(q.pen>2.9)return['Too deep','#ff8a6a'];if(q.pen<.1)return['Shallow','#ffd27a'];return['Burning in','#8fe6a6']}
  if(q.s0>TOL[n]||q.s1>TOL[n])return['Short of the wall','#ff8a6a'];if(q.e<.6)return['Shallow','#ffd27a'];if(q.e>1.6)return['Too deep','#ff8a6a'];return['Burning in','#8fe6a6']}
