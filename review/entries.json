@@ -1,5 +1,22 @@
 [
  {
+  "id": "2026-12-20_the_arc_and_pool_step_9c_try_2",
+  "date": "2026-12-20",
+  "job": "The arc and pool, step 9c, try 2",
+  "grade": 3.0,
+  "shad": null,
+  "commit": "a7bb12f",
+  "note": "The hot gas leaving the rod's cup, from real gas numbers: it only gets out along the groove and glows white under a millimetre past the rim, so it isn't what makes the real crescent.",
+  "img": "2026-12-20_the_arc_and_pool_step_9c_try_2.jpg",
+  "clip": "",
+  "real": [
+   [
+    "https://www.youtube.com/watch?v=4fuSXbIuuiU&t=155",
+    "real 6010 root through the lens: the white crescent round the rod's end"
+   ]
+  ]
+ },
+ {
   "id": "2026-12-20_the_arc_and_pool_with_c1_step_9c_try_1",
   "date": "2026-12-20",
   "job": "The arc and pool (with C1), step 9c, try 1",
