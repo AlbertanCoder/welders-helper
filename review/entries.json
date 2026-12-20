@@ -1,5 +1,22 @@
 [
  {
+  "id": "2026-12-20_the_smoke_and_the_6010_flame_step_9a_ret",
+  "date": "2026-12-20",
+  "job": "The smoke and the 6010 flame (step 9a retry), try 1",
+  "grade": 3.0,
+  "shad": null,
+  "commit": "adf6125",
+  "note": "The coating flame drawn as sodium glow; too bright and solid",
+  "img": "2026-12-20_the_smoke_and_the_6010_flame_step_9a_ret.jpg",
+  "clip": "",
+  "real": [
+   [
+    "https://www.youtube.com/watch?v=SgLNm3KNdJI&t=70",
+    "a real 6010 root on pipe through a filter, its orange flame"
+   ]
+  ]
+ },
+ {
   "id": "2026-12-20_spatter_through_the_lens_digital_twin_m4_2",
   "date": "2026-12-20",
   "job": "Spatter through the lens (digital twin M4), step 9a, try 4, PARKED",
