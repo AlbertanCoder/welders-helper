@@ -1,5 +1,73 @@
 [
  {
+  "id": "2026-12-19_m8_the_bead_behind_the_arc_try_4_parked",
+  "date": "2026-12-19",
+  "job": "M8 the bead behind the arc, try 4 (parked)",
+  "grade": 3.0,
+  "shad": null,
+  "commit": "883b9a2",
+  "note": "The reference's own joint and settings; judge: short red band then carved grey ripples",
+  "img": "2026-12-19_m8_the_bead_behind_the_arc_try_4_parked.jpg",
+  "clip": "",
+  "real": [
+   [
+    "https://www.youtube.com/watch?v=i7lxXL1ydFA&t=95",
+    "6010 5/32 open root through the lens, the bead trailing behind the puddle"
+   ]
+  ]
+ },
+ {
+  "id": "2026-12-19_m8_the_bead_behind_the_arc_try_3",
+  "date": "2026-12-19",
+  "job": "M8 the bead behind the arc, try 3",
+  "grade": 3.0,
+  "shad": null,
+  "commit": "883b9a2",
+  "note": "The camera's own colours, its exposure matched; judge: wide soft orange haze",
+  "img": "2026-12-19_m8_the_bead_behind_the_arc_try_3.jpg",
+  "clip": "",
+  "real": [
+   [
+    "https://www.youtube.com/watch?v=i7lxXL1ydFA&t=95",
+    "6010 5/32 open root through the lens, the bead trailing behind the puddle"
+   ]
+  ]
+ },
+ {
+  "id": "2026-12-19_m8_the_bead_behind_the_arc_try_2",
+  "date": "2026-12-19",
+  "job": "M8 the bead behind the arc, try 2",
+  "grade": 2.0,
+  "shad": null,
+  "commit": "feff4f4",
+  "note": "Steady weld, slag edges smoothed by surface tension; judge: too bright, too wide, orange",
+  "img": "2026-12-19_m8_the_bead_behind_the_arc_try_2.jpg",
+  "clip": "",
+  "real": [
+   [
+    "https://www.youtube.com/watch?v=i7lxXL1ydFA&t=95",
+    "6010 5/32 open root through the lens, the bead trailing behind the puddle"
+   ]
+  ]
+ },
+ {
+  "id": "2026-12-19_m8_the_bead_behind_the_arc_try_1",
+  "date": "2026-12-19",
+  "job": "M8 the bead behind the arc, try 1",
+  "grade": 3.0,
+  "shad": null,
+  "commit": "feff4f4",
+  "note": "Slag lies as a film with a cooler top; judge: cuts to black, charcoal ripples",
+  "img": "2026-12-19_m8_the_bead_behind_the_arc_try_1.jpg",
+  "clip": "",
+  "real": [
+   [
+    "https://www.youtube.com/watch?v=i7lxXL1ydFA&t=95",
+    "6010 5/32 open root through the lens, the bead trailing behind the puddle"
+   ]
+  ]
+ },
+ {
   "id": "2026-12-19_the_smoke_round_the_arc_m7_try_4_parked",
   "date": "2026-12-19",
   "job": "The smoke round the arc (M7), try 4, parked",
