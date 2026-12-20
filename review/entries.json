@@ -1,5 +1,22 @@
 [
  {
+  "id": "2026-12-19_spatter_through_the_lens_digital_twin_m4",
+  "date": "2026-12-19",
+  "job": "Spatter through the lens (digital twin M4), try 4",
+  "grade": 3.0,
+  "shad": null,
+  "commit": "9991a5a",
+  "note": "Parked after 4 tries (3, 2, 3, 3): drops read as long faint lines like scratches on the lens",
+  "img": "2026-12-19_spatter_through_the_lens_digital_twin_m4.jpg",
+  "clip": "2026-12-19_spatter_through_the_lens_digital_twin_m4.mp4",
+  "real": [
+   [
+    "https://www.youtube.com/watch?v=4fuSXbIuuiU&t=115",
+    "real 6010 root through the lens, spatter streaks and stuck balls"
+   ]
+  ]
+ },
+ {
   "id": "2026-12-19_the_arc_and_the_pool_as_a_mirror_digital_4",
   "date": "2026-12-19",
   "job": "The arc and the pool as a mirror (digital twin M2 and M5), try 4 (parked)",
