@@ -1,5 +1,22 @@
 [
  {
+  "id": "2026-12-20_the_arc_s_sound_micro_bursts_try_1",
+  "date": "2026-12-20",
+  "job": "The arc's sound (micro-bursts), try 1",
+  "grade": 5.0,
+  "shad": null,
+  "commit": "5245a10",
+  "note": "Spectrogram, 1 ms level and a close look. The 60 Hz tick is gone and the crackle is separate pops now; the level still dips where a real root holds steady.",
+  "img": "2026-12-20_the_arc_s_sound_micro_bursts_try_1.jpg",
+  "clip": "",
+  "real": [
+   [
+    "https://www.youtube.com/watch?v=TwvLku46I7k&t=445",
+    "Weld.com: a 6010 downhill root on 8 inch pipe, heard close"
+   ]
+  ]
+ },
+ {
   "id": "2026-12-20_the_bead_cooling_behind_the_arc_9d_regra",
   "date": "2026-12-20",
   "job": "The bead cooling behind the arc (9d regrade)",
