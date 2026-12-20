@@ -1,5 +1,22 @@
 [
  {
+  "id": "2026-12-20_the_bottom_of_the_pipe_through_the_hood_",
+  "date": "2026-12-20",
+  "job": "The bottom of the pipe through the hood (step 9g), try 4",
+  "grade": 4.0,
+  "shad": null,
+  "commit": "e2adbc3",
+  "note": "The fire as two lobes along the groove; parked at 4 (3, 3, 3, 4): our bottom view is the real one turned 90 degrees, so the lobes stand up",
+  "img": "2026-12-20_the_bottom_of_the_pipe_through_the_hood_.jpg",
+  "clip": "",
+  "real": [
+   [
+    "https://www.youtube.com/watch?v=-3vcGBhvxYQ&t=772s",
+    "Taylor Welding, 6010 at the bottom of a pipe through the lens"
+   ]
+  ]
+ },
+ {
   "id": "2026-12-20_the_bead_cooling_after_9f",
   "date": "2026-12-20",
   "job": "The bead cooling, after 9f",
