@@ -1,5 +1,22 @@
 [
  {
+  "id": "2026-12-20_the_bead_cooling_behind_the_arc_9c_try_3",
+  "date": "2026-12-20",
+  "job": "The bead cooling behind the arc (9c), try 3",
+  "grade": 3.0,
+  "shad": null,
+  "commit": "14ab1d3",
+  "note": "The real frame's view worked out again: the rod comes in from the side (the thin line was a spark); the engine's pool still runs ahead under the rod.",
+  "img": "2026-12-20_the_bead_cooling_behind_the_arc_9c_try_3.jpg",
+  "clip": "",
+  "real": [
+   [
+    "https://www.youtube.com/watch?v=i7lxXL1ydFA&t=95",
+    "a real 6010 root through the lens, the pool and its red trail"
+   ]
+  ]
+ },
+ {
   "id": "2026-12-20_the_bead_cooling_behind_the_arc_9c_try_2",
   "date": "2026-12-20",
   "job": "The bead cooling behind the arc (9c), try 2",
