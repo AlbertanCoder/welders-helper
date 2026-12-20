@@ -1,5 +1,73 @@
 [
  {
+  "id": "2026-12-20_the_lens_against_the_shade_table_try_4_p",
+  "date": "2026-12-20",
+  "job": "The lens against the shade table, try 4 (parked at 4)",
+  "grade": 4.0,
+  "shad": null,
+  "commit": "ab08a64",
+  "note": "From behind over the bead; the lens behaves right, but the rod's end covers the pool.",
+  "img": "2026-12-20_the_lens_against_the_shade_table_try_4_p.jpg",
+  "clip": "",
+  "real": [
+   [
+    "https://www.aws.org/magazines-and-media/welding-digest/wd-nov-2025--complete-welding-lens-shade-chart--safety-guide-for-eye-protection/",
+    "The lens shade chart behind the reference table (no footage shows one weld through several shades)"
+   ]
+  ]
+ },
+ {
+  "id": "2026-12-20_the_lens_against_the_shade_table_try_3",
+  "date": "2026-12-20",
+  "job": "The lens against the shade table, try 3",
+  "grade": 3.0,
+  "shad": null,
+  "commit": "ab08a64",
+  "note": "The pool on a finer grid; still a crescent round the rod.",
+  "img": "2026-12-20_the_lens_against_the_shade_table_try_3.jpg",
+  "clip": "",
+  "real": [
+   [
+    "https://www.aws.org/magazines-and-media/welding-digest/wd-nov-2025--complete-welding-lens-shade-chart--safety-guide-for-eye-protection/",
+    "The lens shade chart behind the reference table (no footage shows one weld through several shades)"
+   ]
+  ]
+ },
+ {
+  "id": "2026-12-20_the_lens_against_the_shade_table_try_2",
+  "date": "2026-12-20",
+  "job": "The lens against the shade table, try 2",
+  "grade": 4.0,
+  "shad": null,
+  "commit": "69e4850",
+  "note": "Looking down on the groove from the side; the pool reads as a soft blob.",
+  "img": "2026-12-20_the_lens_against_the_shade_table_try_2.jpg",
+  "clip": "",
+  "real": [
+   [
+    "https://www.aws.org/magazines-and-media/welding-digest/wd-nov-2025--complete-welding-lens-shade-chart--safety-guide-for-eye-protection/",
+    "The lens shade chart behind the reference table (no footage shows one weld through several shades)"
+   ]
+  ]
+ },
+ {
+  "id": "2026-12-20_the_lens_against_the_shade_table_try_1",
+  "date": "2026-12-20",
+  "job": "The lens against the shade table, try 1",
+  "grade": 4.0,
+  "shad": null,
+  "commit": "3e24443",
+  "note": "The eye adapts with each spot saturating at white; from this view the rod hid the pool.",
+  "img": "2026-12-20_the_lens_against_the_shade_table_try_1.jpg",
+  "clip": "",
+  "real": [
+   [
+    "https://www.aws.org/magazines-and-media/welding-digest/wd-nov-2025--complete-welding-lens-shade-chart--safety-guide-for-eye-protection/",
+    "The lens shade chart behind the reference table (no footage shows one weld through several shades)"
+   ]
+  ]
+ },
+ {
   "id": "2026-12-20_the_arc_and_pool_step_9c_try_4",
   "date": "2026-12-20",
   "job": "The arc and pool, step 9c, try 4",
