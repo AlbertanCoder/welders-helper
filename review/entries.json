@@ -1,5 +1,22 @@
 [
  {
+  "id": "2026-12-20_spatter_through_the_lens_digital_twin_m4_2",
+  "date": "2026-12-20",
+  "job": "Spatter through the lens (digital twin M4), step 9a, try 4, PARKED",
+  "grade": 4.0,
+  "shad": null,
+  "commit": "35a2207",
+  "note": "A warm camera white (about 2,800 K) makes the hairlines pale like the real ones, but uncalibrated it overshoots to grey-white",
+  "img": "2026-12-20_spatter_through_the_lens_digital_twin_m4_2.jpg",
+  "clip": "",
+  "real": [
+   [
+    "https://www.youtube.com/watch?v=4fuSXbIuuiU&t=115s",
+    "a real 6010 root through the lens, spatter streaks and a burst at 1:55"
+   ]
+  ]
+ },
+ {
   "id": "2026-12-20_spatter_through_the_lens_digital_twin_m4",
   "date": "2026-12-20",
   "job": "Spatter through the lens (digital twin M4), step 9a, try 3",
