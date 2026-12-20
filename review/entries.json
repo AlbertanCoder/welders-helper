@@ -1,5 +1,43 @@
 [
  {
+  "id": "2026-12-20_the_root_s_outside_hood_up_slag_on_step__4",
+  "date": "2026-12-20",
+  "job": "The root's outside (hood up, slag on), step 9a try 4: parked at 4",
+  "grade": 3.0,
+  "shad": null,
+  "commit": "8a501f3",
+  "note": "Judged against two real roots; parked at 4 (best look kept). Blocked by the engine's concave face, the slag and the bevel walls.",
+  "img": "2026-12-20_the_root_s_outside_hood_up_slag_on_step__4.jpg",
+  "clip": "",
+  "real": [
+   [
+    "https://www.youtube.com/watch?v=BA_I2H5zUHg&t=413",
+    "a 6010 root in a deep groove, slag on (Taylor Welding, 6:53)"
+   ],
+   [
+    "https://www.youtube.com/watch?v=MM3CBFVfRwQ&t=254",
+    "a 6010 root on small pipe, slag partly chipped (Weld.com, 4:14)"
+   ]
+  ]
+ },
+ {
+  "id": "2026-12-20_the_root_s_outside_hood_up_slag_on_step__3",
+  "date": "2026-12-20",
+  "job": "The root's outside (hood up, slag on), step 9a try 3",
+  "grade": 3.0,
+  "shad": null,
+  "commit": "8a501f3",
+  "note": "The real root's speed and settings; satin slag lumps read as liquid (reverted).",
+  "img": "2026-12-20_the_root_s_outside_hood_up_slag_on_step__3.jpg",
+  "clip": "",
+  "real": [
+   [
+    "https://www.youtube.com/watch?v=BA_I2H5zUHg&t=413",
+    "a 6010 pipe root in its groove, slag on (Taylor Welding, 6:53)"
+   ]
+  ]
+ },
+ {
   "id": "2026-12-20_the_root_s_outside_hood_up_slag_on_step__2",
   "date": "2026-12-20",
   "job": "The root's outside (hood up, slag on), step 9a try 2",
