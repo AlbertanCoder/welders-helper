@@ -1,5 +1,22 @@
 [
  {
+  "id": "2026-12-20_the_wire_wheel_on_the_hot_pass_slag_step",
+  "date": "2026-12-20",
+  "job": "The wire wheel on the hot pass slag (step 9b), try 1",
+  "grade": 3.0,
+  "shad": null,
+  "commit": "082f740",
+  "note": "Real speeds (nothing visible flying off, as on video), soft dust, a duller rippled bead; the bead still reads flat and brown beside a white line.",
+  "img": "2026-12-20_the_wire_wheel_on_the_hot_pass_slag_step.jpg",
+  "clip": "",
+  "real": [
+   [
+    "https://www.youtube.com/watch?v=duGtsZ8ScaY&t=20",
+    "a stringer-bead wire wheel at speed on a pipe weld, and a brushed bead close up (Osborn, 0:20 and 0:22)"
+   ]
+  ]
+ },
+ {
   "id": "2026-12-20_the_smoke_and_the_coating_s_flame_digita",
   "date": "2026-12-20",
   "job": "The smoke and the coating's flame (digital twin M7, step 9a), try 4",
