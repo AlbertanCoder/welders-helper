@@ -12,7 +12,7 @@ const SET=Object.assign({sound:true,look:1,third:false,fps:false},(()=>{try{retu
 const GAPS={'1/16':1.6,'3/32':2.4};// the root gap you set it to, in mm (no 1/8: Shad, 12 Dec, nobody welds a gap like that; a saved 1/8 reads as 1/16)
 PLAY.level=()=>{const q=new URLSearchParams(location.search).get('level');return q==='journeyman'||q==='apprentice'?q:SET.level==='journeyman'?'journeyman':'apprentice'};/* Settings > Welding; ?level= for tests */
 PLAY.gapMM=()=>GAPS[SET.gap]||1.6;PLAY.gapName=()=>(GAPS[SET.gap]?SET.gap:'1/16')+'"';
-PLAY.voice=()=>SET.voice===true?true:SET.voice===false?false:null;PLAY.setVoice=v=>{SET.voice=!!v;save()};/* Settings > Call amps out loud (play/listen.js): null until the card before your first weld asks */PLAY.lessons=()=>SET.lessons!==false;PLAY.shade=()=>[9,10,11,12,13].includes(+SET.shade)?+SET.shade:10;/* Settings > Lens shade *//* Settings > Lessons */
+PLAY.voice=()=>SET.voice===true?true:SET.voice===false?false:null;PLAY.setVoice=v=>{SET.voice=!!v;save()};/* Settings > Call amps out loud (play/listen.js): null until the card before your first weld asks */PLAY.lessons=()=>SET.lessons!==false;PLAY.shade=()=>[9,10,11,12,13].includes(+SET.shade)?+SET.shade:10;PLAY.beta=()=>SET.beta===true||/[?&]beta=1/.test(location.search);/* Settings > Beta (Shad, 20 Dec): the lab's welding engine drives the root's puddle (play/puddle.js); off by default, ?beta=1 too *//* Settings > Lens shade *//* Settings > Lessons */
 function save(){try{localStorage.setItem('wh-settings',JSON.stringify(SET))}catch(e){}}
 function apply(){PLAY.lookMul=SET.look;document.body.classList.toggle('comic',!!(window.LOOK&&LOOK.n));if(window.SITE_SOUND&&SITE_SOUND.setVol)SITE_SOUND.setVol(SET.sound?1:0);
  const S=PLAY.state;if(S&&S.fp===SET.third&&PLAY.flipCam)PLAY.flipCam();document.body.classList.toggle('showfps',SET.fps)}
@@ -242,6 +242,9 @@ function settings(box,done){const rows=div('','uiPanel');
  {// lessons (Shad 15 Dec: "we can even have that turn on and off"): one quick line after each pass on why it went the way it did (play/lessons.js)
   const r=div('<span>Lessons<br><small style="font-weight:500;color:#9aa3ad">One quick line after each pass: why it went right or wrong.</small></span>','uiRow'),b=document.createElement('button');b.className='uiTog';b.id='uiLes';const paint=()=>{b.classList.toggle('on',PLAY.lessons());b.textContent=PLAY.lessons()?'On':'Off'};
   b.addEventListener('click',e=>{e.stopPropagation();SET.lessons=!PLAY.lessons();save();paint()});paint();r.appendChild(b);rows.appendChild(r)}
+ {// Beta (Shad, 20 Dec): the lab's welding engine drives the root's puddle (play/puddle.js betaStep); not done, will have bugs. Off by default
+  const r=div('<span>Beta (not done, will have bugs or errors)<br><small style="font-weight:500;color:#9aa3ad">The new puddle engine from the lab runs the root\'s puddle. Off: the old puddle.</small></span>','uiRow'),b=document.createElement('button');b.className='uiTog';b.id='uiBeta';const paint=()=>{b.classList.toggle('on',PLAY.beta());b.textContent=PLAY.beta()?'On':'Off'};
+  b.addEventListener('click',e=>{e.stopPropagation();SET.beta=!PLAY.beta();save();paint()});paint();r.appendChild(b);rows.appendChild(r)}
  {// graphics: light (phones) or the full look; changing it restarts the page
   const r=div('<span>High graphics<br><small style="font-weight:500;color:#9aa3ad">Glow, shadows, the whole crew. Restarts the game.</small></span>','uiRow'),b=document.createElement('button');b.className='uiTog';
   const hi=window.GFX!=='low';b.classList.toggle('on',hi);b.textContent=hi?'On':'Off';

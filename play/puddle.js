@@ -20,10 +20,47 @@ window.PUDDLE = (() => {
   const DROP = .6 * 2 * Math.PI * (NECK * 1e-3) * GAM / (RHO * G0) * 1e9;            // cubic mm that breaks away
   const P = { V: V0, S: 0, r: R0, bo: 0, boA: 0, out: 0, along: 0, sag: 0, aheadT: 0, drops: 0, dropV: DROP, dropD: 2 * Math.cbrt(3 * DROP / (4 * Math.PI)), fed: 0, force: null };
   const clamp = (x, a, b) => Math.max(a, Math.min(b, x));
-  function reset() { P.V = V0; P.S = 0; P.sag = 0; P.fed = 0; P.aheadT = 0 }
+  function reset() { P.V = V0; P.S = 0; P.sag = 0; P.fed = 0; P.aheadT = 0; E = null }
   // o: k the heat (1 is right: amps against travel speed), amps (1 is the amps asked for), clock (hours from 12, 0 to 6), err (rod angle off,
   // minus is pushing instead of dragging). Returns true on the step a drop lets go.
+  // ---- Beta (Shad, 20 Dec): Settings > Beta swaps in the lab's welding engine (play/weldphys.js) for this pool. NOT DONE, will have bugs: the
+  // engine runs the root's heat, liquid and drips at Low detail beside the game's hand (the heat k sets the travel, 4.5 mm/s over k; the
+  // clock sets gravity; err the drag; the amps the machine, 130 A asked) and its pool sets what the game reads: the sag and the drops (the
+  // engine's drips through the root), how far the metal runs ahead (the gap's metal 2 to 5 mm ahead of the tip), the pool's size. The old
+  // pool stays the default, and runs until the engine's script has loaded.
+  let E = null, wantE = false;
+  const betaOn = () => !!(typeof window !== 'undefined' && window.PLAY && PLAY.beta && PLAY.beta());
+  function loadE() { if (typeof window === 'undefined' || window.WELDPHYS || wantE || typeof document === 'undefined') return; wantE = true; const s = document.createElement('script'); s.src = 'play/weldphys.js'; document.head.appendChild(s) }
+  function betaStep(dt, o) {
+    const W = window.WELDPHYS, newRod = S => W.rod(S, '6010-5/32', { amps: 130, dig: .3 }, { seed: 5 + (E ? E.n++ : 0) });
+    if (!E) { const S = W.create({ detail: 'low', joint: 'vee', T0: 293, gap: 2, land: 1.6 }); E = { S, n: 1, y: 0, t: 0, tz: 1.6, acc: 0, d0: 0 }; E.R = newRod(S); E.d0 = S.dripV }
+    const S = E.S, a = o.amps || 1, k = Math.max(.2, o.k || 1), th = (o.clock || 0) * Math.PI / 6, g = [0, Math.sin(th), -Math.cos(th)];
+    if (E.R.L < 40) { E.R = newRod(S); E.tz = 1.6; E.t = 0 }
+    const R = E.R; R.machine.amps = 130 * a;
+    const v = Math.min(9, Math.max(1, 4.5 / k)), ln = Math.max(-20, Math.min(40, 15 + 20 * (o.err || 0))) * Math.PI / 180, d = [0, -Math.sin(ln), -Math.cos(ln)];
+    E.acc = Math.min(E.acc + dt, 2 / 60);
+    while (E.acc >= 1 / 60 - 1e-9) { E.acc -= 1 / 60; const h = 1 / 60; E.y += v * h; E.t += h;
+      if (E.t >= .1) { if (R.state === 'arc') E.tz += .25 * (1.6 - R.La); else if (R.state === 'short' || R.state === 'stuck') E.tz += .08; else E.tz -= .1; E.tz = Math.max(0, Math.min(12, E.tz)) }
+      const tip = E.t < .1 ? [1.2, E.y, 1.5] : [0, E.y, E.tz]; R.step(h, { h: [tip[0] - d[0] * R.L, tip[1] - d[1] * R.L, tip[2] - d[2] * R.L], d, g }) }
+    // read the pool: the liquid's extent across and along, the drips since last time, the gap's metal 2 to 5 mm ahead of the tip
+    const Tl = W.STEEL.Tl; let xa = 1e9, xb = -1e9, ya = 1e9, yb = -1e9, sr = 0, kr = 0, i0 = 0, b = 1e9;
+    for (let i = 0; i < S.nx; i++) if (Math.abs(S.xc[i]) < b) { b = Math.abs(S.xc[i]); i0 = i }
+    for (let j = 0; j < S.ny; j++) { const yy = S.yOfRow(j); for (let i = 0; i < S.nx; i++) { const c = j * S.nx + i; if (S.zt[c] - S.zb[c] <= 1e-6 || S.T[c * S.nz + S.nz - 1] < Tl) continue;
+        xa = Math.min(xa, S.xc[i]); xb = Math.max(xb, S.xc[i]); ya = Math.min(ya, yy); yb = Math.max(yb, yy) }
+      if (yy >= E.y + 2 && yy <= E.y + 5) { sr += S.zt[j * S.nx + i0]; kr++ } }
+    const wd = xb >= xa ? xb - xa + S.dx : 0, ln2 = yb >= ya ? yb - ya + S.dy : 0, run = kr ? sr / kr : 0;
+    P.r = Math.max(.5, Math.sqrt(wd * ln2) / 2); P.V = V0 * (P.r / R0) ** 2; P.out = -Math.cos(th); P.along = Math.sin(th); P.fed += dt * QIN * a;
+    const nd = Math.max(0, S.dripV - E.d0); E.d0 = S.dripV; let let_go = false;
+    P.S = Math.max(0, P.S - dt * P.S / LEAVE) + nd; if (P.S >= DROP) { P.S -= DROP; P.drops++; let_go = true }
+    P.sag = Math.min(1, P.S / DROP); P.aheadT = clamp((run - 1.2) / 1.6, 0, 1); P.beta = { v, wd, len: ln2, run, drip: S.dripV, state: R.state };
+    return let_go;
+  }
   function step(dt, o) {
+    if (!(dt > 0)) return false;
+    if (betaOn()) { loadE(); if (window.WELDPHYS) return betaStep(dt, P.force ? Object.assign({}, o, P.force) : o) }
+    return stepOld(dt, o);
+  }
+  function stepOld(dt, o) {
     if (!(dt > 0)) return false; if (P.force) o = Object.assign({}, o, P.force);
     const a = o.amps || 1, k = Math.max(.2, o.k || 1), ph = (o.clock || 0) * Math.PI / 6, n = Math.max(1, Math.ceil(dt / .02)), h = dt / n; let let_go = false;
     P.out = -Math.cos(ph); P.along = Math.sin(ph);                                     // +1 underneath pulls it out of the joint; +1 at 3 o'clock pulls it ahead of you
