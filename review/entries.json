@@ -1,5 +1,17 @@
 [
  {
+  "id": "2026-12-22_lens_shades_9_to_13_try_4",
+  "date": "2026-12-22",
+  "job": "Lens shades 9 to 13, try 4",
+  "grade": 8.0,
+  "shad": null,
+  "commit": "c85d3b6",
+  "note": "Tries 1 to 4 were judged 6, 6, 7 and 8. No real side by side of the shades was found, so it was judged against a welder's own words: 9 like really dark sunglasses, 13 still seen but hard to see.",
+  "img": "2026-12-22_lens_shades_9_to_13_try_4.jpg",
+  "clip": "",
+  "real": []
+ },
+ {
   "id": "2026-12-22_the_eye_right_between_the_edges_every_pa_4",
   "date": "2026-12-22",
   "job": "The eye right between the edges, every pass (T2), try 4",
