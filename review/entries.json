@@ -1,5 +1,73 @@
 [
  {
+  "id": "2026-12-22_the_eye_right_between_the_edges_every_pa_4",
+  "date": "2026-12-22",
+  "job": "The eye right between the edges, every pass (T2), try 4",
+  "grade": 8.0,
+  "shad": null,
+  "commit": "b18f1eb",
+  "note": "The eye stays on the joint while the rod weaves; the keyhole and both walls open on every pass, bottom included.",
+  "img": "2026-12-22_the_eye_right_between_the_edges_every_pa_4.jpg",
+  "clip": "",
+  "real": [
+   [
+    "https://www.youtube.com/watch?v=i7lxXL1ydFA&t=165s",
+    "the eye right between the edges, through a welding lens (2:45)"
+   ]
+  ]
+ },
+ {
+  "id": "2026-12-22_the_eye_right_between_the_edges_every_pa_3",
+  "date": "2026-12-22",
+  "job": "The eye right between the edges, every pass (T2), try 3",
+  "grade": 7.0,
+  "shad": null,
+  "commit": "b18f1eb",
+  "note": "See-through fire, a smaller arc, more tilt. The rod hid the right wall; the cap sat off the middle.",
+  "img": "2026-12-22_the_eye_right_between_the_edges_every_pa_3.jpg",
+  "clip": "",
+  "real": [
+   [
+    "https://www.youtube.com/watch?v=i7lxXL1ydFA&t=165s",
+    "the eye right between the edges, through a welding lens (2:45)"
+   ]
+  ]
+ },
+ {
+  "id": "2026-12-22_the_eye_right_between_the_edges_every_pa_2",
+  "date": "2026-12-22",
+  "job": "The eye right between the edges, every pass (T2), try 2",
+  "grade": 6.0,
+  "shad": null,
+  "commit": "b18f1eb",
+  "note": "Closer, the rod straighter. The fire hid both edges at the bottom.",
+  "img": "2026-12-22_the_eye_right_between_the_edges_every_pa_2.jpg",
+  "clip": "",
+  "real": [
+   [
+    "https://www.youtube.com/watch?v=i7lxXL1ydFA&t=165s",
+    "the eye right between the edges, through a welding lens (2:45)"
+   ]
+  ]
+ },
+ {
+  "id": "2026-12-22_the_eye_right_between_the_edges_every_pa",
+  "date": "2026-12-22",
+  "job": "The eye right between the edges, every pass (T2), try 1",
+  "grade": 6.0,
+  "shad": null,
+  "commit": "b18f1eb",
+  "note": "The hood gets its own eye, straight over the joint. Still twice too far back.",
+  "img": "2026-12-22_the_eye_right_between_the_edges_every_pa.jpg",
+  "clip": "",
+  "real": [
+   [
+    "https://www.youtube.com/watch?v=i7lxXL1ydFA&t=165s",
+    "the eye right between the edges, through a welding lens (2:45)"
+   ]
+  ]
+ },
+ {
   "id": "2026-12-22_the_welding_engine_s_own_pool_under_the__4",
   "date": "2026-12-22",
   "job": "The welding engine's own pool under the hood (Beta), try 4",
