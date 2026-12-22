@@ -1,5 +1,73 @@
 [
  {
+  "id": "2026-12-22_the_welding_engine_s_own_pool_under_the__4",
+  "date": "2026-12-22",
+  "job": "The welding engine's own pool under the hood (Beta), try 4",
+  "grade": 5.0,
+  "shad": null,
+  "commit": "7a775ab",
+  "note": "A solid crescent and the bevels showing ahead. Parked at 5: the engine's bead comes out dished where a real one crowns.",
+  "img": "2026-12-22_the_welding_engine_s_own_pool_under_the__4.jpg",
+  "clip": "",
+  "real": [
+   [
+    "https://www.youtube.com/watch?v=4fuSXbIuuiU&t=115s",
+    "a real 6010 root through a weld camera, at 1:55"
+   ]
+  ]
+ },
+ {
+  "id": "2026-12-22_the_welding_engine_s_own_pool_under_the__3",
+  "date": "2026-12-22",
+  "job": "The welding engine's own pool under the hood (Beta), try 3",
+  "grade": 4.0,
+  "shad": null,
+  "commit": "05c23ff",
+  "note": "Seen as a weld camera sees it: the candle flame is gone, but the arc's light tears into strands.",
+  "img": "2026-12-22_the_welding_engine_s_own_pool_under_the__3.jpg",
+  "clip": "",
+  "real": [
+   [
+    "https://www.youtube.com/watch?v=4fuSXbIuuiU&t=115s",
+    "a real 6010 root through a weld camera, at 1:55"
+   ]
+  ]
+ },
+ {
+  "id": "2026-12-22_the_welding_engine_s_own_pool_under_the__2",
+  "date": "2026-12-22",
+  "job": "The welding engine's own pool under the hood (Beta), try 2",
+  "grade": 4.0,
+  "shad": null,
+  "commit": "05c23ff",
+  "note": "A crescent round the rod's end; still an orange horseshoe behind it.",
+  "img": "2026-12-22_the_welding_engine_s_own_pool_under_the__2.jpg",
+  "clip": "",
+  "real": [
+   [
+    "https://www.youtube.com/watch?v=4fuSXbIuuiU&t=115s",
+    "a real 6010 root through a weld camera, at 1:55"
+   ]
+  ]
+ },
+ {
+  "id": "2026-12-22_the_welding_engine_s_own_pool_under_the_",
+  "date": "2026-12-22",
+  "job": "The welding engine's own pool under the hood (Beta), try 1",
+  "grade": 3.0,
+  "shad": null,
+  "commit": "25103ae",
+  "note": "First time the engine's own pool is drawn, from straight over the joint. Too orange: it reads as a candle flame.",
+  "img": "2026-12-22_the_welding_engine_s_own_pool_under_the_.jpg",
+  "clip": "",
+  "real": [
+   [
+    "https://www.youtube.com/watch?v=4fuSXbIuuiU&t=115s",
+    "a real 6010 root through a weld camera, at 1:55"
+   ]
+  ]
+ },
+ {
   "id": "2026-12-20_the_whole_root_round_the_pipe_through_th",
   "date": "2026-12-20",
   "job": "The whole root round the pipe through the lens, try 4 (parked at 3)",
