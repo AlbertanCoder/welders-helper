@@ -1,5 +1,26 @@
 [
  {
+  "id": "2026-12-24_welding_engine_2",
+  "date": "2026-12-24",
+  "job": "Welding engine: the 134 A root, holes gone, try 1",
+  "grade": 6.0,
+  "shad": null,
+  "commit": "565c263",
+  "note": "No holes in four welds. Still short: undercut about 0.75 mm deep on both sides, the face about 0.6 mm low, the inside bead 0.6 to 0.8 mm too wide.",
+  "img": "2026-12-24_welding_engine_2.jpg",
+  "clip": "",
+  "real": [
+   [
+    "https://www.youtube.com/watch?v=MM3CBFVfRwQ&t=254s",
+    "A real 6010 root from outside (Weld.com)"
+   ],
+   [
+    "https://www.youtube.com/watch?v=SgLNm3KNdJI&t=91s",
+    "A real 6010 root from inside the pipe (WeldTube)"
+   ]
+  ]
+ },
+ {
   "id": "2026-12-22_lens_shades_9_to_13_try_4",
   "date": "2026-12-22",
   "job": "Lens shades 9 to 13, try 4",
