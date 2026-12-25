@@ -1,5 +1,22 @@
 [
  {
+  "id": "2026-12-24_7018_bead_laid_over_a_bead_finished_shap",
+  "date": "2026-12-24",
+  "job": "7018 bead laid over a bead, finished shape",
+  "grade": 5.0,
+  "shad": null,
+  "commit": "85667b7",
+  "note": "Melted depth and height are closer to real; both beads are still too narrow, the slow one most.",
+  "img": "2026-12-24_7018_bead_laid_over_a_bead_finished_shap.jpg",
+  "clip": "",
+  "real": [
+   [
+    "https://www.youtube.com/watch?v=oJMf0VQIiUQ&t=355",
+    "a real pad of 7018 stringers, half overlapped"
+   ]
+  ]
+ },
+ {
   "id": "2026-12-24_flat_7018_and_6010_beads_finished_shape",
   "date": "2026-12-24",
   "job": "Flat 7018 and 6010 beads, finished shape: parked",
