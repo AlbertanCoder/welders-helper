@@ -1,5 +1,26 @@
 [
  {
+  "id": "2026-12-24_flat_7018_and_6010_beads_finished_shape",
+  "date": "2026-12-24",
+  "job": "Flat 7018 and 6010 beads, finished shape: parked",
+  "grade": 4.0,
+  "shad": null,
+  "commit": "ba1765c",
+  "note": "The engine's own bead shape, lit, with no slag, ripple or colour added. Red is a real bead measured in a lab at the same settings: ours are about 2 mm too narrow and half a millimetre or more too deep.",
+  "img": "2026-12-24_flat_7018_and_6010_beads_finished_shape.jpg",
+  "clip": "",
+  "real": [
+   [
+    "https://www.youtube.com/watch?v=kYtA2MB1-WM&t=661s",
+    "7018 beads on ground plate, WeldTube, 11:01"
+   ],
+   [
+    "https://www.youtube.com/watch?v=7RLMw9d0rqE&t=45s",
+    "6010 beads on plate, Welding Tips and Tricks, 0:45"
+   ]
+  ]
+ },
+ {
   "id": "2026-12-24_welding_engine_2",
   "date": "2026-12-24",
   "job": "Welding engine: the 134 A root, holes gone, try 1",
