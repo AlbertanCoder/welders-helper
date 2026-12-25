@@ -1,5 +1,22 @@
 [
  {
+  "id": "2026-12-25_ripples_in_a_7018_bead_from_above_try_4",
+  "date": "2026-12-25",
+  "job": "Ripples in a 7018 bead, from above, try 4",
+  "grade": 5.5,
+  "shad": null,
+  "commit": "146435c",
+  "note": "A tougher judge than last time: it gave try 3 a 4.5. Each drop's splash now washes back over the frozen edge and chills into a raised lip, worked out from the physics with nothing fitted. Still wrong: thin lines on flat steel where real ripples are rounded ridges, and they stop short of the edges.",
+  "img": "2026-12-25_ripples_in_a_7018_bead_from_above_try_4.jpg",
+  "clip": "",
+  "real": [
+   [
+    "https://www.youtube.com/watch?v=kYtA2MB1-WM&t=661",
+    "a real 7018 stringer run by hand, slag off"
+   ]
+  ]
+ },
+ {
   "id": "2026-12-25_ripples_in_a_7018_bead_from_above_try_3",
   "date": "2026-12-25",
   "job": "Ripples in a 7018 bead, from above, try 3",
