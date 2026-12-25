@@ -1,5 +1,22 @@
 [
  {
+  "id": "2026-12-25_7018_ripples_from_above_try_6",
+  "date": "2026-12-25",
+  "job": "7018 ripples from above, try 6",
+  "grade": 5.0,
+  "shad": null,
+  "commit": "7d5c35b",
+  "note": "The pool now rocks and settles as fast as measured weld pools do, so the false cross-hatch is gone. Still too flat: real ripples are fat overlapping ridges.",
+  "img": "2026-12-25_7018_ripples_from_above_try_6.jpg",
+  "clip": "",
+  "real": [
+   [
+    "https://www.youtube.com/watch?v=kYtA2MB1-WM&t=661",
+    "a real 7018 stringer run by hand, slag off"
+   ]
+  ]
+ },
+ {
   "id": "2026-12-25_7018_ripples_from_above_try_5",
   "date": "2026-12-25",
   "job": "7018 ripples from above, try 5",
