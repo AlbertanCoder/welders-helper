@@ -1,5 +1,22 @@
 [
  {
+  "id": "2026-12-25_ripples_in_a_7018_bead_from_above_try_2",
+  "date": "2026-12-25",
+  "job": "Ripples in a 7018 bead, from above, try 2",
+  "grade": 6.0,
+  "shad": null,
+  "commit": "f6411d4",
+  "note": "On a finer grid the ripples run right across the bead, about as far apart as the real one's. Still rounded where real ones have thin dark creases, and the edge band has a comb pattern that looks computer-made.",
+  "img": "2026-12-25_ripples_in_a_7018_bead_from_above_try_2.jpg",
+  "clip": "",
+  "real": [
+   [
+    "https://www.youtube.com/watch?v=kYtA2MB1-WM&t=661",
+    "a real 7018 stringer run by hand, slag off"
+   ]
+  ]
+ },
+ {
   "id": "2026-12-25_ripples_in_a_7018_bead_from_above_try_1",
   "date": "2026-12-25",
   "job": "Ripples in a 7018 bead, from above, try 1",
