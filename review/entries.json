@@ -1,5 +1,22 @@
 [
  {
+  "id": "2026-12-25_ripples_in_a_7018_bead_from_above_try_3",
+  "date": "2026-12-25",
+  "job": "Ripples in a 7018 bead, from above, try 3",
+  "grade": 6.0,
+  "shad": null,
+  "commit": "270e402",
+  "note": "The clip shows the bead being laid at true speed. The ripples and the fine lines between them come out of the engine; the light and the dark steel are drawn. Still too smooth: real creases are sharper and broken, and ours leave a blank band along each edge.",
+  "img": "2026-12-25_ripples_in_a_7018_bead_from_above_try_3.jpg",
+  "clip": "2026-12-25_ripples_in_a_7018_bead_from_above_try_3.mp4",
+  "real": [
+   [
+    "https://www.youtube.com/watch?v=kYtA2MB1-WM&t=661",
+    "a real 7018 stringer run by hand, slag off"
+   ]
+  ]
+ },
+ {
   "id": "2026-12-25_ripples_in_a_7018_bead_from_above_try_2",
   "date": "2026-12-25",
   "job": "Ripples in a 7018 bead, from above, try 2",
