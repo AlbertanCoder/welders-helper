@@ -1,5 +1,22 @@
 [
  {
+  "id": "2026-12-25_7018_ripples_from_above_try_5",
+  "date": "2026-12-25",
+  "job": "7018 ripples from above, try 5",
+  "grade": 6.0,
+  "shad": null,
+  "commit": "0e3ffcc",
+  "note": "Now a 5/32 rod like the real one's. Half-frozen steel goes stiff instead of flowing like water, and every ripple comes from a drop landing. Still too neat and even.",
+  "img": "2026-12-25_7018_ripples_from_above_try_5.jpg",
+  "clip": "",
+  "real": [
+   [
+    "https://www.youtube.com/watch?v=kYtA2MB1-WM&t=661",
+    "a real 7018 stringer run by hand, slag off"
+   ]
+  ]
+ },
+ {
   "id": "2026-12-25_ripples_in_a_7018_bead_from_above_try_4",
   "date": "2026-12-25",
   "job": "Ripples in a 7018 bead, from above, try 4",
