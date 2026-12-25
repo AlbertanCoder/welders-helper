@@ -1,5 +1,22 @@
 [
  {
+  "id": "2026-12-25_ripples_in_a_7018_bead_from_above_try_1",
+  "date": "2026-12-25",
+  "job": "Ripples in a 7018 bead, from above, try 1",
+  "grade": 5.0,
+  "shad": null,
+  "commit": "afd5eaf",
+  "note": "Curved ripples come out of the engine for the first time: real-sized drops, the liquid held at its frozen edge, a filmed welder's hand. Still too soft and too far apart, and the edges swing too much.",
+  "img": "2026-12-25_ripples_in_a_7018_bead_from_above_try_1.jpg",
+  "clip": "",
+  "real": [
+   [
+    "https://www.youtube.com/watch?v=kYtA2MB1-WM&t=661",
+    "a real 7018 stringer run by hand, slag off"
+   ]
+  ]
+ },
+ {
   "id": "2026-12-24_7018_bead_laid_over_a_bead_finished_shap",
   "date": "2026-12-24",
   "job": "7018 bead laid over a bead, finished shape",
