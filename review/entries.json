@@ -21,7 +21,7 @@
   "date": "2026-12-24",
   "job": "Flat 7018 and 6010 beads, finished shape: parked",
   "grade": 4.0,
-  "shad": null,
+  "shad": 4.0,
   "commit": "ba1765c",
   "note": "The engine's own bead shape, lit, with no slag, ripple or colour added. Red is a real bead measured in a lab at the same settings: ours are about 2 mm too narrow and half a millimetre or more too deep.",
   "img": "2026-12-24_flat_7018_and_6010_beads_finished_shape.jpg",
